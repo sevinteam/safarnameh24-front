@@ -19,6 +19,7 @@ import {
   GETUserLevels,
 } from '@/types/dashboard/api/get';
 import { Skeleton } from '@/components/ui/skeleton';
+import { isExpiredISO } from '@/utils/date';
 
 const FALLBACK_LEVEL_ORDER = ['میهمان', 'نقره ای', 'طلایی'];
 
@@ -100,7 +101,12 @@ export default function SubscriptionPicker({
     : 0;
 
   const currentSub = currentSubFetch.data;
-  const hasActiveSubscription = Boolean(currentSub?.expiration_date);
+  const isSubExpired =
+    Boolean(currentSub?.is_expired) ||
+    (Boolean(currentSub?.expiration_date) &&
+      isExpiredISO(currentSub?.expiration_date));
+  const hasActiveSubscription =
+    Boolean(currentSub?.expiration_date) && !isSubExpired;
   const activeRenewalCost =
     currentSub?.renewal_cost !== null && currentSub?.renewal_cost !== undefined
       ? Number(currentSub.renewal_cost)

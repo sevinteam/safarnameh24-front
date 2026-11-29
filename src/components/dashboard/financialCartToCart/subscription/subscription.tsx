@@ -10,13 +10,14 @@ import { numberSeparation } from '@/utils';
 import { SubscriptionComponentPropsType } from '@/types/dashboard/component';
 import { ICChartDown } from '@/components/icons/ICChartDown';
 import { cn } from '@/utils/utils';
-import { isNearISO } from '@/utils/date';
+import { isExpiredISO, isNearISO } from '@/utils/date';
 import RenewSubscriptionDialog from '../dialog/renewSubscription';
 import Tooltip from '../../ui/tooltip';
 import SubscriptionDetailsDialog from '../dialog/subscriptionDetailDialog';
 import { useApiQuery } from '@/hooks/dashboard/useApiQuery';
 import { GETCurrentSubscription, GETSubscriptionChart } from '@/types/dashboard/api/get';
 import { Skeleton } from '@/components/ui/skeleton';
+import { AlertTriangle, Clock, RefreshCw } from 'lucide-react';
 
 // Creating and exporting Subscription component as default
 export default function Subscription({
@@ -49,7 +50,19 @@ export default function Subscription({
   const loading = [getData.isLoading, chartsData.isLoading].some(item => item === true);
   const chartItems = Array.isArray(chartsData.data) ? chartsData.data : [];
 
-  const hasActiveSubscription = Boolean(getData.data?.expiration_date);
+  const hasExpirationDate = Boolean(getData.data?.expiration_date);
+  const isExpired =
+    !loading &&
+    !getData.isError &&
+    (Boolean(getData.data?.is_expired) ||
+      (hasExpirationDate && isExpiredISO(getData.data?.expiration_date)));
+  const isNearExpiry =
+    !loading &&
+    !getData.isError &&
+    hasExpirationDate &&
+    !isExpired &&
+    Boolean(getData.data?.expiration_date && isNearISO(getData.data.expiration_date));
+  const hasActiveSubscription = hasExpirationDate && !isExpired;
   const formatSubscriptionType = (type?: string) => {
     if (!type) return 'تعیین نشده';
     if (type === 'auto') return 'تمدید خودکار';
@@ -60,6 +73,7 @@ export default function Subscription({
   const isRenewalCostAvailable =
     getData.data?.renewal_cost !== null &&
     getData.data?.renewal_cost !== undefined;
+  const canRenewDirectly = (hasActiveSubscription || isExpired) && isRenewalCostAvailable;
   const amountLabel = isRenewalCostAvailable ? 'هزینه تمدید :' : 'مجموع خرید :';
   const amountValue = isRenewalCostAvailable
     ? `${numberSeparation(Number(getData.data?.renewal_cost))} تومان`
@@ -69,11 +83,30 @@ export default function Subscription({
       : 'تعیین نشده';
   const hasProgress = Boolean(getData.data?.progress);
 
+  const handleRenewOrPick = () => {
+    if (canRenewDirectly) {
+      setRenewalDialogOpened(true);
+      return;
+    }
+    const picker = document.getElementById('subscription-picker');
+    if (picker) {
+      picker.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }
+  };
+
   // Returning JSX
   return (
     <div
       className={cn(
-        'bg-white border border-black/10 lg:rounded-lg rounded-[14px] overflow-hidden flex flex-col justify-between items-center',
+        'bg-white border lg:rounded-lg rounded-[14px] overflow-hidden flex flex-col justify-between items-center transition-colors duration-300',
+        isExpired
+          ? 'border-red-300 ring-1 ring-red-100'
+          : isNearExpiry
+            ? 'border-amber-300'
+            : 'border-black/10',
         className,
       )}
     >
@@ -86,21 +119,55 @@ export default function Subscription({
           />
         )
       }
-      <div className="lg:p-4 p-[14px] flex items-center justify-between border-b border-b-black/10 gap-3 shrink-0 w-full">
+      <div
+        className={cn(
+          'lg:p-4 p-[14px] flex items-center justify-between border-b gap-3 shrink-0 w-full',
+          isExpired
+            ? 'border-b-red-200 bg-red-50/40'
+            : 'border-b-black/10',
+        )}
+      >
         <div className='flex items-center justify-start gap-3 flex-1 overflow-hidden'>
-          <div className="shrink-0 size-[45px] rounded-md flex items-center justify-center border border-black/10 text-black">
-            <IconsaxIcons
-              name="Flash"
-              className="w-[20px] h-[20px]"
-              color="currentColor"
-            />
+          <div
+            className={cn(
+              'shrink-0 size-[45px] rounded-md flex items-center justify-center border',
+              isExpired
+                ? 'border-red-200 bg-red-100/80 text-red-600'
+                : isNearExpiry
+                  ? 'border-amber-200 bg-amber-50 text-amber-600'
+                  : 'border-black/10 text-black',
+            )}
+          >
+            {isExpired ? (
+              <AlertTriangle className="w-[20px] h-[20px]" />
+            ) : (
+              <IconsaxIcons
+                name="Flash"
+                className="w-[20px] h-[20px]"
+                color="currentColor"
+              />
+            )}
           </div>
           <div className="overflow-hidden w-full">
-            <span className="lg:text-cs75 text-[12px] font-semibold text-black truncate block text-right mb-1">
-              کارت ویژه
-            </span>
+            <div className="flex items-center justify-start gap-1.5 mb-1">
+              <span className="lg:text-cs75 text-[12px] font-semibold text-black truncate block text-right">
+                کارت ویژه
+              </span>
+              {isExpired && (
+                <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold bg-red-100 text-red-700 border border-red-200">
+                  منقضی شده
+                </span>
+              )}
+              {isNearExpiry && (
+                <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-700 border border-amber-200">
+                  نزدیک به انقضا
+                </span>
+              )}
+            </div>
             <p className="text-right truncate text-black/50 lg:text-cs75 text-[10px] lg:font-semibold font-bold">
-              کد تخفیف اختصاصی کارت اشتراکی
+              {isExpired
+                ? 'اشتراک شما به پایان رسیده است'
+                : 'کد تخفیف اختصاصی کارت اشتراکی'}
             </p>
           </div>
           <RenewSubscriptionDialog
@@ -114,41 +181,31 @@ export default function Subscription({
               content={
                 getData.isError
                   ? 'خطا در دریافت اطلاعات اشتراک'
-                  : hasActiveSubscription
-                    ? 'تمدید اشتراک'
-                    : 'خرید اشتراک جدید'
+                  : isExpired
+                    ? 'اشتراک شما تمام شده — برای تمدید کلیک کنید'
+                    : hasActiveSubscription
+                      ? 'تمدید اشتراک'
+                      : 'خرید اشتراک جدید'
               }
             >
               <button
                 type="button"
                 disabled={getData.isError}
                 aria-label={
-                  hasActiveSubscription ? 'تمدید اشتراک' : 'خرید اشتراک جدید'
+                  canRenewDirectly ? 'تمدید اشتراک' : 'خرید اشتراک جدید'
                 }
-                onClick={() => {
-                  if (hasActiveSubscription) {
-                    setRenewalDialogOpened(true);
-                    return;
-                  }
-                  const picker = document.getElementById('subscription-picker');
-                  if (picker) {
-                    picker.scrollIntoView({
-                      behavior: 'smooth',
-                      block: 'center',
-                    });
-                  }
-                }}
+                onClick={handleRenewOrPick}
                 className={cn(
                   'size-[45px] shrink-0 flex items-center justify-center rounded-md transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed',
-                  hasActiveSubscription &&
-                    getData.data?.expiration_date &&
-                    isNearISO(getData.data.expiration_date)
-                    ? 'bg-black text-white hover:bg-black/85'
-                    : 'bg-[#f2f2f2] text-black hover:bg-black/10',
+                  isExpired
+                    ? 'bg-red-600 text-white hover:bg-red-700'
+                    : isNearExpiry
+                      ? 'bg-black text-white hover:bg-black/85'
+                      : 'bg-[#f2f2f2] text-black hover:bg-black/10',
                 )}
               >
                 <IconsaxIcons
-                  name={hasActiveSubscription ? 'Repeat' : 'Add'}
+                  name={canRenewDirectly ? 'Repeat' : 'Add'}
                   className="w-[20px] h-[20px]"
                   color="currentColor"
                 />
@@ -178,10 +235,29 @@ export default function Subscription({
                 </div>
               )
         }
-        <div className="w-full h-full flex flex-col justify-center lg:gap-5 gap-[10px] items-start">
-          <span className="block text-right font-semibold text-black lg:text-cs75 text-[10px] truncate w-full">
-            {loading ? 'در حال بررسی...' : hasActiveSubscription ? 'کارت اشتراک فعال' : 'کارت اشتراک ندارید!'}
-          </span>
+        <div className="w-full h-full flex flex-col justify-center lg:gap-4 gap-[10px] items-start">
+          {isExpired ? (
+            <div className="w-full rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-right">
+              <div className="flex items-center gap-1.5 text-red-700 font-bold lg:text-cs75 text-[11px]">
+                <AlertTriangle className="size-3.5 shrink-0" />
+                <span>اشتراک شما به اتمام رسیده است</span>
+              </div>
+              <p className="mt-1 text-[10px] leading-4 font-medium text-red-600/90">
+                حساب شما روی سطح میهمان قرار گرفته است؛ برای بازگشت به اشتراک، تمدید کنید.
+              </p>
+            </div>
+          ) : isNearExpiry ? (
+            <div className="w-full rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-right">
+              <div className="flex items-center gap-1.5 text-amber-800 font-semibold text-[11px]">
+                <Clock className="size-3.5 shrink-0" />
+                <span>اشتراک شما به‌زودی منقضی می‌شود</span>
+              </div>
+            </div>
+          ) : (
+            <span className="block text-right font-semibold text-black lg:text-cs75 text-[10px] truncate w-full">
+              {loading ? 'در حال بررسی...' : hasActiveSubscription ? 'کارت اشتراک فعال' : 'کارت اشتراک ندارید!'}
+            </span>
+          )}
           <div className="flex items-center justify-between gap-3 w-full">
             <span className="block text-right font-medium text-black lg:text-cs07 text-[10px] truncate">
               تاریخ انقضا :
@@ -195,8 +271,15 @@ export default function Subscription({
                        خطا !
                     </span>
                   ) : !loading && !getData.isError && getData.data ? (
-                    <span className="block text-left font-medium text-black lg:text-cs07 text-[10px] truncate">
-                      {getData.data.expiration_date ? moment(getData.data.expiration_date).format('jYYYY/jMM/jDD') : "تعیین نشده"}
+                    <span
+                      className={cn(
+                        'block text-left font-medium lg:text-cs07 text-[10px] truncate',
+                        isExpired ? 'text-red-600 font-bold' : 'text-black',
+                      )}
+                    >
+                      {getData.data.expiration_date
+                        ? `${moment(getData.data.expiration_date).format('jYYYY/jMM/jDD')}${isExpired ? ' (پایان یافته)' : ''}`
+                        : 'تعیین نشده'}
                     </span>
                   ) : false
             }
@@ -215,7 +298,7 @@ export default function Subscription({
                     </span>
                   ) : !loading && !getData.isError && getData.data ? (
                     <span className="block text-left font-medium text-black lg:text-cs07 text-[10px] truncate">
-                      {formatSubscriptionType(getData.data.subscription_type)}
+                      {isExpired ? 'منقضی شده (نیازمند تمدید)' : formatSubscriptionType(getData.data.subscription_type)}
                     </span>
                   ) : false
             }
@@ -243,14 +326,26 @@ export default function Subscription({
           </div>
         </div>
       </div>
-      <div className="px-4 pb-4 shrink-0 w-full">
-        <button
-          disabled={loading || getData.isError || !getData.data || !hasProgress}
-          className="bg-black rounded-lg items-center justify-center flex text-white w-full px-3 h-[40px] text-cs07 border border-black font-semibold transition-all duration-500 disabled:bg-white disabled:text-black/40 disabled:border-black/10"
-          onClick={() => setDetailsDialogOpened(true)}
-        >
-          {hasProgress ? 'جزییات استفاده کارت اشتراکی' : 'جزییات ارتقا (تکمیل شده)'}
-        </button>
+      <div className="px-4 pb-4 shrink-0 w-full flex flex-col gap-2">
+        {isExpired ? (
+          <button
+            type="button"
+            disabled={loading || getData.isError}
+            onClick={handleRenewOrPick}
+            className="bg-red-600 hover:bg-red-700 rounded-lg items-center justify-center gap-2 flex text-white w-full px-3 h-[40px] text-cs07 font-semibold transition-all duration-300"
+          >
+            <RefreshCw className="size-4" />
+            <span>تمدید فوری اشتراک</span>
+          </button>
+        ) : (
+          <button
+            disabled={loading || getData.isError || !getData.data || !hasProgress}
+            className="bg-black rounded-lg items-center justify-center flex text-white w-full px-3 h-[40px] text-cs07 border border-black font-semibold transition-all duration-500 disabled:bg-white disabled:text-black/40 disabled:border-black/10"
+            onClick={() => setDetailsDialogOpened(true)}
+          >
+            {hasProgress ? 'جزییات استفاده کارت اشتراکی' : 'جزییات ارتقا (تکمیل شده)'}
+          </button>
+        )}
       </div>
     </div>
   );

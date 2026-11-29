@@ -50,13 +50,25 @@ export function isMinutesPassed(
   }
 }
 
+export function isExpiredISO(iso?: string | null): boolean {
+  if (!iso) return false;
+  const trimmed = String(iso).trim();
+  const hasTime = trimmed.includes('T') || /\d{2}:\d{2}/.test(trimmed);
+  const target = hasTime
+    ? moment(trimmed)
+    : moment(trimmed, 'YYYY-MM-DD').endOf('day');
+  if (!target.isValid()) return false;
+  return target.isBefore(moment());
+}
+
 export function isNearISO(
   iso: string,
   threshold: { value: number; unit: moment.unitOfTime.DurationConstructor } = { value: 7, unit: "day" }
 ) {
+  if (isExpiredISO(iso)) return false;
   const t = moment(iso);
   if (!t.isValid()) return false;
   const now = moment();
-  const diff = Math.abs(t.diff(now, threshold.unit));
-  return diff <= threshold.value;
+  const diff = t.diff(now, threshold.unit);
+  return diff >= 0 && diff <= threshold.value;
 }

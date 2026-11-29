@@ -360,6 +360,7 @@ export interface GETCurrentSubscription {
   subscription_type: 'auto' | 'manual' | 'ارتقا' | string;
   renewal_cost: number | string | null;
   purchased_amount: number | null;
+  is_expired?: boolean;
   progress: {
     current: number;
     target: number | null;
