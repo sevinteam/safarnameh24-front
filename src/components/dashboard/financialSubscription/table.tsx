@@ -22,14 +22,44 @@ import moment from 'jalali-moment';
 import EmptyTable from '@/components/dashboard/api/emptyTable';
 
 function getStatusMeta(status: string, statusDisplay?: string) {
-  const normalized = status?.toLowerCase();
-  if (normalized === 'successful' || normalized === 'successfull') {
+  const normalized = String(status ?? '').trim().toLowerCase();
+  const normalizedDisplay = String(statusDisplay ?? '').trim();
+
+  if (
+    [
+      'successful',
+      'successfull',
+      'approved',
+      'accepted',
+      'paid',
+      'confirmed',
+      'verified',
+      'active',
+      'completed',
+      'done',
+      'true',
+    ].includes(normalized) ||
+    normalizedDisplay.includes('تایید') ||
+    normalizedDisplay.includes('موفق')
+  ) {
     return {
       label: statusDisplay || 'موفقیت‌آمیز',
       className: 'border-emerald-500/30 bg-emerald-50 text-emerald-700',
     };
   }
-  if (normalized === 'failed' || normalized === 'unsucessfull') {
+  if (
+    [
+      'failed',
+      'unsucessfull',
+      'unsuccessful',
+      'rejected',
+      'canceled',
+      'cancelled',
+      'false',
+    ].includes(normalized) ||
+    normalizedDisplay.includes('رد') ||
+    normalizedDisplay.includes('ناموفق')
+  ) {
     return {
       label: statusDisplay || 'ناموفق',
       className: 'border-red-500/30 bg-red-50 text-red-600',
@@ -39,6 +69,20 @@ function getStatusMeta(status: string, statusDisplay?: string) {
     label: statusDisplay || 'در حال بررسی',
     className: 'border-amber-500/30 bg-amber-50 text-amber-700',
   };
+}
+
+function formatInvoiceDate(dateStr: string | null): string {
+  if (!dateStr) return '-';
+  const trimmed = String(dateStr).trim();
+  if (/^(13|14)\d{2}[-/]/.test(trimmed)) {
+    const parsedJalali = moment(trimmed, ['jYYYY/jMM/jDD HH:mm', 'jYYYY/jMM/jDD', 'jYYYY-jMM-jDD HH:mm', 'jYYYY-jMM-jDD']);
+    return parsedJalali.isValid() ? parsedJalali.format('jYYYY/jMM/jDD') : trimmed;
+  }
+  const hasTime = trimmed.includes('T') || /\d{2}:\d{2}/.test(trimmed);
+  const parsed = moment(trimmed);
+  return parsed.isValid()
+    ? parsed.format(hasTime ? 'jYYYY/jMM/jDD HH:mm' : 'jYYYY/jMM/jDD')
+    : trimmed;
 }
 
 // Creating and exporting SubscriptionTable component as default
@@ -268,16 +312,12 @@ export default function SubscriptionTable({
                   </TableCell>
                   <TableCell className="p-3">
                     <span className="text-xs font-medium text-gray-600 truncate block text-right">
-                      {item.expireDate
-                        ? moment(item.expireDate).format('jYYYY/jMM/jDD HH:mm')
-                        : '-'}
+                      {formatInvoiceDate(item.expireDate)}
                     </span>
                   </TableCell>
                   <TableCell className="p-3">
                     <span className="text-xs font-medium text-gray-600 truncate block text-right">
-                      {item.createdAt
-                        ? moment(item.createdAt).format('jYYYY/jMM/jDD HH:mm')
-                        : '-'}
+                      {formatInvoiceDate(item.createdAt)}
                     </span>
                   </TableCell>
                   <TableCell className="p-3">
@@ -355,9 +395,7 @@ export default function SubscriptionTable({
                         تاریخ انقضا
                       </span>
                       <span className="text-[10px] font-medium text-gray-600 truncate block text-right">
-                        {item.expireDate
-                          ? moment(item.expireDate).format('jYYYY/jMM/jDD HH:mm')
-                          : '-'}
+                        {formatInvoiceDate(item.expireDate)}
                       </span>
                     </div>
                   </div>
@@ -373,9 +411,7 @@ export default function SubscriptionTable({
                         تاریخ فعال سازی :
                       </span>
                       <span className="text-[10px] font-medium text-gray-600 truncate block text-right">
-                        {item.createdAt
-                          ? moment(item.createdAt).format('jYYYY/jMM/jDD HH:mm')
-                          : '-'}
+                        {formatInvoiceDate(item.createdAt)}
                       </span>
                     </div>
                   </div>

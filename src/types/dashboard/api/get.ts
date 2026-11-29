@@ -375,15 +375,28 @@ export type GETSubscriptionChart = {
 
 export interface GETSubscriptionInvoiceItem {
   id: number;
-  name: string;
-  created_at: string | null;
-  expire_date: string | null;
-  price: number;
-  status:
+  name?: string;
+  package_name?: string;
+  created_at?: string | null;
+  activated_at?: string | null;
+  activation_date?: string | null;
+  expire_date?: string | null;
+  expiration_date?: string | null;
+  expires_at?: string | null;
+  price?: number | string;
+  amount?: number | string;
+  is_approved?: boolean;
+  status?:
     | 'successful'
     | 'successfull'
+    | 'approved'
+    | 'accepted'
+    | 'paid'
+    | 'confirmed'
+    | 'verified'
     | 'failed'
     | 'unsucessfull'
+    | 'rejected'
     | 'pending'
     | string;
   status_display?: string;

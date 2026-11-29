@@ -41,15 +41,27 @@ export default function SubscriptionFinancialPage(): JSX.Element {
     ? rawInvoices.length
     : (rawInvoices?.count ?? invoiceResults.length);
 
-  const mappedInvoices = invoiceResults.map((item) => ({
-    id: item.id,
-    name: item.name,
-    createdAt: item.created_at,
-    expireDate: item.expire_date,
-    price: Number(item.price || 0),
-    status: item.status,
-    statusDisplay: item.status_display,
-  }));
+  const mappedInvoices = invoiceResults.map((item) => {
+    const resolvedStatus =
+      item.status ??
+      (item.is_approved === true
+        ? 'successful'
+        : item.is_approved === false
+          ? 'pending'
+          : 'pending');
+
+    return {
+      id: item.id,
+      name: item.name || item.package_name || 'اشتراک',
+      createdAt:
+        item.activated_at ?? item.activation_date ?? item.created_at ?? null,
+      expireDate:
+        item.expire_date ?? item.expiration_date ?? item.expires_at ?? null,
+      price: Number(item.price ?? item.amount ?? 0),
+      status: resolvedStatus,
+      statusDisplay: item.status_display,
+    };
+  });
 
   // Returning JSX
   return (
