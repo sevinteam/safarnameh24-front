@@ -1,0 +1,853 @@
+import logging
+import re
+import time
+from datetime import datetime as dt_datetime, timezone as dt_timezone
+from decimal import Decimal
+from zoneinfo import ZoneInfo
+
+import jdatetime
+from django import forms
+from django.conf import settings
+from django.contrib import admin, messages
+from django.core.cache import cache
+from django.shortcuts import redirect
+from django.urls import path, reverse
+from django.utils import timezone
+from django.utils.html import format_html, format_html_join, mark_safe
+from django.utils.translation import gettext_lazy as _
+
+from reservation.forms import BestHotelsAdminForm, HotelAdminForm
+from reservation.models import (
+    BestHotels,
+    CancellationPenalty,
+    Comment,
+    CommentPoint,
+    Hotel,
+    HotelFAQ,
+    HotelGallery,
+    HotelGalleryImage,
+    HotelTagPublic,
+    NearbyPlace,
+    Room,
+    RoomDatePrice,
+    SEOMeta,
+)
+from reservation.models.hotel import GlobalLevelDiscount, HotelLevelDiscount
+from reservation.services.snapptrip import sync_hotel_and_rooms_from_snapp
+
+logger = logging.getLogger(__name__)
+IRAN_TZ = ZoneInfo('Asia/Tehran')
+PERSIAN_ARABIC_DIGITS = str.maketrans('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧۸۹', '01234567890123456789')
+
+
+@admin.register(GlobalLevelDiscount)
+class GlobalLevelDiscountAdmin(admin.ModelAdmin):
+    list_display = (
+        'user_level',
+        'discount_percent',
+        'discount_fixed',
+        'is_last_minute_active',
+        'last_minute_discount_percent',
+        'is_active',
+    )
+    list_editable = (
+        'discount_percent',
+        'discount_fixed',
+        'is_last_minute_active',
+        'last_minute_discount_percent',
+        'is_active',
+    )
+    autocomplete_fields = ['user_level']
+    ordering = ('user_level__upgrade_order', 'id')
+
+
+class HotelLevelDiscountInline(admin.TabularInline):
+    model = HotelLevelDiscount
+    extra = 1
+    autocomplete_fields = ['user_level']
+    fields = (
+        'user_level',
+        'discount_percent',
+        'discount_fixed',
+        'is_last_minute_active',
+        'last_minute_discount_percent',
+        'is_active',
+    )
+    verbose_name = 'تخفیف سطح کاربری'
+    verbose_name_plural = '🎯 تخفیف‌های سطوح این هتل (عضویت و لحظه آخری تفکیک‌شده)'
+
+
+class CommentAdminForm(forms.ModelForm):
+    created_jalali_input = forms.CharField(
+        label="تاریخ و ساعت ثبت نظر (شمسی)",
+        required=False,
+        widget=forms.TextInput(attrs={
+            'placeholder': 'مثلاً: 1405/08/29 14:30',
+            'dir': 'ltr',
+            'style': 'width: 210px; text-align: center; font-family: monospace, sans-serif;',
+        }),
+        help_text="فرمت شمسی: 1405/08/29 14:30 (اعداد فارسی هم قبول می‌شود. در صورت خالی بودن زمان فعلی درج خواهد شد)"
+    )
+
+    class Meta:
+        model = Comment
+        exclude = ('created',)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk and getattr(self.instance, 'created', None):
+            dt_val = self.instance.created
+            if timezone.is_naive(dt_val):
+                dt_val = timezone.make_aware(dt_val, dt_timezone.utc)
+            iran_dt = dt_val.astimezone(IRAN_TZ)
+            jdt = jdatetime.datetime.fromgregorian(datetime=iran_dt)
+            self.fields['created_jalali_input'].initial = jdt.strftime('%Y/%m/%d %H:%M')
+
+    def clean_created_jalali_input(self):
+        raw = (self.cleaned_data.get('created_jalali_input') or '').strip()
+        if not raw:
+            return None
+
+        normalized = raw.translate(PERSIAN_ARABIC_DIGITS)
+        normalized = normalized.replace('ساعت', ' ').replace('T', ' ')
+        normalized = re.sub(r'\s+', ' ', normalized).strip()
+
+        match = re.fullmatch(
+            r'(\d{4})[/\-.](\d{1,2})[/\-.](\d{1,2})(?:\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?',
+            normalized
+        )
+        if not match:
+            raise forms.ValidationError(
+                'فرمت تاریخ و ساعت نامعتبر است. نمونه صحیح: 1405/08/29 14:30 یا 1405/08/29'
+            )
+
+        year, month, day = int(match.group(1)), int(match.group(2)), int(match.group(3))
+        if match.group(4) is not None:
+            hour = int(match.group(4))
+            minute = int(match.group(5))
+            second = int(match.group(6) or 0)
+        else:
+            now_iran = timezone.now().astimezone(IRAN_TZ)
+            hour, minute, second = now_iran.hour, now_iran.minute, 0
+
+        try:
+            if year < 1700:
+                jdt = jdatetime.datetime(year, month, day, hour, minute, second)
+                gdt = jdt.togregorian()
+            else:
+                gdt = dt_datetime(year, month, day, hour, minute, second)
+        except ValueError:
+            raise forms.ValidationError('تاریخ یا ساعت واردشده معتبر نیست.')
+
+        aware_iran_dt = gdt.replace(tzinfo=IRAN_TZ)
+        if settings.USE_TZ:
+            return aware_iran_dt
+        return aware_iran_dt.astimezone(dt_timezone.utc).replace(tzinfo=None)
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        parsed_dt = self.cleaned_data.get('created_jalali_input')
+        if parsed_dt is not None and (not instance.pk or 'created_jalali_input' in self.changed_data):
+            instance.created = parsed_dt
+        elif not getattr(instance, 'created', None):
+            instance.created = timezone.now()
+
+        if commit:
+            instance.save()
+            self.save_m2m()
+        return instance
+
+
+class RoomInline(admin.StackedInline):
+    model = Room
+    extra = 0
+    filter_horizontal = ('services',)
+    verbose_name = 'اتاق'
+    verbose_name_plural = 'اتاق‌های این هتل'
+
+    fieldsets = (
+        ('مشخصات اصلی و ظرفیت اتاق', {
+            'fields': (
+                ('title', 'board_type'),
+                ('room_capacity', 'extra_capacity'),
+                ('inventory', 'count', 'auto_approved_count'),
+                'customer_club_points',
+                'services',
+                'description',
+                'rules',
+                ('snapptrip_room_id', 'is_snapptrip'),
+                'price_calendar_button',
+            )
+        }),
+    )
+    readonly_fields = ('price_calendar_button',)
+
+    def price_calendar_button(self, obj):
+        if obj and obj.pk:
+            url = "#"
+            try:
+                url = reverse('admin:reservation_room_change', args=[obj.pk]) + '?_popup=1&prices_only=1'
+            except Exception:
+                pass
+
+            profit_box = ""
+            try:
+                rdp = obj.date_prices.order_by('-id').first()
+                if rdp and rdp.price:
+                    buy_p = int(rdp.purchase_price or 0)
+                    board_p = int(rdp.price or 0)
+                    base_profit = (board_p - buy_p) if buy_p > 0 else 0
+                    max_disc_pct = int(round((Decimal(base_profit) / Decimal(board_p)) * 100)) if (buy_p > 0 and board_p > buy_p) else 0
+
+                    hotel = getattr(obj, 'hotel', None)
+                    lm_active, lm_pct, _ = hotel.get_active_last_minute_info() if hotel else (False, 0, 0)
+                    disc_v = rdp.discount_value or 0
+
+                    if rdp.discount_type == 'percentage' and disc_v > 0:
+                        disc_title = f"تخفیف اختصاصی اتاق ({int(disc_v)}%)"
+                        final_sell = int(round(Decimal(board_p) * Decimal(100 - int(disc_v)) / Decimal(100)))
+                    elif rdp.discount_type == 'fixed' and disc_v > 0:
+                        disc_title = f"تخفیف ثابت اتاق ({int(disc_v):,} تومان)"
+                        final_sell = max(0, board_p - int(disc_v))
+                    elif rdp.has_hotel_last_minute and lm_active and lm_pct > 0:
+                        disc_title = f"🔥 تخفیف لحظه آخری هتل ({lm_pct}%)"
+                        final_sell = int(round(Decimal(board_p) * Decimal(100 - lm_pct) / Decimal(100)))
+                    else:
+                        disc_title = "بدون تخفیف"
+                        final_sell = board_p
+
+                    disc_profit = (final_sell - buy_p) if buy_p > 0 else 0
+
+                    profit_box = (
+                        f'<div style="margin-bottom:8px; padding:10px 14px; background:#ecfdf5; border:1px solid #6ee7b7; border-radius:6px; font-size:13px; color:#065f46; line-height:1.8;">'
+                        f'<div>🛒 <b>قیمت خرید:</b> {buy_p:,} تومان &nbsp;|&nbsp; '
+                        f'🏷️ <b>قیمت فروش پایه (بدون تخفیف):</b> {board_p:,} تومان &nbsp;|&nbsp; '
+                        f'💵 <b style="color:#0f766e; font-size:14px;">سود خالص بدون تخفیف: {base_profit:,} تومان (تا {max_disc_pct}% جا برای تخفیف دارید)</b></div>'
+                        f'<div style="border-top:1px dashed #6ee7b7; margin-top:4px; padding-top:4px;">'
+                        f'🎯 <b>وضعیت تخفیف فعلی:</b> {disc_title} &nbsp;|&nbsp; '
+                        f'💳 <b>فروش نهایی به مسافر:</b> <span style="color:#0284c7; font-weight:bold;">{final_sell:,} تومان</span> &nbsp;|&nbsp; '
+                        f'💰 <b style="color:#15803d; font-size:14px;">سود خالص با تخفیف: {disc_profit:,} تومان</b>'
+                        f'</div>'
+                        f'</div>'
+                    )
+            except Exception as e:
+                logger.debug(f"Error calculating profit preview: {e}")
+                profit_box = ""
+
+            return format_html(
+                '<div style="margin: 10px 0; padding: 10px; background: #f8fafc; border: 1px dashed #0284c7; border-radius: 6px;">'
+                '{profit_box}'
+                '<a class="button" style="background:#0284c7; color:white; padding:8px 16px; border-radius:4px; font-size:13px; font-weight:bold; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:6px; box-shadow:0 2px 4px rgba(2,132,199,0.25);" '
+                'onclick="if(\'{url}\' !== \'#\'){{ window.open(\'{url}\', \'prices_{id}\', \'width=1250,height=780,top=80,left=100,resizable=yes,scrollbars=yes\'); }} else {{ alert(\'مدل اتاق هنوز در ادمین ثبت نشده است.\'); }} return false;" href="{url}">'
+                '📅 باز کردن تقویم، قیمت‌ها و جدول سود این اتاق (کلیک کنید)'
+                '</a>'
+                '</div>',
+                profit_box=mark_safe(profit_box),
+                url=url,
+                id=obj.pk,
+            )
+        return format_html('<span style="color:#64748b; font-size:12px;">(پس از ذخیره هتل، دکمه تقویم قیمت برای این اتاق فعال خواهد شد)</span>')
+
+    price_calendar_button.short_description = "تقویم و نرخ‌گذاری"
+
+
+# ==========================================
+# سئو: رفع هماهنگی کامل فیلدها و جلوگیری از KeyError
+# ==========================================
+
+class SEOMetaInlineForm(forms.ModelForm):
+    keywords_text = forms.CharField(
+        label="کلمات کلیدی",
+        required=False,
+        widget=forms.TextInput(attrs={'style': 'width: 100%;'}),
+        help_text="کلمات کلیدی را با کاما جدا کنید."
+    )
+
+    class Meta:
+        model = SEOMeta
+        fields = (
+            'title_tag',
+            'keywords_text',
+            'description',
+            'canonical_url',
+            'og_title',
+            'og_description',
+            'og_image',
+            'no_index',
+        )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk and self.instance.keywords:
+            if isinstance(self.instance.keywords, list):
+                self.fields['keywords_text'].initial = ", ".join(self.instance.keywords)
+            elif isinstance(self.instance.keywords, str):
+                cleaned = self.instance.keywords.replace('-', ', ')
+                self.fields['keywords_text'].initial = cleaned
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        keywords_text = self.cleaned_data.get('keywords_text', '')
+        keywords_list = [k.strip() for k in keywords_text.split(',') if k.strip()]
+        instance.keywords = ", ".join(keywords_list)
+        if commit:
+            instance.save()
+        return instance
+
+
+class SEOMetaInline(admin.StackedInline):
+    model = SEOMeta
+    form = SEOMetaInlineForm
+    extra = 1
+    max_num = 1
+    can_delete = False
+    verbose_name = 'سئو و متاتگ‌ها'
+    verbose_name_plural = 'تنظیمات سئوی هتل'
+    fields = (
+        'title_tag',
+        'keywords_text',
+        'description',
+        'canonical_url',
+        'og_title',
+        'og_description',
+        'og_image',
+        'no_index',
+    )
+
+
+class HotelTagPublicInline(admin.TabularInline):
+    model = HotelTagPublic
+    extra = 2
+    max_num = 3
+    fields = ('title',)
+    verbose_name = _('تگ عمومی')
+    verbose_name_plural = _('تگ‌های عمومی هتل')
+
+
+class HotelFAQInline(admin.StackedInline):
+    model = HotelFAQ
+    extra = 1
+    verbose_name = 'سوال متداول'
+    verbose_name_plural = 'سوالات متداول هتل'
+    fields = ('question', 'answer')
+
+
+class NearbyPlaceInline(admin.TabularInline):
+    model = NearbyPlace
+    extra = 0
+    verbose_name = 'مکان نزدیک'
+    verbose_name_plural = 'اماکن مهم و دیدنی اطراف هتل'
+    fields = ('title', 'distance', 'driving_time', 'walking_time', 'latitude', 'longitude', 'image')
+
+
+class CommentInline(admin.StackedInline):
+    model = Comment
+    form = CommentAdminForm
+    extra = 0
+    autocomplete_fields = ['reservation']
+    filter_horizontal = ('strengths', 'weaknesses')
+    readonly_fields = ('avatar_preview', 'created_jalali_display', 'points_summary')
+    fields = (
+        ('guest_name', 'avatar_style', 'avatar_preview'),
+        ('stars', 'is_approved'),
+        ('created_jalali_input', 'created_jalali_display'),
+        'text',
+        'strengths',
+        'weaknesses',
+        'points_summary',
+        'reservation',
+    )
+
+    def avatar_preview(self, obj):
+        if not obj or not obj.pk or not hasattr(obj, 'get_avatar_emoji_info'):
+            return "-"
+        emoji, bg = obj.get_avatar_emoji_info()
+        return format_html(
+            '<span style="display:inline-flex;align-items:center;justify-content:center;'
+            'width:36px;height:36px;border-radius:50%;background:{};font-size:20px;line-height:1;">{}</span>',
+            bg, emoji
+        )
+
+    avatar_preview.short_description = "پیش‌نمایش ایموجی"
+
+    def created_jalali_display(self, obj):
+        return obj.created_jalali if obj and obj.pk and hasattr(obj, 'created_jalali') else "-"
+
+    created_jalali_display.short_description = "تاریخ و ساعت ثبت‌شده فعلی"
+
+    def points_summary(self, obj):
+        if not obj or not obj.pk:
+            return format_html(
+                '<span style="color:#64748b; font-size:12px;">'
+                '(پس از ذخیره هتل، امکان ثبت امتیاز معیارها فعال می‌شود)'
+                '</span>'
+            )
+
+        pts = obj.points.all()
+        if pts:
+            items_html = format_html_join(
+                ' ',
+                '<span style="display:inline-block; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; '
+                'padding:3px 9px; border-radius:4px; margin:2px 4px 2px 0; font-size:12px;">'
+                '{}: <b>{}</b> / 5</span>',
+                ((p.comment_point_item.title, p.point) for p in pts if getattr(p, 'comment_point_item', None))
+            )
+        else:
+            items_html = format_html('<span style="color:#64748b; font-size:12px;">هنوز امتیازی ثبت نشده است.</span>')
+
+        btn_html = ''
+        try:
+            edit_url = reverse('admin:reservation_comment_change', args=[obj.pk]) + '?_popup=1'
+            btn_html = format_html(
+                '<div style="margin-top:8px;">'
+                '<a class="button" style="background:#0f766e; color:white; padding:5px 12px; border-radius:4px; font-size:12px; text-decoration:none;" '
+                'onclick="window.open(\'{}\', \'comment_{}\', \'width=1050,height=720,top=80,left=120,resizable=yes,scrollbars=yes\'); return false;" href="{}">'
+                '⭐ ثبت / ویرایش امتیاز معیارها</a></div>',
+                edit_url, obj.pk, edit_url
+            )
+        except Exception:
+            pass
+
+        return format_html('<div style="padding:4px 0;">{}{}</div>', items_html, btn_html)
+
+    points_summary.short_description = "امتیاز معیارها"
+
+    def get_queryset(self, request):
+        return (
+            super()
+            .get_queryset(request)
+            .select_related('reservation', 'hotel')
+            .prefetch_related('strengths', 'weaknesses', 'points__comment_point_item')
+        )
+
+    def has_view_permission(self, request, obj=None): return True
+    def has_change_permission(self, request, obj=None): return True
+
+
+class CancellationPenaltyInline(admin.StackedInline):
+    model = CancellationPenalty
+    extra = 0
+    max_num = 1
+    can_delete = False
+    verbose_name = 'درصد جریمه کنسلی'
+    verbose_name_plural = 'قوانین جریمه کنسلی هتل'
+    fields = ('penalty_percentage',)
+
+
+@admin.register(Hotel)
+class HotelAdmin(admin.ModelAdmin):
+    form = HotelAdminForm
+
+    def has_view_permission(self, request, obj=None): return True
+    def has_change_permission(self, request, obj=None): return True
+    def has_add_permission(self, request, obj=None): return True
+    def has_delete_permission(self, request, obj=None): return True
+
+    fieldsets = (
+        ('وضعیت انتشار هتل', {
+            'fields': ('status',),
+        }),
+        ('🔥 بازه زمانی تخفیف لحظه آخری کل هتل', {
+            'fields': (
+                'is_last_minute_active',
+                'last_minute_discount_percent',
+                'last_minute_start',
+                'last_minute_end',
+            ),
+            'description': (
+                'اگر تیک «فعال بودن بازه زمانی» را بزنید و تاریخ/ساعت شروع و پایان را مشخص کنید، '
+                'درصد لحظه‌آخری تعیین‌شده برای هر سطح کاربری در جدول پایین فعال می‌شود. '
+                'به محض انقضای ساعت پایان، خودکار تخفیف لحظه‌آخری غیرفعال می‌شود.'
+            )
+        }),
+        ('اطلاعات پایه هتل', {
+            'fields': (
+                'name',
+                'slug',
+                'city',
+                'best_logo',
+                'logo_preview',
+                'latitude',
+                'longitude',
+                'stars',
+                'rating',
+                'reservation_count',
+                'type',
+                'floors_count',
+                'rooms_count',
+                'check_in_time',
+                'check_out_time',
+                'has_check_in_half_day_charge',
+                'has_check_out_half_day_charge',
+                'tags',
+                'facilities',
+                'room_facilities',
+                'is_special_offer',
+                'is_flash_sale',
+                'is_best_seller',
+                'main_image',
+                'image1',
+                'image2',
+                'image3',
+                'image4',
+                'address',
+                'description',
+                'further_description',
+                'rules',
+                'important_notes',
+            )
+        }),
+        ('اتصال به اسنپ‌تریپ (B2B SnappTrip)', {
+            'fields': (
+                'snapptrip_hotel_id',
+                'sync_from_snapptrip',
+                'is_snapptrip',
+            ),
+        }),
+    )
+
+    readonly_fields = ('logo_preview',)
+
+    list_display = (
+        'id',
+        'name',
+        'city',
+        'status_colored',
+        'snapptrip_hotel_id',
+        'last_minute_status_badge',
+        'sync_button_display',
+        'stars',
+        'rating',
+    )
+
+    search_fields = ('name', 'address', 'public_tags__title', 'snapptrip_hotel_id')
+    autocomplete_fields = ['tags', 'facilities', 'room_facilities', 'best_logo', 'city']
+    list_filter = ('status', 'is_snapptrip', 'is_last_minute_active', 'city', 'type', 'stars')
+    actions = [
+        'apply_global_discounts_bulk',
+        'sync_rooms_from_snapp_bulk',
+        'delete_rooms_action_bulk',
+    ]
+
+    inlines = [
+        HotelLevelDiscountInline,
+        HotelTagPublicInline,
+        SEOMetaInline,
+        HotelFAQInline,
+        NearbyPlaceInline,
+        CancellationPenaltyInline,
+        RoomInline,
+        CommentInline,
+    ]
+
+    @admin.action(description="⚡ اعمال درصدهای تخفیف سراسری سطوح روی هتل‌های انتخاب‌شده")
+    def apply_global_discounts_bulk(self, request, queryset):
+        global_rules = list(GlobalLevelDiscount.objects.filter(is_active=True).select_related('user_level'))
+        if not global_rules:
+            self.message_user(
+                request,
+                "هیچ تخفیف سراسری فعالی در بخش «22- تخفیف‌های سراسری سطوح کاربری» تعریف نشده است.",
+                messages.WARNING
+            )
+            return
+
+        applied_count = 0
+        for hotel in queryset:
+            for g_rule in global_rules:
+                HotelLevelDiscount.objects.update_or_create(
+                    hotel=hotel,
+                    user_level=g_rule.user_level,
+                    defaults={
+                        'discount_percent': g_rule.discount_percent,
+                        'discount_fixed': g_rule.discount_fixed,
+                        'is_last_minute_active': g_rule.is_last_minute_active,
+                        'last_minute_discount_percent': g_rule.last_minute_discount_percent,
+                        'is_active': g_rule.is_active,
+                    }
+                )
+            applied_count += 1
+
+        try:
+            cache.clear()
+        except Exception:
+            pass
+
+        self.message_user(
+            request,
+            f"تخفیف‌های سطوح با موفقیت روی {applied_count} هتل اعمال شدند.",
+            messages.SUCCESS
+        )
+
+    @admin.display(description="وضعیت انتشار", ordering="status")
+    def status_colored(self, obj):
+        if obj.status == 'published':
+            return format_html('<span style="color:white; background:#28a745; padding:3px 8px; border-radius:4px; font-weight:bold; font-size:11px;">منتشر شده</span>')
+        return format_html('<span style="color:#333; background:#ffc107; padding:3px 8px; border-radius:4px; font-weight:bold; font-size:11px;">پیش‌نویس</span>')
+
+    @admin.display(description="🔥 وضعیت لحظه آخری")
+    def last_minute_status_badge(self, obj):
+        lm_active, _, _ = obj.get_active_last_minute_info()
+        if lm_active:
+            end_str = obj.last_minute_end.strftime('%Y/%m/%d %H:%M') if obj.last_minute_end else ''
+            return format_html(
+                '<div style="font-size:11px; line-height:1.5;">'
+                '<span style="background:#e11d48; color:white; padding:2px 7px; border-radius:4px; font-weight:bold;">🔥 لحظه آخری فعال</span><br>'
+                '<span style="color:#475569;">تا: {}</span>'
+                '</div>',
+                end_str
+            )
+        return format_html('<span style="color:#64748b; font-size:11px;">بدون لحظه آخری</span>')
+
+    def sync_button_display(self, obj):
+        if obj.snapptrip_hotel_id:
+            url = reverse('admin:hotel-sync-snapp', args=[obj.pk])
+            return format_html(
+                '<a class="button" style="background:#28a745; color:white; padding:4px 10px; border-radius:4px; text-decoration:none;" href="{}">دریافت اتاق‌ها از اسنپ</a>',
+                url
+            )
+        return "-"
+
+    sync_button_display.short_description = "عملیات اسنپ"
+
+    @admin.action(description="🔄 دریافت دسته‌جمعی اتاق‌ها از اسنپ برای هتل‌های انتخاب‌شده")
+    def sync_rooms_from_snapp_bulk(self, request, queryset):
+        snapp_hotels = list(queryset.filter(is_snapptrip=True, snapptrip_hotel_id__isnull=False))
+        if not snapp_hotels:
+            self.message_user(request, "هیچ هتل اسنپ‌تریپ معتبری در انتخاب شما وجود ندارد.", messages.WARNING)
+            return
+
+        success_count = 0
+        failed_count = 0
+        for h in snapp_hotels:
+            try:
+                ok, _ = sync_hotel_and_rooms_from_snapp(h.id)
+                if ok:
+                    success_count += 1
+                else:
+                    failed_count += 1
+            except Exception:
+                failed_count += 1
+            time.sleep(0.5)
+
+        try:
+            cache.clear()
+        except Exception:
+            pass
+
+        self.message_user(
+            request,
+            f"اتاق‌های {success_count} هتل با موفقیت از اسنپ دریافت شدند. (ناموفق: {failed_count})",
+            messages.SUCCESS if success_count > 0 else messages.ERROR
+        )
+
+    @admin.action(description="🗑️ حذف تمام اتاق‌های هتل‌های انتخاب‌شده")
+    def delete_rooms_action_bulk(self, request, queryset):
+        rooms_qs = Room.objects.filter(hotel__in=queryset)
+        total_rooms = rooms_qs.count()
+        if total_rooms == 0:
+            self.message_user(request, "هتل‌های انتخاب‌شده هیچ اتاقی ندارند.", messages.INFO)
+            return
+
+        deleted_count, _ = rooms_qs.delete()
+        try:
+            cache.clear()
+        except Exception:
+            pass
+
+        self.message_user(
+            request,
+            f"تعداد {deleted_count} اتاق مربوط به {queryset.count()} هتل با موفقیت حذف شدند.",
+            messages.SUCCESS
+        )
+
+    def get_urls(self):
+        urls = super().get_urls()
+        custom_urls = [
+            path(
+                '<int:hotel_id>/sync-snapp/',
+                self.admin_site.admin_view(self.sync_snapp_action),
+                name='hotel-sync-snapp',
+            ),
+        ]
+        return custom_urls + urls
+
+    def sync_snapp_action(self, request, hotel_id):
+        success, msg = sync_hotel_and_rooms_from_snapp(hotel_id)
+        if success:
+            self.message_user(request, msg, messages.SUCCESS)
+        else:
+            self.message_user(request, msg, messages.ERROR)
+        return redirect(request.META.get('HTTP_REFERER', '/admin/reservation/hotel/'))
+
+    def save_model(self, request, obj, form, change):
+        if obj.snapptrip_hotel_id:
+            if not obj.name or obj.name.strip() == '':
+                obj.name = f"هتل اسنپ {obj.snapptrip_hotel_id}"
+            if not obj.slug or obj.slug.strip() == '':
+                obj.slug = f"snapp-hotel-{obj.snapptrip_hotel_id}"
+            obj.is_snapptrip = True
+
+        super().save_model(request, obj, form, change)
+
+        if obj.snapptrip_hotel_id and (obj.sync_from_snapptrip or not change):
+            try:
+                success, msg = sync_hotel_and_rooms_from_snapp(obj.id)
+                if success:
+                    self.message_user(request, msg, messages.SUCCESS)
+                else:
+                    self.message_user(request, f"توجه: {msg}", messages.WARNING)
+            except Exception as e:
+                self.message_user(request, f"خطای ارتباط با اسنپ: {e}", messages.ERROR)
+
+        # جلوگیری از خطای ۵۰۰ در صورت عدم دسترسی به ردیس یا مسدود بودن FLUSHDB
+        try:
+            cache.clear()
+        except Exception as e:
+            logger.warning(f"cache.clear() in HotelAdmin.save_model bypassed: {e}")
+
+    def logo_preview(self, obj):
+        if obj.best_logo and getattr(obj.best_logo, 'image_logo_hotel', None):
+            return format_html(
+                '<div style="display:flex;align-items:center;">'
+                '<img src="{}" width="80" height="80" style="object-fit: contain;" />'
+                '</div>',
+                obj.best_logo.image_logo_hotel.url
+            )
+        return "-"
+
+    logo_preview.short_description = "لوگو انتخاب‌شده"
+
+
+class HotelGalleryImageInline(admin.TabularInline):
+    model = HotelGalleryImage
+    extra = 1
+    fields = ('image', 'preview')
+    readonly_fields = ('preview',)
+
+    def preview(self, obj):
+        if obj and obj.image:
+            return format_html(
+                '<img src="{}" width="100" height="100" style="object-fit: cover; border: 1px solid #ccc; border-radius: 4px;" />',
+                obj.image.url
+            )
+        return "-"
+
+    preview.short_description = 'پیش‌نمایش'
+
+
+@admin.register(HotelGallery)
+class HotelGalleryAdmin(admin.ModelAdmin):
+    def has_view_permission(self, request, obj=None): return True
+    def has_change_permission(self, request, obj=None): return True
+    def has_add_permission(self, request, obj=None): return True
+    def has_delete_permission(self, request, obj=None): return True
+
+    list_display = ('id', 'title', 'hotel')
+    search_fields = ('title', 'hotel__name')
+    autocomplete_fields = ['hotel']
+    inlines = [HotelGalleryImageInline]
+
+
+class CommentPointInline(admin.TabularInline):
+    model = CommentPoint
+    extra = 1
+    autocomplete_fields = ['comment_point_item']
+
+
+@admin.register(Comment)
+class CommentAdmin(admin.ModelAdmin):
+    form = CommentAdminForm
+
+    def has_view_permission(self, request, obj=None): return True
+    def has_change_permission(self, request, obj=None): return True
+    def has_add_permission(self, request, obj=None): return True
+    def has_delete_permission(self, request, obj=None): return True
+
+    def author_with_avatar(self, obj):
+        if hasattr(obj, 'get_avatar_emoji_info'):
+            emoji, bg = obj.get_avatar_emoji_info()
+        else:
+            emoji, bg = "👤", "#e2e8f0"
+        author_name = getattr(obj, 'display_author_name', obj.guest_name or 'کاربر')
+        return format_html(
+            '<div style="display:flex;align-items:center;gap:8px;">'
+            '<span style="display:inline-flex;align-items:center;justify-content:center;'
+            'width:32px;height:32px;border-radius:50%;background:{};font-size:18px;line-height:1;">{}</span>'
+            '<span>{}</span></div>',
+            bg, emoji, author_name
+        )
+
+    author_with_avatar.short_description = "نویسنده نظر"
+
+    list_display = (
+        'id',
+        'author_with_avatar',
+        'hotel',
+        'text',
+        'show_strengths',
+        'show_weaknesses',
+        'stars',
+        'is_approved',
+        'created_jalali_display',
+    )
+    search_fields = ('text', 'guest_name', 'strengths__title', 'weaknesses__title')
+    list_filter = ('is_approved', 'stars', 'avatar_style')
+    autocomplete_fields = ['user', 'hotel', 'reservation']
+    filter_horizontal = ('strengths', 'weaknesses')
+    exclude = ['suggested_items', 'avatar', 'created']
+    inlines = [CommentPointInline]
+
+    def show_strengths(self, obj):
+        qs = obj.strengths.all()
+        if not qs.exists(): return "-"
+        return format_html_join(mark_safe('<br>'), '{}', ((s.title,) for s in qs))
+
+    show_strengths.short_description = 'نقاط قوت'
+
+    def show_weaknesses(self, obj):
+        qs = obj.weaknesses.all()
+        if not qs.exists(): return "-"
+        return format_html_join(mark_safe('<br>'), '{}', ((w.title,) for w in qs))
+
+    show_weaknesses.short_description = 'نقاط ضعف'
+
+    def created_jalali_display(self, obj):
+        return getattr(obj, 'created_jalali', '-') or '-'
+
+    created_jalali_display.admin_order_field = 'created'
+    created_jalali_display.short_description = 'تاریخ ایجاد (ایران)'
+
+
+@admin.register(BestHotels)
+class BestHotelsAdmin(admin.ModelAdmin):
+    def has_view_permission(self, request, obj=None): return True
+    def has_change_permission(self, request, obj=None): return True
+    def has_add_permission(self, request, obj=None): return True
+    def has_delete_permission(self, request, obj=None): return True
+
+    form = BestHotelsAdminForm
+    list_display = ('order', 'logo_preview', 'title_logo')
+    search_fields = ('title_logo',)
+    list_filter = ('order',)
+    readonly_fields = ('logo_preview_large',)
+    fields = ('order', 'title_logo', 'image_logo_hotel', 'logo_preview_large')
+
+    def logo_preview(self, obj):
+        if obj.image_logo_hotel:
+            return format_html(
+                '<img src="{}" style="height: 38px; width: 75px; object-fit: contain; border-radius: 4px; border: 1px solid #ddd; background: #fafafa; padding: 2px;" />',
+                obj.image_logo_hotel.url
+            )
+        return "-"
+
+    logo_preview.short_description = "پیش‌نمایش لوگو"
+
+    def logo_preview_large(self, obj):
+        if obj.image_logo_hotel:
+            return format_html(
+                '<img src="{}" style="max-height: 120px; max-width: 250px; object-fit: contain; border-radius: 6px; border: 1px solid #ccc; padding: 4px;" />',
+                obj.image_logo_hotel.url
+            )
+        return "هنوز تصویری انتخاب نشده است."
+
+    logo_preview_large.short_description = "پیش‌نمایش تصویر انتخاب‌شده"

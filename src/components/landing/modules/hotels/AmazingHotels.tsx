@@ -17,14 +17,16 @@ type ApiResponse = { data: Hotel[] };
 
 function hasLastMinuteDiscount(hotel: Hotel): boolean {
   const h = hotel as any;
-  return Boolean(
-    h?.is_last_minute_active ||
-      h?.has_last_minute ||
-      h?.is_last_minute ||
-      h?.has_hotel_last_minute ||
-      Number(h?.last_minute_discount_percent ?? 0) > 0 ||
-      Number(h?.last_minute_discount ?? 0) > 0,
-  );
+  if (typeof h?.price_info?.is_last_minute === 'boolean') {
+    return h.price_info.is_last_minute;
+  }
+  if (typeof h?.is_last_minute === 'boolean') {
+    return h.is_last_minute;
+  }
+  if (typeof h?.has_last_minute === 'boolean') {
+    return h.has_last_minute;
+  }
+  return false;
 }
 
 // ----------------------------

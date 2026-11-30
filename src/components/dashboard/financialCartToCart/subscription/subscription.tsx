@@ -64,10 +64,9 @@ export default function Subscription({
     Boolean(getData.data?.expiration_date && isNearISO(getData.data.expiration_date));
   const hasActiveSubscription = hasExpirationDate && !isExpired;
   const formatSubscriptionType = (type?: string) => {
-    if (!type) return 'تعیین نشده';
+    if (!type || type === 'none' || type === 'ارتقا') return 'بدون اشتراک';
     if (type === 'auto') return 'تمدید خودکار';
-    if (type === 'manual') return 'دستی';
-    if (type === 'ارتقا') return 'ارتقا بر اساس خرید';
+    if (type === 'manual') return 'خرید پکیج اشتراک';
     return type;
   };
   const isRenewalCostAvailable =
@@ -337,13 +336,22 @@ export default function Subscription({
             <RefreshCw className="size-4" />
             <span>تمدید فوری اشتراک</span>
           </button>
-        ) : (
+        ) : hasProgress ? (
           <button
-            disabled={loading || getData.isError || !getData.data || !hasProgress}
+            disabled={loading || getData.isError || !getData.data}
             className="bg-black rounded-lg items-center justify-center flex text-white w-full px-3 h-[40px] text-cs07 border border-black font-semibold transition-all duration-500 disabled:bg-white disabled:text-black/40 disabled:border-black/10"
             onClick={() => setDetailsDialogOpened(true)}
           >
-            {hasProgress ? 'جزییات استفاده کارت اشتراکی' : 'جزییات ارتقا (تکمیل شده)'}
+            جزییات استفاده کارت اشتراکی
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={loading || getData.isError || !getData.data}
+            className="bg-black hover:bg-black/85 rounded-lg items-center justify-center flex text-white w-full px-3 h-[40px] text-cs07 border border-black font-semibold transition-all duration-300 disabled:bg-white disabled:text-black/40 disabled:border-black/10"
+            onClick={handleRenewOrPick}
+          >
+            {canRenewDirectly ? 'تمدید اشتراک' : 'خرید پکیج اشتراک'}
           </button>
         )}
       </div>

@@ -33,10 +33,9 @@ export default function SubscriptionDetailsDialog({
               کارت اشتراک خرید
             </DialogTitle>
             <DialogDescription className="block text-right text-sm font-light leading-6 text-black/70">
-              مشتری گرامی عزیز برای دریافت کد تخفیف کارت اشتراکی باید به سطح
-              خرید های که پایین قرار داده شده رعایت بفرمایید و لذا سیستم با توجه
-              به خرید های مدام شما از زروان تریپ روند خرید شما اتومات حساب میشود
-              و بعد از هر استفاده سطح بعدی شروع میشه.
+              مشتری گرامی برای بهره‌مندی از تخفیفات سطوح کاربری و مزایای کارت
+              اشتراک، می‌توانید پکیج اشتراک متناسب با نیاز خود را تهیه یا تمدید
+              نمایید.
             </DialogDescription>
           </div>
           <div className="space-y-6">

@@ -100,7 +100,7 @@ export default function SubscriptionType({
     );
   } else if (data && !isError && !isLoading) {
     return (
-      <Tooltip content="* با ارتقای خرید سطح کاربری خود را افزایش دهید تا در تخفیفات اتاق بهترین خرید داشته باشید برای اطلاعات بیشتر به صفحه قوانین و مقررات مراجعه نمایید.">
+      <Tooltip content="* با خرید پکیج اشتراک، سطح کاربری خود را ارتقا دهید تا از تخفیفات ویژه هتل‌ها بهره‌مند شوید.">
         <div
           style={{
             background: `linear-gradient(to top right,#282828, ${userLevel?.color})`,

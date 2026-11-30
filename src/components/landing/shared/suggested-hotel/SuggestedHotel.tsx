@@ -51,15 +51,16 @@ export function SuggestedHotel(props: Props) {
     (hotel as any)?.city_slug ||
     'iran';
 
-  // تشخیص اینکه آیا هتل تخفیف لحظه آخری دارد یا خیر
-  const isLastMinute = Boolean(
-    (hotel as any)?.is_last_minute_active ||
-      (hotel as any)?.has_last_minute ||
-      (hotel as any)?.is_last_minute ||
-      (hotel as any)?.has_hotel_last_minute ||
-      Number((hotel as any)?.last_minute_discount_percent ?? 0) > 0 ||
-      Number((hotel as any)?.last_minute_discount ?? 0) > 0
-  );
+  // تشخیص اینکه آیا هتل برای سطح فعلی کاربر تخفیف لحظه آخری دارد یا خیر
+  const h = hotel as any;
+  const isLastMinute =
+    typeof h?.price_info?.is_last_minute === 'boolean'
+      ? h.price_info.is_last_minute
+      : typeof h?.is_last_minute === 'boolean'
+        ? h.is_last_minute
+        : typeof h?.has_last_minute === 'boolean'
+          ? h.has_last_minute
+          : false;
 
   // قیمت نهایی بعد از تخفیف
   const finalPrice =
