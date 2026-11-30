@@ -127,10 +127,9 @@ export default function SubscriptionPicker({
     return levelOrder.indexOf(normalizeLevelName(matchedPkg.upgrade_to_level));
   })();
 
-  const effectiveLevelIndex = Math.max(
-    currentLevelIndex,
-    activePackageLevelIndex,
-  );
+  const effectiveLevelIndex = isSubExpired
+    ? 0
+    : Math.max(currentLevelIndex, activePackageLevelIndex);
 
   const packages = allPackages.filter((pkg) => {
     if (
