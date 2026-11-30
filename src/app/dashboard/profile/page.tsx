@@ -276,7 +276,7 @@ export default function ProfilePage(): ReactNode {
         {profileState === 'personal' ? (
           <>
             <CartBalance hasMobileView />
-            <SubscriptionType />
+            <SubscriptionType stacked />
             <PersonalInfoForm className="lg:col-span-2" form={personalForm} />
             <BankInfoForm
               className="lg:col-span-2"

@@ -31,6 +31,7 @@ const normalizeLevelText = (value?: string | null): string =>
 // Creating and exporting SubscriptionType component as default
 export default function SubscriptionType({
   className,
+  stacked = false,
 }: SubscriptionTypeComponentPropsType): ReactNode {
   // Defining hooks
   const [userLevel, setUserLevel] = useState<GETUserLevelItem>();
@@ -206,7 +207,10 @@ export default function SubscriptionType({
       <Tooltip content="* با خرید پکیج اشتراک، سطح کاربری خود را ارتقا دهید تا از تخفیفات ویژه هتل‌ها بهره‌مند شوید.">
         <div
           className={cn(
-            'relative overflow-hidden rounded-2xl border border-black/[0.08] bg-[#F7F7F8] px-4 py-3.5 lg:px-5 lg:py-4 flex items-center justify-start gap-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] transition-all duration-300',
+            'relative overflow-hidden rounded-2xl border border-black/[0.08] bg-[#F7F7F8] flex items-center justify-start shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] transition-all duration-300',
+            stacked
+              ? 'px-3.5 py-2.5 lg:px-4 lg:py-2 gap-3'
+              : 'px-4 py-3.5 lg:px-5 lg:py-4 gap-3.5',
             className,
           )}
         >
@@ -279,8 +283,21 @@ export default function SubscriptionType({
           </div>
 
           <div className="relative z-10 flex-1 min-w-0">
-            <div className="flex flex-wrap items-center justify-start gap-2.5">
-              <span className="font-bold text-[13px] lg:text-[15px] text-[#333333] whitespace-nowrap">
+            <div
+              className={cn(
+                stacked
+                  ? 'flex flex-col items-start justify-center gap-1'
+                  : 'flex flex-wrap items-center justify-start gap-2.5',
+              )}
+            >
+              <span
+                className={cn(
+                  'font-bold text-[#333333] whitespace-nowrap',
+                  stacked
+                    ? 'text-[13px] lg:text-[14px] leading-5'
+                    : 'text-[13px] lg:text-[15px]',
+                )}
+              >
                 سطح کاربری شما
               </span>
               <span
@@ -288,13 +305,23 @@ export default function SubscriptionType({
                   color: levelColor,
                   backgroundColor: hexToRgba(levelColor, 0.14),
                 }}
-                className="inline-flex items-center justify-center rounded-xl px-3.5 py-1 text-[13px] lg:text-[14px] font-extrabold leading-tight truncate max-w-full"
+                className={cn(
+                  'inline-flex items-center justify-center font-extrabold truncate max-w-full',
+                  stacked
+                    ? 'rounded-lg px-3 py-0.5 text-[12px] lg:text-[13px] leading-5'
+                    : 'rounded-md px-3.5 py-1 text-[13px] lg:text-[14px] leading-tight',
+                )}
               >
                 {displayTitle}
               </span>
             </div>
             {isExpired && isGuestLevel && previousPlanLabel && (
-              <span className="mt-1.5 block truncate text-right text-[11px] font-medium text-black/55">
+              <span
+                className={cn(
+                  'block truncate text-right font-medium text-black/55',
+                  stacked ? 'mt-0.5 text-[10px] leading-tight' : 'mt-1.5 text-[11px]',
+                )}
+              >
                 {`منقضی شده • پلن قبلی: ${previousPlanLabel}`}
               </span>
             )}

@@ -538,6 +538,7 @@ export interface CartBalanceComponentPropsType {
 
 export interface SubscriptionTypeComponentPropsType {
   className?: string;
+  stacked?: boolean;
 }
 
 export interface LegalUserStatusPropsType {
