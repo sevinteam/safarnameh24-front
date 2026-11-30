@@ -221,12 +221,19 @@ export interface GETCreditCardItem {
 }
 
 export interface GETUserLevelItem {
+  id?: number;
   title: string;
   color: string;
-  icon: {
-    title: string;
-    url: string;
-  };
+  vector?: string | null;
+  image?: string | null;
+  icon?:
+    | {
+        title?: string;
+        url?: string;
+      }
+    | string
+    | null;
+  upgrade_order?: number;
 }
 
 export interface GETUserPoints {
