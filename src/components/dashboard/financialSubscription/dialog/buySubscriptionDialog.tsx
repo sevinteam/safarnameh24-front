@@ -55,7 +55,7 @@ type formType = z.infer<typeof formSchema>;
 
 // Creating and exporting BuySubscriptionDialog component as default
 export default function BuySubscriptionDialog({
-  open, onOpenChange, id
+  open, onOpenChange, id, title
 }: BuySubscriptionDialogPropsType): JSX.Element {
   // Defining hooks
   const queryClient = useQueryClient();
@@ -124,7 +124,7 @@ export default function BuySubscriptionDialog({
         <DialogContent className="w-full lg:max-w-[450px] max-w-full gap-0 p-0 lg:rounded-xl rounded-none">
           <DialogHeader className='flex !flex-row items-center justify-between gap-3 border-b border-b-black/10 w-full px-4 h-[50px]'>
             <DialogTitle className="text-right lg:text-[14px] text-[12px] font-bold text-black truncate flex-1">
-              خرید اشتراک
+              {title || 'خرید اشتراک'}
             </DialogTitle>
             <DialogClose className='shrink-0 !mt-0' asChild>
               <button>

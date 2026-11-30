@@ -12,7 +12,6 @@ import { ICChartDown } from '@/components/icons/ICChartDown';
 import { cn } from '@/utils/utils';
 import { isExpiredISO, isNearISO } from '@/utils/date';
 import RenewSubscriptionDialog from '../dialog/renewSubscription';
-import Tooltip from '../../ui/tooltip';
 import SubscriptionDetailsDialog from '../dialog/subscriptionDetailDialog';
 import { useApiQuery } from '@/hooks/dashboard/useApiQuery';
 import { GETCurrentSubscription, GETSubscriptionChart } from '@/types/dashboard/api/get';
@@ -173,44 +172,6 @@ export default function Subscription({
             open={renewalDialogOpened}
             onOpenChange={setRenewalDialogOpened}
           />
-          {loading ? (
-            <Skeleton className="size-[45px] shrink-0 rounded-md" />
-          ) : (
-            <Tooltip
-              content={
-                getData.isError
-                  ? 'خطا در دریافت اطلاعات اشتراک'
-                  : isExpired
-                    ? 'اشتراک شما تمام شده — برای تمدید کلیک کنید'
-                    : hasActiveSubscription
-                      ? 'تمدید اشتراک'
-                      : 'خرید اشتراک جدید'
-              }
-            >
-              <button
-                type="button"
-                disabled={getData.isError}
-                aria-label={
-                  canRenewDirectly ? 'تمدید اشتراک' : 'خرید اشتراک جدید'
-                }
-                onClick={handleRenewOrPick}
-                className={cn(
-                  'size-[45px] shrink-0 flex items-center justify-center rounded-md transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed',
-                  isExpired
-                    ? 'bg-red-600 text-white hover:bg-red-700'
-                    : isNearExpiry
-                      ? 'bg-black text-white hover:bg-black/85'
-                      : 'bg-[#f2f2f2] text-black hover:bg-black/10',
-                )}
-              >
-                <IconsaxIcons
-                  name={canRenewDirectly ? 'Repeat' : 'Add'}
-                  className="w-[20px] h-[20px]"
-                  color="currentColor"
-                />
-              </button>
-            </Tooltip>
-          )}
         </div>
       </div>
       <div className="flex lg:flex-row flex-col items-center gap-3 w-full h-full lg:p-4 p-[14px] overflow-auto scrollbar-hide">
@@ -336,6 +297,15 @@ export default function Subscription({
             <RefreshCw className="size-4" />
             <span>تمدید فوری اشتراک</span>
           </button>
+        ) : canRenewDirectly ? (
+          <button
+            type="button"
+            disabled={loading || getData.isError || !getData.data}
+            className="bg-black hover:bg-black/85 rounded-lg items-center justify-center flex text-white w-full px-3 h-[40px] text-cs07 border border-black font-semibold transition-all duration-300 disabled:bg-white disabled:text-black/40 disabled:border-black/10"
+            onClick={handleRenewOrPick}
+          >
+            تمدید اشتراک
+          </button>
         ) : hasProgress ? (
           <button
             disabled={loading || getData.isError || !getData.data}
@@ -351,7 +321,7 @@ export default function Subscription({
             className="bg-black hover:bg-black/85 rounded-lg items-center justify-center flex text-white w-full px-3 h-[40px] text-cs07 border border-black font-semibold transition-all duration-300 disabled:bg-white disabled:text-black/40 disabled:border-black/10"
             onClick={handleRenewOrPick}
           >
-            {canRenewDirectly ? 'تمدید اشتراک' : 'خرید پکیج اشتراک'}
+            خرید پکیج اشتراک
           </button>
         )}
       </div>

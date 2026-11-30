@@ -168,6 +168,15 @@ export default function SubscriptionPicker({
       : 0;
   const activePackage = packages[safeSlideIndex];
 
+  const isUpgrade =
+    !isSubExpired && (hasActiveSubscription || currentLevelIndex > 0);
+  const actionButtonLabel =
+    isUpgrade && activePackage?.upgrade_to_level
+      ? `ارتقا به اشتراک ${activePackage.upgrade_to_level}`
+      : isUpgrade
+        ? 'ارتقا اشتراک'
+        : 'خرید اشتراک';
+
   // Returning JSX
   return (
     <div
@@ -186,6 +195,7 @@ export default function SubscriptionPicker({
           id={activePackage.id}
           open={modalOpened}
           onOpenChange={setModalOpened}
+          title={actionButtonLabel}
         />
       )}
       <div
@@ -238,12 +248,12 @@ export default function SubscriptionPicker({
         ) : (
           <button
             type="button"
-            className="flex h-[38px] w-fit shrink-0 items-center justify-center truncate rounded-md border border-green-500 bg-green-500 px-3 text-cs75 text-xs font-medium text-white transition-all duration-500 hover:bg-green-600 disabled:cursor-not-allowed disabled:border-black/10 disabled:bg-gray-50 disabled:text-black/40 lg:h-[45px] lg:w-[125px] lg:px-6 lg:text-sm"
+            className="flex h-[38px] w-fit shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-green-500 bg-green-500 px-3 text-cs75 text-xs font-medium text-white transition-all duration-500 hover:bg-green-600 disabled:cursor-not-allowed disabled:border-black/10 disabled:bg-gray-50 disabled:text-black/40 lg:h-[45px] lg:w-fit lg:min-w-[125px] lg:px-6 lg:text-sm"
             disabled={disabled || getData.isError || !activePackage}
             tabIndex={disabled ? -1 : 0}
             onClick={() => !disabled && activePackage && setModalOpened(true)}
           >
-            خرید اشتراک
+            {actionButtonLabel}
           </button>
         )}
       </div>

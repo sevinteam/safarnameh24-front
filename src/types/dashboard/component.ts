@@ -964,6 +964,7 @@ export interface BuySubscriptionDialogPropsType {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   id: number;
+  title?: string;
 }
 
 export interface SubscriptionPickerPropsType {
