@@ -15,11 +15,13 @@ import { useApiQuery } from '@/hooks/dashboard/useApiQuery';
 import useUserInfo from '@/hooks/dashboard/useUserInfo';
 import {
   GETCurrentSubscription,
+  GETSubscriptionInvoiceItem,
+  GETSubscriptionInvoices,
   GETSubscriptionPackages,
   GETUserLevels,
 } from '@/types/dashboard/api/get';
 import { Skeleton } from '@/components/ui/skeleton';
-import { isExpiredISO } from '@/utils/date';
+import { getRemainingDaysISO, isExpiredISO } from '@/utils/date';
 
 const FALLBACK_LEVEL_ORDER = ['میهمان', 'نقره ای', 'طلایی'];
 
@@ -107,31 +109,100 @@ export default function SubscriptionPicker({
       isExpiredISO(currentSub?.expiration_date));
   const hasActiveSubscription =
     Boolean(currentSub?.expiration_date) && !isSubExpired;
+  const remainingDays = getRemainingDaysISO(currentSub?.expiration_date);
+  const isLastDayOrOneDayBefore =
+    hasActiveSubscription &&
+    remainingDays !== null &&
+    remainingDays <= 1;
+  const isRenewalWindow = isSubExpired || isLastDayOrOneDayBefore;
+
+  const invoicesFetch = useApiQuery<
+    GETSubscriptionInvoices | GETSubscriptionInvoiceItem[]
+  >({
+    url: '/subscription/invoices/?p=1',
+    queryKey: ['subscription-invoices', '1'],
+    options: {
+      staleTime: 60 * 1000,
+      enabled: isRenewalWindow,
+    },
+  });
+
+  const rawInvoices = invoicesFetch.data;
+  const invoiceList: GETSubscriptionInvoiceItem[] = Array.isArray(rawInvoices)
+    ? rawInvoices
+    : (rawInvoices?.results ?? []);
+
   const activeRenewalCost =
     currentSub?.renewal_cost !== null && currentSub?.renewal_cost !== undefined
       ? Number(currentSub.renewal_cost)
       : null;
 
-  const activePackageLevelIndex = (() => {
-    if (
-      !hasActiveSubscription ||
-      activeRenewalCost === null ||
-      !Number.isFinite(activeRenewalCost)
-    ) {
-      return -1;
+  const ownPackage = (() => {
+    if (activeRenewalCost !== null && Number.isFinite(activeRenewalCost)) {
+      const byCost = allPackages.find(
+        (pkg) => Number(pkg.monthly_cost) === activeRenewalCost,
+      );
+      if (byCost) return byCost;
     }
-    const matchedPkg = allPackages.find(
-      (pkg) => Number(pkg.monthly_cost) === activeRenewalCost,
-    );
-    if (!matchedPkg) return -1;
-    return levelOrder.indexOf(normalizeLevelName(matchedPkg.upgrade_to_level));
+    if (hasActiveSubscription && normalizedUserLevel) {
+      const byLevel = allPackages.find(
+        (pkg) => normalizeLevelName(pkg.upgrade_to_level) === normalizedUserLevel,
+      );
+      if (byLevel) return byLevel;
+    }
+    if (isRenewalWindow && invoiceList.length > 0) {
+      const approvedInv =
+        invoiceList.find((inv) => {
+          const st = String(inv.status || '').toLowerCase();
+          return (
+            inv.is_approved === true ||
+            [
+              'successful',
+              'successfull',
+              'approved',
+              'accepted',
+              'paid',
+              'confirmed',
+              'verified',
+            ].includes(st)
+          );
+        }) || invoiceList[0];
+      const invName = normalizeLevelName(
+        approvedInv?.package_name || approvedInv?.name,
+      );
+      if (invName) {
+        const byInvoice = allPackages.find(
+          (pkg) => normalizeLevelName(pkg.name) === invName,
+        );
+        if (byInvoice) return byInvoice;
+      }
+    }
+    return undefined;
   })();
+
+  const ownLevelIndex = ownPackage
+    ? levelOrder.indexOf(normalizeLevelName(ownPackage.upgrade_to_level))
+    : -1;
 
   const effectiveLevelIndex = isSubExpired
     ? 0
-    : Math.max(currentLevelIndex, activePackageLevelIndex);
+    : Math.max(currentLevelIndex, ownLevelIndex);
 
-  const packages = allPackages.filter((pkg) => {
+  const filteredPackages = allPackages.filter((pkg) => {
+    if (isSubExpired) {
+      return true;
+    }
+    if (isLastDayOrOneDayBefore) {
+      if (ownPackage && pkg.id === ownPackage.id) {
+        return true;
+      }
+      if (effectiveLevelIndex === -1) return true;
+      const targetLevelIndex = levelOrder.indexOf(
+        normalizeLevelName(pkg.upgrade_to_level),
+      );
+      if (targetLevelIndex === -1) return true;
+      return targetLevelIndex >= effectiveLevelIndex;
+    }
     if (
       hasActiveSubscription &&
       activeRenewalCost !== null &&
@@ -148,6 +219,14 @@ export default function SubscriptionPicker({
     return targetLevelIndex > effectiveLevelIndex;
   });
 
+  const packages =
+    isRenewalWindow && ownPackage
+      ? [
+          ...filteredPackages.filter((pkg) => pkg.id === ownPackage.id),
+          ...filteredPackages.filter((pkg) => pkg.id !== ownPackage.id),
+        ]
+      : filteredPackages;
+
   const isLoading =
     getData.isLoading || levelsFetch.isLoading || currentSubFetch.isLoading;
 
@@ -156,6 +235,7 @@ export default function SubscriptionPicker({
   const isGoldLevel =
     !isLoading &&
     !disabled &&
+    !isRenewalWindow &&
     effectiveLevelIndex !== -1 &&
     (goldLevelIndex !== -1
       ? effectiveLevelIndex >= goldLevelIndex
@@ -167,14 +247,29 @@ export default function SubscriptionPicker({
       : 0;
   const activePackage = packages[safeSlideIndex];
 
+  const isRenewOwnPackage =
+    isRenewalWindow &&
+    Boolean(activePackage) &&
+    (ownPackage ? activePackage.id === ownPackage.id : safeSlideIndex === 0);
+  const activeTargetLevelIndex = activePackage
+    ? levelOrder.indexOf(normalizeLevelName(activePackage.upgrade_to_level))
+    : -1;
+  const isHigherThanOwnPackage =
+    isRenewalWindow &&
+    Boolean(activePackage) &&
+    (ownLevelIndex !== -1 && activeTargetLevelIndex !== -1
+      ? activeTargetLevelIndex > ownLevelIndex
+      : safeSlideIndex > 0);
+
   const isUpgrade =
-    !isSubExpired && (hasActiveSubscription || currentLevelIndex > 0);
-  const actionButtonLabel =
-    isUpgrade && activePackage?.upgrade_to_level
-      ? `ارتقا به اشتراک ${activePackage.upgrade_to_level}`
-      : isUpgrade
-        ? 'ارتقا اشتراک'
-        : 'خرید اشتراک';
+    !isRenewalWindow && (hasActiveSubscription || currentLevelIndex > 0);
+  const actionButtonLabel = isRenewOwnPackage
+    ? 'تمدید اشتراک'
+    : isHigherThanOwnPackage || isUpgrade
+      ? activePackage?.upgrade_to_level
+        ? `ارتقا به اشتراک ${activePackage.upgrade_to_level}`
+        : 'ارتقا اشتراک'
+      : 'خرید اشتراک';
 
   // Returning JSX
   return (
@@ -247,7 +342,14 @@ export default function SubscriptionPicker({
         ) : (
           <button
             type="button"
-            className="flex h-[38px] w-fit shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-green-500 bg-green-500 px-3 text-cs75 text-xs font-medium text-white transition-all duration-500 hover:bg-green-600 disabled:cursor-not-allowed disabled:border-black/10 disabled:bg-gray-50 disabled:text-black/40 lg:h-[45px] lg:w-fit lg:min-w-[125px] lg:px-6 lg:text-sm"
+            className={cn(
+              'flex h-[38px] w-fit shrink-0 items-center justify-center whitespace-nowrap rounded-md border px-3 text-xs font-medium !text-white transition-all duration-500 disabled:cursor-not-allowed disabled:border-black/10 disabled:bg-gray-50 disabled:!text-black/40 lg:h-[45px] lg:w-fit lg:min-w-[125px] lg:px-6 lg:text-sm',
+              isRenewOwnPackage
+                ? isSubExpired
+                  ? 'border-red-600 bg-red-600 hover:bg-red-700'
+                  : 'border-amber-600 bg-amber-600 hover:bg-amber-700'
+                : 'border-green-500 bg-green-500 hover:bg-green-600',
+            )}
             disabled={disabled || getData.isError || !activePackage}
             tabIndex={disabled ? -1 : 0}
             onClick={() => !disabled && activePackage && setModalOpened(true)}

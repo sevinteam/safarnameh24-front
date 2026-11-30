@@ -10,7 +10,15 @@ import starsBg from '../../../../public/image/subscriptionStars.png';
 import Tooltip from '../ui/tooltip';
 import useUserInfo from '@/hooks/dashboard/useUserInfo';
 import { useApiQuery } from '@/hooks/dashboard/useApiQuery';
-import { GETUserLevelItem, GETUserLevels } from '@/types/dashboard/api/get';
+import {
+  GETCurrentSubscription,
+  GETSubscriptionInvoiceItem,
+  GETSubscriptionInvoices,
+  GETSubscriptionPackages,
+  GETUserLevelItem,
+  GETUserLevels,
+} from '@/types/dashboard/api/get';
+import { isExpiredISO } from '@/utils/date';
 import Loading from '../ui/loading';
 import IconsaxIcons from '@/components/icons/iconsaxIcons';
 
@@ -28,6 +36,91 @@ export default function SubscriptionType({
       staleTime: Infinity,
     },
   });
+
+  const currentSubQuery = useApiQuery<GETCurrentSubscription>({
+    url: '/subscription/subscription-info/',
+    queryKey: ['current-subscription'],
+    options: {
+      staleTime: 0,
+      refetchOnMount: 'always',
+      refetchOnWindowFocus: true,
+    },
+  });
+
+  const isExpired =
+    !currentSubQuery.isLoading &&
+    !currentSubQuery.isError &&
+    (Boolean(currentSubQuery.data?.is_expired) ||
+      (Boolean(currentSubQuery.data?.expiration_date) &&
+        isExpiredISO(currentSubQuery.data?.expiration_date)));
+
+  const packagesQuery = useApiQuery<
+    | GETSubscriptionPackages[]
+    | { data?: GETSubscriptionPackages[]; results?: GETSubscriptionPackages[] }
+  >({
+    url: '/subscription/packages/',
+    queryKey: ['subscription-packages'],
+    options: {
+      staleTime: 60 * 1000,
+      enabled: isExpired,
+    },
+  });
+
+  const invoicesQuery = useApiQuery<
+    GETSubscriptionInvoices | GETSubscriptionInvoiceItem[]
+  >({
+    url: '/subscription/invoices/?p=1',
+    queryKey: ['subscription-invoices', '1'],
+    options: {
+      staleTime: 60 * 1000,
+      enabled: isExpired,
+    },
+  });
+
+  const allPackages: GETSubscriptionPackages[] = Array.isArray(packagesQuery.data)
+    ? packagesQuery.data
+    : packagesQuery.data &&
+        typeof packagesQuery.data === 'object' &&
+        'data' in packagesQuery.data &&
+        Array.isArray(packagesQuery.data.data)
+      ? packagesQuery.data.data
+      : packagesQuery.data &&
+          typeof packagesQuery.data === 'object' &&
+          'results' in packagesQuery.data &&
+          Array.isArray(packagesQuery.data.results)
+        ? packagesQuery.data.results
+        : [];
+
+  const invoiceList: GETSubscriptionInvoiceItem[] = Array.isArray(invoicesQuery.data)
+    ? invoicesQuery.data
+    : (invoicesQuery.data?.results ?? []);
+
+  const renewalCost = currentSubQuery.data?.renewal_cost;
+  const matchedPreviousPackage =
+    isExpired && renewalCost !== null && renewalCost !== undefined
+      ? allPackages.find((pkg) => Number(pkg.monthly_cost) === Number(renewalCost))
+      : undefined;
+  const latestApprovedInvoice = isExpired
+    ? invoiceList.find((inv) => {
+        const st = String(inv.status || '').toLowerCase();
+        return (
+          inv.is_approved === true ||
+          ['successful', 'successfull', 'approved', 'accepted', 'paid', 'confirmed', 'verified'].includes(st)
+        );
+      }) || invoiceList[0]
+    : undefined;
+  const previousPlanLabel = isExpired
+    ? matchedPreviousPackage?.name ||
+      matchedPreviousPackage?.upgrade_to_level ||
+      latestApprovedInvoice?.package_name ||
+      latestApprovedInvoice?.name ||
+      null
+    : null;
+  const normalizedLevel = (userLevel?.title || level_name || '').trim();
+  const isGuestLevel =
+    !normalizedLevel ||
+    normalizedLevel.includes('میهمان') ||
+    normalizedLevel.includes('مهمان');
 
   // Using useEffect to set level of user
   useEffect(() => {
@@ -139,8 +232,13 @@ export default function SubscriptionType({
               سطح کاربری شما
             </span>
             <span className="lg:font-semibold font-bold lg:text-cs08 text-[14px] text-current block text-right truncate">
-              {userLevel?.title || '-'}
+              {userLevel?.title || level_name || '-'}
             </span>
+            {isExpired && isGuestLevel && previousPlanLabel && (
+              <span className="mt-1 block truncate text-right text-[11px] font-medium text-white/80">
+                {`منقضی شده • پلن قبلی: ${previousPlanLabel}`}
+              </span>
+            )}
           </div>
         </div>
       </Tooltip>
