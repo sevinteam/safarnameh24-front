@@ -14,6 +14,7 @@ import {
 
 import StickyArea from '@/components/landing/shared/StickyArea';
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from '@/lib/seo';
+import { Container } from '@/components/landing/shared/container';
 
 export const metadata: Metadata = {
   title: `${SITE_NAME} | رزرو آنلاین هتل تهران، مشهد و سراسر ایران با بهترین قیمت`,
@@ -66,7 +67,8 @@ export default async function Home() {
   return (
     <>
       <h1 className="sr-only">
-        رزرو آنلاین هتل تهران، مشهد، شیراز، اصفهان، کیش و سراسر ایران با بهترین قیمت در زروان تریپ
+        رزرو آنلاین هتل تهران، مشهد، شیراز، اصفهان، کیش و سراسر ایران با بهترین
+        قیمت در زروان تریپ
       </h1>
 
       <StickyArea

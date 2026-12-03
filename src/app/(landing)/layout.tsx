@@ -41,15 +41,15 @@ export default function LandingLayout(props: Props) {
     <>
       <UserAccount />
 
-      <main className="mx-auto max-w-screen-template">
+      <div className="mx-auto max-w-screen-template">
         <Header />
 
         {/* برای بهتر شدن سئو، محتوا را داخل تگ main اصلی قرار دادیم */}
-        <section className="mx-5 mb-20">{props.children}</section>
+        <section className="mx-4 mb-20">{props.children}</section>
 
         <BottomBar />
         <Footer />
-      </main>
+      </div>
     </>
   );
 }
