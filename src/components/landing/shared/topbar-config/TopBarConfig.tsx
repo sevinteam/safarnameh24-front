@@ -43,11 +43,11 @@ export function TopBarConfig(props: Props) {
 
   return (
     <div
-      className={cn('mb-4 ml-5 flex-between items-center lg:ml-0', className)}
+      className={cn('flex-between mb-4 ml-5 items-center lg:ml-0', className)}
     >
       {/* Title | Subtitle */}
       <div className="space-y-1.5">
-        <HeadingTag className="text-[clamp(0.85rem,2vw,0.9rem)] font-extrabold lg:text-cs95">
+        <HeadingTag className="text-[clamp(1rem,3vw,1.1rem)] font-extrabold">
           {props.title.type === 'single' ? (
             <span className="text-zinc-800">{props.title.text}</span>
           ) : (
@@ -60,14 +60,14 @@ export function TopBarConfig(props: Props) {
         </HeadingTag>
 
         {subtitle && (
-          <p className="text-zinc-500 text-cs08 font-semibold hidden lg:block">
+          <p className="hidden text-cs08 font-semibold text-zinc-500 lg:block">
             {subtitle}
           </p>
         )}
       </div>
 
       {/* Timer | See-All Link | Back-Next Button */}
-      <div className="h-10 flex gap-5">
+      <div className="flex h-10 gap-5">
         {timerDeadline && <DynamicTopBarTimer timer={timerDeadline} />}
 
         {(viewAllHref || prevClickFunc || nextClickFunc) && (
@@ -75,7 +75,7 @@ export function TopBarConfig(props: Props) {
             {viewAllHref && (
               <Link
                 href={viewAllHref}
-                className="bg-zinc-200/50 text-zinc-800 text-cs75 font-bold px-6 flex-center rounded-[7px] transition-colors duration-200 ease-in-out hover:bg-zinc-200/70"
+                className="flex-center rounded-xl bg-zinc-200/50 px-6 text-cs08 font-bold text-zinc-800 transition-colors duration-200 ease-in-out hover:bg-zinc-200/70"
               >
                 مشاهده همه
               </Link>

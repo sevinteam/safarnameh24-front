@@ -43,7 +43,6 @@ export function MostVisitedCities() {
       <TopBarConfig
         maxLength={6}
         arraylength={data?.data.length}
-        subtitle="شهر های پر بازدید ایران رو از دست نده !"
         prevClickFunc={() => swiperRef.current?.slidePrev()}
         nextClickFunc={() => swiperRef.current?.slideNext()}
         title={{ type: 'single', text: 'شهر های پر بازدید ایران' }}
@@ -53,7 +52,7 @@ export function MostVisitedCities() {
         <>
           <Skeleton className="h-56 xl:hidden" />
 
-          <div className="h-60 hidden grid-cols-6 gap-5 xl:grid">
+          <div className="hidden h-60 grid-cols-6 gap-5 xl:grid">
             {Array(6)
               .fill(null)
               .map((_, index) => (

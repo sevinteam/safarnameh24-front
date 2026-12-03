@@ -127,7 +127,11 @@ export function AdvertisingBanners() {
             speed={900}
             autoplay={
               mainSlides.length > 1
-                ? { delay: 8000, pauseOnMouseEnter: true, disableOnInteraction: false }
+                ? {
+                    delay: 8000,
+                    pauseOnMouseEnter: true,
+                    disableOnInteraction: false,
+                  }
                 : false
             }
             modules={[Autoplay, EffectFade, Navigation]}
@@ -137,7 +141,10 @@ export function AdvertisingBanners() {
             className="h-full w-full"
           >
             {mainSlides.map((slide, idx) => (
-              <SwiperSlide key={`${slide.order}-${idx}`} className="relative h-full w-full">
+              <SwiperSlide
+                key={`${slide.order}-${idx}`}
+                className="relative h-full w-full"
+              >
                 <BannerCard
                   banner={slide}
                   priority={idx === 0}
