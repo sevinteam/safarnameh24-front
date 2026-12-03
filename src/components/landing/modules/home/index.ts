@@ -1,5 +1,5 @@
 export * from './HeroSection';
-export * from './Services';
+export * from './features/features';
 export * from './SuggestedHotels';
 export * from './MostVisitedCities';
 export * from './AmazingHotels';

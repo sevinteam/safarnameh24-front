@@ -55,14 +55,20 @@ export function HomeConnectionFallback() {
             slidesErrored = true;
           }
         }
-        if (status === 'success' && key !== 'main-configs' && hasArrayItems(data)) {
+        if (
+          status === 'success' &&
+          key !== 'main-configs' &&
+          hasArrayItems(data)
+        ) {
           hasAnyContent = true;
         }
       }
 
       const shouldShow =
         !hasAnyContent &&
-        (slidesErrored || errorCount >= 2 || (errorCount > 0 && pendingCount === 0));
+        (slidesErrored ||
+          errorCount >= 2 ||
+          (errorCount > 0 && pendingCount === 0));
 
       setShowFallback(shouldShow);
       if (pendingCount === 0) {
@@ -105,10 +111,10 @@ export function HomeConnectionFallback() {
           در حال حاضر ارتباط با سرور برقرار نشد
         </h2>
 
-        <p className="mt-3 max-w-xl text-sm leading-7 font-medium text-zinc-600 sm:text-base">
-          دریافت فهرست هتل‌ها و اطلاعات صفحه اصلی با اختلال یا کندی موقت مواجه شده
-          است. لطفاً اتصال اینترنت خود را بررسی کرده و چند لحظه دیگر دوباره تلاش
-          کنید.
+        <p className="mt-3 max-w-xl text-sm font-medium leading-7 text-zinc-600 sm:text-base">
+          دریافت فهرست هتل‌ها و اطلاعات صفحه اصلی با اختلال یا کندی موقت مواجه
+          شده است. لطفاً اتصال اینترنت خود را بررسی کرده و چند لحظه دیگر دوباره
+          تلاش کنید.
         </p>
 
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
@@ -139,38 +145,42 @@ export function HomeConnectionFallback() {
 
       <div className="mt-9 grid gap-4 border-t border-zinc-100 pt-7 sm:grid-cols-3">
         <div className="flex items-start gap-3 rounded-xl bg-[#F8F8F8] p-4">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white text-cs-red shadow-xs">
+          <div className="shadow-xs flex size-10 shrink-0 items-center justify-center rounded-lg bg-white text-cs-red">
             <Clock className="size-5" strokeWidth={2} />
           </div>
           <div className="space-y-1 text-right">
-            <p className="text-sm font-bold text-zinc-800">اختلال موقت ارتباط</p>
-            <p className="text-xs leading-5 font-medium text-zinc-500">
-              به محض پاسخ‌دهی سرور، هتل‌ها و پیشنهادهای ویژه به‌صورت خودکار نمایش
-              داده می‌شوند.
+            <p className="text-sm font-bold text-zinc-800">
+              اختلال موقت ارتباط
+            </p>
+            <p className="text-xs font-medium leading-5 text-zinc-500">
+              به محض پاسخ‌دهی سرور، هتل‌ها و پیشنهادهای ویژه به‌صورت خودکار
+              نمایش داده می‌شوند.
             </p>
           </div>
         </div>
 
         <div className="flex items-start gap-3 rounded-xl bg-[#F8F8F8] p-4">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white text-cs-red shadow-xs">
+          <div className="shadow-xs flex size-10 shrink-0 items-center justify-center rounded-lg bg-white text-cs-red">
             <ShieldCheck className="size-5" strokeWidth={2} />
           </div>
           <div className="space-y-1 text-right">
-            <p className="text-sm font-bold text-zinc-800">اطلاعات شما محفوظ است</p>
-            <p className="text-xs leading-5 font-medium text-zinc-500">
-              رزروها، سوابق پرداخت و تیکت‌های پشتیبانی شما بدون هیچ تغییری در سیستم
-              ذخیره هستند.
+            <p className="text-sm font-bold text-zinc-800">
+              اطلاعات شما محفوظ است
+            </p>
+            <p className="text-xs font-medium leading-5 text-zinc-500">
+              رزروها، سوابق پرداخت و تیکت‌های پشتیبانی شما بدون هیچ تغییری در
+              سیستم ذخیره هستند.
             </p>
           </div>
         </div>
 
         <div className="flex items-start gap-3 rounded-xl bg-[#F8F8F8] p-4">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white text-cs-red shadow-xs">
+          <div className="shadow-xs flex size-10 shrink-0 items-center justify-center rounded-lg bg-white text-cs-red">
             <PhoneCall className="size-5" strokeWidth={2} />
           </div>
           <div className="space-y-1 text-right">
             <p className="text-sm font-bold text-zinc-800">پشتیبانی ۲۴ ساعته</p>
-            <p className="text-xs leading-5 font-medium text-zinc-500">
+            <p className="text-xs font-medium leading-5 text-zinc-500">
               برای راهنمایی فوری می‌توانید با شماره{' '}
               <span dir="ltr" className="font-bold text-zinc-700">
                 021-22347613

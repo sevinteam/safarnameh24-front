@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import {
-  Services,
+  Features,
   BestHotels,
   HeroSection,
   AmazingHotels,
@@ -66,7 +66,8 @@ export default async function Home() {
   return (
     <>
       <h1 className="sr-only">
-        رزرو آنلاین هتل تهران، مشهد، شیراز، اصفهان، کیش و سراسر ایران با بهترین قیمت در زروان تریپ
+        رزرو آنلاین هتل تهران، مشهد، شیراز، اصفهان، کیش و سراسر ایران با بهترین
+        قیمت در زروان تریپ
       </h1>
 
       <StickyArea
@@ -79,13 +80,13 @@ export default async function Home() {
         <HeroSection />
         <HomeConnectionFallback />
         <AdvertisingBanners />
-        <Services />
         <SuggestedHotels />
         <MostVisitedCities />
         <AmazingHotels />
+        <Features />
         <BestSellingHotels />
         <BestHotels />
-        <CustomerReviews />
+        {/* <CustomerReviews /> */}
       </main>
     </>
   );

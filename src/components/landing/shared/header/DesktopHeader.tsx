@@ -49,7 +49,7 @@ export default function DesktopHeader() {
   return (
     <>
       <div
-        className={`fixed inset-x-0 top-0 z-20 hidden h-[5rem] border-b bg-[#f8f8f8] transition-all duration-500 ease-in-out lg:block ${
+        className={`fixed inset-x-0 top-0 z-20 hidden h-[5rem] bg-[#f8f8f8] transition-all duration-500 ease-in-out lg:block ${
           desktopCondition
             ? 'shadow-[0_0_2rem_rgba(0,0,0,0.1)]'
             : 'border-transparent'

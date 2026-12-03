@@ -27,28 +27,32 @@ jobs:
 
             cd /var/safarnameh24-front
 
-            NEW_TAG=$(date +%s)
-
             echo "🔧 Pulling latest code..."
             git pull
 
-            echo "🔧 Building new Docker image..."
-            docker build -t zarvantripfront:$NEW_TAG .
+            if [ -f .env ]; then
+              echo "📄 Loading .env configuration..."
+              set -a
+              . ./.env
+              set +a
+            fi
 
-            echo "🛑 Stopping old container..."
-            docker stop zarvantripfront_old || true
-            docker rm zarvantripfront_old || true
+            APP_PORT="${PORT:-3003}"
+            APP_CONTAINER="${CONTAINER_NAME:-zarvantripfront_${APP_PORT}}"
 
-            echo "🚀 Starting new container on port 3003..."
-            docker run -d --name zarvantripfront_old -p 3003:3003 --restart always zarvantripfront:$NEW_TAG
+            echo "🧹 Removing leftover failed container (if any)..."
+            docker rm -f zarvantripfront_old || true
+
+            echo "🚀 Building and starting container (${APP_CONTAINER}) on port ${APP_PORT}..."
+            docker compose -p "$APP_CONTAINER" up -d --build --remove-orphans
 
             echo "⏳ Waiting for health check..."
             sleep 10
 
-            if curl -s http://localhost:3003 > /dev/null; then
-              echo "✅ New version healthy"
+            if curl -s "http://localhost:${APP_PORT}" > /dev/null; then
+              echo "✅ New version healthy on port ${APP_PORT}"
             else
-              echo "❌ New version unhealthy"
+              echo "❌ New version unhealthy on port ${APP_PORT}"
               exit 1
             fi
 
