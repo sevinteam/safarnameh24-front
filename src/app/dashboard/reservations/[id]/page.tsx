@@ -18,8 +18,7 @@ import ErrorTable from '@/components/dashboard/api/errorTable';
 import Image from 'next/image';
 import Link from 'next/link';
 
-const VOUCHER_LETTERHEAD_SRC =
-  '/assets/aistudio/IMAGE_2026-11-27_15_56_11_2f17a96e.jpg';
+const VOUCHER_LETTERHEAD_SRC = '/image/voucher_letterhead.jpg';
 const VOUCHER_STAMP_SRC = '/image/voucher_stamp.png';
 
 // Creating and exporting ReservationFactor page as default

@@ -39,13 +39,13 @@ jobs:
             docker stop zarvantripfront_old || true
             docker rm zarvantripfront_old || true
 
-            echo "🚀 Starting new container on port 3000..."
-            docker run -d --name zarvantripfront_old -p 3000:3000 --restart always zarvantripfront:$NEW_TAG
+            echo "🚀 Starting new container on port 3003..."
+            docker run -d --name zarvantripfront_old -p 3003:3003 --restart always zarvantripfront:$NEW_TAG
 
             echo "⏳ Waiting for health check..."
             sleep 10
 
-            if curl -s http://localhost:3000 > /dev/null; then
+            if curl -s http://localhost:3003 > /dev/null; then
               echo "✅ New version healthy"
             else
               echo "❌ New version unhealthy"

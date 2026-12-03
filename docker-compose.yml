@@ -6,11 +6,11 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - '3000:3000'
+      - '3003:3003'
     restart: always
     environment:
       - NODE_ENV=production
-      - PORT=3000
+      - PORT=3003
       - HOSTNAME=0.0.0.0
     deploy:
       resources:

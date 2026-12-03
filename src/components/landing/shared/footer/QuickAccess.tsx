@@ -93,7 +93,7 @@ export default function QuickAccess() {
               <Link
                 key={index}
                 href={item.page.path}
-                className="bg-zinc-100 text-zinc-800 text-cs07 font-bold px-3.5 py-2 whitespace-nowrap flex-center rounded-cs-10 transition-colors ease-in-out duration-200 hover:bg-cs-red hover:text-zinc-100 xl:text-cs75"
+                className="bg-zinc-100 h-12 text-zinc-800 text-cs07 font-bold px-3.5 whitespace-nowrap flex-center rounded-cs-10 transition-colors ease-in-out duration-200 hover:bg-cs-red hover:text-zinc-100 xl:text-cs75"
               >
                 {item.title}
               </Link>
