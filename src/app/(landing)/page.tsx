@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import {
-  Services,
+  Features,
   BestHotels,
   HeroSection,
   AmazingHotels,
@@ -14,7 +14,6 @@ import {
 
 import StickyArea from '@/components/landing/shared/StickyArea';
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from '@/lib/seo';
-import { Container } from '@/components/landing/shared/container';
 
 export const metadata: Metadata = {
   title: `${SITE_NAME} | رزرو آنلاین هتل تهران، مشهد و سراسر ایران با بهترین قیمت`,
@@ -81,13 +80,13 @@ export default async function Home() {
         <HeroSection />
         <HomeConnectionFallback />
         <AdvertisingBanners />
-        <Services />
         <SuggestedHotels />
         <MostVisitedCities />
         <AmazingHotels />
+        <Features />
         <BestSellingHotels />
         <BestHotels />
-        <CustomerReviews />
+        {/* <CustomerReviews /> */}
       </main>
     </>
   );
