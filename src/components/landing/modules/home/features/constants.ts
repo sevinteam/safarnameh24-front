@@ -1,33 +1,47 @@
-import { BadgePercent, Building2, Headset, ShieldCheck } from 'lucide-react';
-import { Feature } from './types';
+import {
+  BadgePercent,
+  Building2,
+  Headset,
+  ShieldCheck,
+  RotateCcw,
+  TicketCheck,
+} from 'lucide-react';
 
-export const FEATURES: Feature[] = [
+export const FEATURES = [
   {
     id: 'best-price',
     title: 'تضمین بهترین نرخ اقامت',
-    description:
-      'مقایسه شفاف نرخ اتاق‌ها و رزرو مستقیم با مناسب‌ترین قیمت ممکن؛ بدون کارمزدهای پنهان و هزینه‌های اضافی در تمامی مراحل انتخاب تا پرداخت.',
+    description: 'رزرو مستقیم با کمترین قیمت و بدون کارمزد پنهان',
     icon: BadgePercent,
   },
   {
     id: 'support-24-7',
-    title: 'پشتیبانی ۲۴ ساعته در تمام سفر',
-    description:
-      'تیم پشتیبانی ما در تمامی روزهای هفته و به‌صورت شبانه‌روزی آماده پاسخگویی است تا از لحظه جستجو تا پایان اقامت، سفری آسوده داشته باشید.',
+    title: 'پشتیبانی ۲۴ ساعته',
+    description: 'همراهی همیشگی از لحظه جستجو تا پایان اقامت',
     icon: Headset,
   },
   {
     id: 'variety',
     title: 'تنوع گسترده اقامتگاه‌ها',
-    description:
-      'از هتل‌های لوکس پنج‌ستاره تا بوتیک‌هتل‌ها و اقامتگاه‌های بوم‌گردی؛ مجموعه‌ای بررسی‌شده با تصاویر واقعی و نظرات مسافران برای انتخابی دقیق و مطمئن.',
+    description: 'پوشش کامل هتل‌ها، بوتیک‌هتل‌ها و بوم‌گردی‌های منتخب',
     icon: Building2,
   },
   {
     id: 'secure-booking',
-    title: 'پرداخت امن و تایید قطعی رزرو',
-    description:
-      'تراکنش‌ها در درگاه‌های بانکی معتبر با بالاترین سطح امنیت انجام شده و بلافاصله پس از پرداخت، وضعیت رزرو شما به‌صورت قطعی ثبت می‌شود.',
+    title: 'پرداخت امن و مطمئن',
+    description: 'تراکنش ایمن از طریق درگاه‌های معتبر بانکی',
     icon: ShieldCheck,
+  },
+  {
+    id: 'instant-voucher',
+    title: 'صدور آنی واچر',
+    description: 'دریافت فوری تاییدیه رزرو بلافاصله پس از پرداخت',
+    icon: TicketCheck,
+  },
+  {
+    id: 'easy-cancel',
+    title: 'استرداد سریع و شفاف',
+    description: 'لغو آنلاین رزرو و بازگشت وجه در کوتاه‌ترین زمان',
+    icon: RotateCcw,
   },
 ];

@@ -1,48 +1,32 @@
-'use client';
-
-import 'swiper/css';
-import '@/styles/swiper.css';
-import 'swiper/css/pagination';
-
 import { FEATURES } from './constants';
-import FeatureCard from './feature-card';
-
-import { Pagination } from 'swiper/modules';
-import { Swiper, SwiperSlide } from 'swiper/react';
 
 // ------------------------------
 
 export function Features() {
   return (
-    <div className="sm:-ml-5 xl:ml-0">
-      {/* Small-Device */}
-      <div className="overflow-hidden rounded-xl sm:rounded-none xl:hidden">
-        <Swiper
-          spaceBetween={20}
-          modules={[Pagination]}
-          className="services-swiper"
-          pagination={{ clickable: true, dynamicBullets: true }}
-          breakpoints={{
-            0: { slidesPerView: 1, slidesOffsetAfter: 0 },
-            640: { slidesPerView: 'auto', slidesOffsetAfter: 22 },
-          }}
-        >
-          {FEATURES.map((service, index) => (
-            <SwiperSlide key={index} className="select-none sm:max-w-80">
-              <FeatureCard {...service} />
-            </SwiperSlide>
-          ))}
-        </Swiper>
-      </div>
+    <div className="">
+      <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+        {FEATURES.map((feature) => (
+          <li key={feature.id} className="flex items-center gap-4">
+            <div
+              aria-hidden="true"
+              className="flex-center size-12 shrink-0 rounded-xl bg-cs-red/10 text-cs-red"
+            >
+              <feature.icon className="size-6" />
+            </div>
 
-      {/* Large-Device */}
-      <div className="hidden grid-cols-4 gap-4 xl:grid">
-        {FEATURES.map((service, index) => (
-          <SwiperSlide key={index} className="select-none sm:max-w-80">
-            <FeatureCard {...service} />
-          </SwiperSlide>
+            <div className="space-y-1">
+              <span className="text-foreground text-cs09 font-bold leading-snug">
+                {feature.title}
+              </span>
+
+              <p className="text-sm font-semibold leading-relaxed text-zinc-500">
+                {feature.description}
+              </p>
+            </div>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 }
