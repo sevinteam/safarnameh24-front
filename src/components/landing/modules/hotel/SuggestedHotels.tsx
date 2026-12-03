@@ -50,11 +50,16 @@ export function SuggestedHotels(props: Props) {
   if (isEmptyOrInvalid({ data, status })) return null;
 
   const city = data?.data?.[0]?.city?.name;
+  const citySlug = (data?.data?.[0]?.city as { slug?: string } | undefined)?.slug;
   const province = data?.data?.[0]?.city?.province;
 
   const topBarConfigTitle = city
     ? `هتل های پیشنهادی شهر ${city}`
     : 'هتل های پیشنهادی';
+
+  const viewAllHref = citySlug
+    ? `/hotel/${encodeURIComponent(citySlug)}`
+    : `/hotel?city=${encodeURIComponent(city || '')}&province=${encodeURIComponent(String(province || ''))}`;
 
   return (
     <Section sectionID="suggested-hotels" className="-ml-5 xl:ml-0">
@@ -64,7 +69,7 @@ export function SuggestedHotels(props: Props) {
         title={{ type: 'single', text: topBarConfigTitle }}
         prevClickFunc={() => swiperRef.current?.slidePrev()}
         nextClickFunc={() => swiperRef.current?.slideNext()}
-        viewAllHref={`/hotel?city=${city}&province=${province}`}
+        viewAllHref={viewAllHref}
       />
 
       {status === 'pending' ? (

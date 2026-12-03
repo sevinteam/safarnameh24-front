@@ -75,9 +75,17 @@ export default function SubmitButton(props: Props) {
           { scroll: true },
         );
       } else {
-        params.set('city', cityOrHotel.city);
-        params.set('province', cityOrHotel.province);
-        router.replace(`/hotel/?${params.toString()}`, { scroll: true });
+        const targetCitySlug = (cityOrHotel as any).citySlug;
+        if (targetCitySlug) {
+          router.replace(
+            `/hotel/${encodeURIComponent(targetCitySlug)}?${params.toString()}`,
+            { scroll: true },
+          );
+        } else {
+          params.set('city', cityOrHotel.city);
+          params.set('province', cityOrHotel.province);
+          router.replace(`/hotel/?${params.toString()}`, { scroll: true });
+        }
       }
     } else {
       const stopCondition = !dates?.[0] || !dates?.[1];

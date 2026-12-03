@@ -46,7 +46,9 @@ export default function IdentityBadges() {
       ? licesnsesQuery.data
       : [];
 
-  const pending = licesnsesQuery.isPending || enamadQuery.isPending;
+  const pending =
+    licesnsesQuery.isPending ||
+    (!licesnsesQuery.isError && Boolean(licesnsesQuery.data) && enamadQuery.isPending);
   const isError = licesnsesQuery.isError || enamadQuery.isError;
   const success = !pending && !isError && licenses.length > 0 && enamadQuery.data;
 
@@ -75,6 +77,7 @@ export default function IdentityBadges() {
                 height={200}
                 src={badge.image}
                 alt="identity-badge"
+                referrerPolicy="no-referrer"
                 className="full-size object-contain"
               />
             </div>

@@ -12,8 +12,8 @@ export default function Dashboard(): ReactNode {
     <main className="flex flex-col gap-[25px] p-[24px] pb-[50px] lg:gap-5 lg:p-5 lg:pb-5">
       <Filter />
       <UserStatus />
-      <LatestTicketsTable />
       <LatestReservationsTable />
+      <LatestTicketsTable />
     </main>
   );
 }

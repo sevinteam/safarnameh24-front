@@ -13,11 +13,14 @@ type Props = {
 // ---------------------------
 
 export default function MostVisitedCity(props: Props) {
-  const { hotels_number, image, name, province } = props;
+  const { hotels_number, image, name, province, slug } = props;
+  const href = slug
+    ? `/hotel/${encodeURIComponent(slug)}`
+    : `/hotel?city=${encodeURIComponent(name)}&province=${encodeURIComponent(province)}`;
 
   return (
     <Link
-      href={`/hotel?city=${name}&province=${province}`}
+      href={href}
       className="h-56 relative group cursor-pointer flex flex-col xl:h-60"
     >
       {/* Image */}
@@ -28,6 +31,7 @@ export default function MostVisitedCity(props: Props) {
             src={image}
             width={300}
             height={300}
+            referrerPolicy="no-referrer"
             className="full-size object-cover"
           />
         )}

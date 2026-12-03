@@ -41,6 +41,7 @@ export function AdvertisingBanners() {
             height={300}
             src={banner.image}
             alt="advertisement-banner"
+            referrerPolicy="no-referrer"
             className="full-size object-contain last:mr-5"
           />
         ))

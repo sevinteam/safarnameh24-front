@@ -97,6 +97,7 @@ export function SuggestedHotel(props: Props) {
             width={300}
             height={300}
             src={main_image}
+            referrerPolicy="no-referrer"
             className="full-size object-cover"
           />
         )}

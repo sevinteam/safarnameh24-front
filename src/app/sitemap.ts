@@ -1,8 +1,8 @@
 import type { MetadataRoute } from 'next';
 import {
   SITE_URL,
+  fetchAllCitiesForSeo,
   fetchAllHotelsForSitemap,
-  fetchHomepageCities,
   toHttpsUrl,
 } from '@/lib/seo';
 
@@ -13,7 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const [hotels, cities] = await Promise.all([
     fetchAllHotelsForSitemap(),
-    fetchHomepageCities(),
+    fetchAllCitiesForSeo(),
   ]);
 
   const staticRoutes: MetadataRoute.Sitemap = [
@@ -27,7 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${SITE_URL}/hotel`,
       lastModified: now,
       changeFrequency: 'daily',
-      priority: 0.9,
+      priority: 0.95,
     },
     {
       url: `${SITE_URL}/about-us`,
@@ -58,10 +58,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const cityRoutes: MetadataRoute.Sitemap = cities
     .filter((city) => Boolean(city?.slug))
     .map((city) => ({
-      url: `${SITE_URL}/hotel?city=${encodeURIComponent(city.slug)}`,
+      url: `${SITE_URL}/hotel/${encodeURIComponent(city.slug)}`,
       lastModified: now,
       changeFrequency: 'daily',
-      priority: 0.85,
+      priority: 0.9,
       ...(city.image
         ? { images: [toHttpsUrl(city.image)].filter(Boolean) as string[] }
         : {}),

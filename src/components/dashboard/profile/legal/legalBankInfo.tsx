@@ -182,7 +182,7 @@ export default function LegalBankInfo({
         </div>
         <div className="overflow-hidden w-full">
           <span className="lg:text-cs75 text-[12px] font-semibold text-black truncate block text-right mb-1">
-            {creditCards?.length === 0
+            {(creditCards?.length ?? 0) === 0
               ? 'اطلاعات بانکی شرکت'
               : `اطلاعات بانکی و پروفایل${currentCardOwner ? ` (${currentCardOwner})` : ''}`}
           </span>

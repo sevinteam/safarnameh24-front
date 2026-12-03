@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 const TARGET_BASE_URL = 'https://cps.zarvantrip.com/api/v1';
+const UPSTREAM_COOLDOWN_MS = 2_000;
+const endpointCooldownUntil = new Map<string, number>();
 
 async function proxyHandler(
   req: NextRequest,
@@ -15,6 +17,17 @@ async function proxyHandler(
   const targetPath =
     isFile || !path ? path : path.endsWith('/') ? path : `${path}/`;
   const targetUrl = `${TARGET_BASE_URL}/${targetPath}${search}`;
+  const isReadOnlyMethod = req.method === 'GET' || req.method === 'HEAD';
+
+  if (isReadOnlyMethod && Date.now() < (endpointCooldownUntil.get(targetUrl) ?? 0)) {
+    return NextResponse.json(
+      {
+        error: 'Backend request timed out',
+        details: 'Upstream backend temporarily unreachable',
+      },
+      { status: 504 },
+    );
+  }
 
   const requestHeaders = new Headers();
   const isLoginEndpoint = targetPath === 'auth/' || targetPath === 'token/';
@@ -81,12 +94,21 @@ async function proxyHandler(
   }
 
   try {
+    const timeoutSignal = AbortSignal.timeout(isReadOnlyMethod ? 20000 : 25000);
+    const signal =
+      typeof AbortSignal.any === 'function' && req.signal
+        ? AbortSignal.any([req.signal, timeoutSignal])
+        : timeoutSignal;
+
     const res = await fetch(targetUrl, {
       method: req.method,
       headers: requestHeaders,
       body,
       cache: 'no-store',
+      signal,
     });
+
+    endpointCooldownUntil.delete(targetUrl);
 
     const responseHeaders = new Headers();
     res.headers.forEach((value, key) => {
@@ -196,14 +218,31 @@ async function proxyHandler(
       statusText: res.statusText,
       headers: responseHeaders,
     });
-  } catch (err: any) {
-    console.error('API Proxy Error:', err);
+  } catch (err: unknown) {
+    if (req.signal?.aborted) {
+      return new NextResponse(null, { status: 499 });
+    }
+
+    const errorName = err instanceof Error ? err.name : '';
+    const isTimeout =
+      errorName === 'TimeoutError' ||
+      errorName === 'AbortError' ||
+      (err instanceof Error &&
+        (err.message.includes('timeout') || err.message.includes('aborted')));
+
+    if (isTimeout) {
+      endpointCooldownUntil.set(targetUrl, Date.now() + UPSTREAM_COOLDOWN_MS);
+    }
+
+    const message = err instanceof Error ? err.message : 'Network error';
+    console.warn(`API Proxy Warning (${targetPath}):`, message);
+
     return NextResponse.json(
       {
-        error: 'Backend proxy error',
-        details: err?.message || 'Network error',
+        error: isTimeout ? 'Backend request timed out' : 'Backend proxy error',
+        details: message,
       },
-      { status: 502 },
+      { status: isTimeout ? 504 : 502 },
     );
   }
 }

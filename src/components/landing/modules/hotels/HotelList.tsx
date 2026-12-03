@@ -99,9 +99,12 @@ export function HotelList() {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
+    refetch,
   } = useInfiniteQuery<ApiResponse>({
     queryKey: ['hotel-list', queryStringWithoutPage],
     initialPageParam: 1,
+    retry: 2,
+    retryDelay: (attempt) => Math.min(1000 * (attempt + 1), 3000),
     queryFn: ({ pageParam }) => {
       const params = new URLSearchParams(queryStringWithoutPage);
       params.set('page', String(pageParam));
@@ -166,6 +169,9 @@ export function HotelList() {
         data={hotels}
         // صفر گذاشته شد تا دکمه‌های شماره‌صفحه داخل HotelListContent مخفی شوند
         totalPages={0}
+        onRetry={() => {
+          refetch();
+        }}
       />
 
       {hasNextPage && (

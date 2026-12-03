@@ -89,6 +89,7 @@ export function BestHotels() {
                       height={200}
                       alt="hotel-logo"
                       src={hotel.image_logo_hotel}
+                      referrerPolicy="no-referrer"
                       className="full-size object-contain"
                     />
                   )}

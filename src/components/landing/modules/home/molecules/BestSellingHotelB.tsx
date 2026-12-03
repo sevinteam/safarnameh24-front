@@ -54,6 +54,7 @@ export default function BestSellingHotelB(props: Props) {
             width={400}
             height={200}
             alt={'hotel-picture'}
+            referrerPolicy="no-referrer"
             className="full-size object-cover"
           />
         )}
@@ -89,12 +90,16 @@ export default function BestSellingHotelB(props: Props) {
             </div>
           </div>
 
-          <div className="bg-zinc-300 w-[2px] h-3 rounded"></div>
+          {Number(stars) > 0 && (
+            <>
+              <div className="bg-zinc-300 w-[2px] h-3 rounded"></div>
 
-          <div className="flex items-center gap-1">
-            <span>{stars}</span>
-            <span>ستاره</span>
-          </div>
+              <div className="flex items-center gap-1">
+                <span>{stars}</span>
+                <span>ستاره</span>
+              </div>
+            </>
+          )}
         </div>
 
         {/* Hotel-Price */}
