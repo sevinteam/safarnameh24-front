@@ -52,6 +52,7 @@ export default function CustomerReview(props: Props) {
               height={100}
               src={commenter_image}
               alt="customer-avatar"
+              referrerPolicy="no-referrer"
               className="full-size object-cover"
             />
           )}

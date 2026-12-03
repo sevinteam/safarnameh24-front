@@ -13,6 +13,7 @@ type Props = {
   totalPages?: number;
   status: 'error' | 'success' | 'pending';
   isFetching?: boolean;
+  onRetry?: () => void;
 };
 
 function hasLastMinuteDiscount(hotel: Hotel): boolean {
@@ -46,14 +47,46 @@ function LastMinuteBadge({ hotel }: { hotel: Hotel }) {
 // ------------------------------
 
 export function HotelListContent(props: Props) {
-  const { data, status, city, totalPages, isFetching = false } = props;
+  const { data, status, city, totalPages, isFetching = false, onRetry } = props;
 
   // ۱. تفکیک لود اولیه از آپدیت‌های پس‌زمینه فیلترها
   // اسکلتون فقط زمانی نشان داده می‌شود که هیچ دیتایی روی صفحه نباشد
   const isInitialLoading = status === 'pending' && (!data || data.length === 0);
   const isUpdating = isFetching && !!data && data.length > 0;
 
-  // ۲. نمایش حالت خالی بودن یا خطا (تنها در صورتی که دیتایی نباشد و در حال لود هم نباشد)
+  if (status === 'error' && (!data || data.length === 0)) {
+    return (
+      <div>
+        <TopBarConfig
+          className="mb-3"
+          title={{
+            type: 'single',
+            text: `هتل‌های ${city ? `شهر ${city}` : 'شهرهای مختلف ایران'}`,
+          }}
+        />
+
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-zinc-200 bg-white px-6 py-12 text-center shadow-sm">
+          <p className="text-base font-bold text-zinc-800">
+            دریافت لیست هتل‌ها با تاخیر مواجه شد
+          </p>
+          <p className="mt-2 text-sm text-zinc-500">
+            لطفاً برای بارگذاری مجدد هتل‌ها دکمه زیر را بزنید.
+          </p>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="mt-5 rounded-xl bg-cs-dark-blue px-6 py-2.5 text-sm font-bold text-white transition hover:opacity-90"
+            >
+              تلاش مجدد
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ۲. نمایش حالت خالی بودن (تنها در صورتی که دیتایی نباشد و در حال لود هم نباشد)
   if (!isInitialLoading && (!data || data.length === 0)) {
     return (
       <div>

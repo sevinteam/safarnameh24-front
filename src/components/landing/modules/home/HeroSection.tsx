@@ -46,7 +46,11 @@ export function HeroSection() {
     }));
   }
 
-  if (status !== 'pending' && (!heroSlides || !heroSlides.length)) return null;
+  if (status === 'error') {
+    return null;
+  }
+
+  const showEmptySlidesBanner = status === 'success' && heroSlides.length === 0;
 
   return (
     <div className="relative -mb-4 hidden lg:block">
@@ -54,6 +58,17 @@ export function HeroSection() {
 
       {status === 'pending' ? (
         <Skeleton className="h-[36rem] w-full rounded-2xl xl:h-[40rem]" />
+      ) : showEmptySlidesBanner ? (
+        <div className="relative flex h-[24rem] w-full flex-col items-center justify-start overflow-hidden rounded-2xl border border-zinc-200/80 bg-gradient-to-bl from-zinc-50 via-white to-red-50/40 px-8 pt-12 text-zinc-900 xl:h-[26rem] xl:pt-14">
+          <div className="flex flex-col items-center gap-3 text-center">
+            <h2 className="text-2xl font-extrabold text-zinc-900 xl:text-3xl">
+              رزرو آنلاین هتل‌های ایران و جهان با زروان تریپ
+            </h2>
+            <p className="text-sm font-medium text-zinc-600">
+              مقصد و تاریخ سفر خود را انتخاب کنید و بهترین قیمت‌ها را مقایسه کنید.
+            </p>
+          </div>
+        </div>
       ) : (
         <Swiper
           slidesPerView={1}
@@ -90,6 +105,7 @@ export function HeroSection() {
                   priority
                   src={slide.image}
                   alt="hotel-pictures"
+                  referrerPolicy="no-referrer"
                   className="full-size object-cover"
                 />
               )}

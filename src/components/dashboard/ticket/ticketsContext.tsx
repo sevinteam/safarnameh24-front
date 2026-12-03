@@ -14,6 +14,8 @@ import TicketItem from './ticketItem';
 import EmptyImage from '../../../../public/image/empty.png';
 import SelectDepartmentDialog from './dialog/selectDepartmentDialog';
 import {
+  SendMessagePayloadType,
+  TicketNewPayloadType,
   TicketsContextPropsType,
   TicketsContextType,
 } from '@/types/dashboard/component';
@@ -32,6 +34,7 @@ import { useMediaQuery } from '@/hooks';
 import ExitTicketsDialog from './dialog/exitTicketsDialog';
 import TicketsNavBar from './ticketsNavBar';
 import CanclationErrorDrawer from '../reservation/canclationErrorDrawer';
+import useUserInfo from '@/hooks/dashboard/useUserInfo';
 
 // Creating and exporting TicketsContext component as default
 export default function TicketsContext({
@@ -42,11 +45,14 @@ export default function TicketsContext({
   const [rightLayoutSize, setRightLayoutSize] = useState<'sm' | 'lg'>('lg');
   const [modalOpened, setModalOpened] = useState<boolean>(false);
   const [exitModalOpened, setExitModalOpened] = useState<boolean>(false);
+  const [currentTicketsState, setCurrentTicketsState] = useState<
+    TicketsContextType[]
+  >(tickets.currentTickets);
   const [selectedTicket, setSelectedTicket] = useState<number | undefined>();
   const [replyTo, setReplyTo] = useState<string>('');
   const [replyMessage, setReplyMessage] = useState<string>('');
   const isMobile = useMediaQuery('(max-width: 1024px)');
-  const [mobileActiveTab, setMobileActiveTab] = useState<string>('messages');
+  const [mobileActiveTab, setMobileActiveTab] = useState<string>('message');
   const [notificationDrawerOpened, setNotificationDrawerOpened] =
     useState<boolean>(false);
 
@@ -54,6 +60,25 @@ export default function TicketsContext({
     mobileTicketAnswererProfileOpened,
     setMobileTicketAnswererProfileOpened,
   ] = useState<boolean>(false);
+
+  // Sync incoming initial tickets without losing newly created client tickets or sent messages
+  useEffect(() => {
+    setCurrentTicketsState((prev) => {
+      const existingMap = new Map(prev.map((item) => [item.id, item]));
+      const createdLocal = prev.filter((item) => item.id >= 1000000000000);
+      const mergedInitial = tickets.currentTickets.map((incoming) => {
+        const existing = existingMap.get(incoming.id);
+        return existing
+          ? {
+              ...incoming,
+              messages: existing.messages,
+              files: existing.files,
+            }
+          : incoming;
+      });
+      return [...createdLocal, ...mergedInitial];
+    });
+  }, [tickets.currentTickets]);
 
   // Defining local storage items
   const [walpaper] = useLocalStorageState<string>('ticketWalpaper', {
@@ -70,8 +95,9 @@ export default function TicketsContext({
     });
 
   // Defining variables
+  const visibleCurrentTickets = currentTicketsState.slice(0, 5);
   const allTickets: TicketsContextType[] = [
-    ...tickets.currentTickets,
+    ...currentTicketsState,
     ...tickets.previousTickets.flatMap((p) => p.tickets),
   ];
 
@@ -79,11 +105,124 @@ export default function TicketsContext({
     (item) => item.id === selectedTicket,
   );
 
+  const userInfo = useUserInfo();
+  const userFullName =
+    `${userInfo.first_name || ''} ${userInfo.last_name || ''}`.trim() ||
+    foundedTicketItem?.user?.name ||
+    'کاربر زروان تریپ';
+
+  const userProfileImage =
+    userInfo.image ||
+    foundedTicketItem?.user?.img ||
+    Avatar.src;
+
+  const userRole =
+    userInfo.level_name ||
+    foundedTicketItem?.user?.role ||
+    'کاربر';
+
+  // Handle creating a new ticket and opening its chat immediately
+  const handleCreateTicket = (payload: TicketNewPayloadType) => {
+    const newId = Date.now();
+    const nowIso = new Date().toISOString();
+    const answersText = payload.answers
+      .map((qa) => `${qa.question}\n${qa.answer}`)
+      .join('\n\n');
+    const initialMessage = answersText
+      ? `${payload.departmentLabel}\n\n${answersText}`
+      : payload.departmentLabel;
+
+    const newTicket: TicketsContextType = {
+      id: newId,
+      status: 'open',
+      user: {
+        img: userProfileImage,
+        name: userFullName,
+        status: payload.departmentLabel,
+        lastSeen: nowIso,
+        role: userRole,
+      },
+      files: {
+        documents: [],
+        images: [],
+        videos: [],
+        voices: [],
+      },
+      messages: [
+        {
+          type: 'text',
+          message: initialMessage,
+          createdAt: nowIso,
+          from: 'user',
+          answererName: userFullName,
+        },
+      ],
+    };
+
+    setCurrentTicketsState((prev) => [newTicket, ...prev]);
+    setSelectedTicket(newId);
+    setMobileActiveTab('message');
+  };
+
+  // Handle sending text, files, and voice notes inside an active ticket
+  const handleSendMessage = (payload: SendMessagePayloadType) => {
+    if (!selectedTicket) return;
+    const nowIso = new Date().toISOString();
+
+    setCurrentTicketsState((prev) =>
+      prev.map((ticket) => {
+        if (ticket.id !== selectedTicket) return ticket;
+
+        const nextFiles = {
+          documents: [...ticket.files.documents],
+          images: [...ticket.files.images],
+          videos: [...ticket.files.videos],
+          voices: [...ticket.files.voices],
+        };
+
+        if (payload.type === 'voice') {
+          nextFiles.voices.push(payload.message);
+        } else if (payload.type === 'file') {
+          if (payload.fileCategory === 'image') {
+            nextFiles.images.push(payload.message);
+          } else if (payload.fileCategory === 'video') {
+            nextFiles.videos.push(payload.message);
+          } else {
+            nextFiles.documents.push(payload.message);
+          }
+        }
+
+        return {
+          ...ticket,
+          user: {
+            ...ticket.user,
+            lastSeen: nowIso,
+          },
+          files: nextFiles,
+          messages: [
+            ...ticket.messages,
+            {
+              type: payload.type,
+              message: payload.message,
+              fileName: payload.fileName,
+              fileSize: payload.fileSize,
+              fileCategory: payload.fileCategory,
+              replyMessage: payload.replyMessage,
+              createdAt: nowIso,
+              from: 'user',
+              answererName: userFullName,
+            },
+          ],
+        };
+      }),
+    );
+  };
+
   // Using useEffect to clear reply things
   useEffect(() => {
     setReplyTo('');
     setReplyMessage('');
-  }, [foundedTicketItem]);
+  }, [selectedTicket]);
 
   // Returning JSX
   if (isMobile) {
@@ -93,7 +232,10 @@ export default function TicketsContext({
           style={{
             background: walpaper,
           }}
-          className="flex h-dvh flex-col justify-between"
+          className={cn(
+            'flex h-full min-h-0 flex-col justify-between overflow-hidden overscroll-none touch-manipulation',
+            className,
+          )}
         >
           <div
             data-opened={mobileTicketAnswererProfileOpened}
@@ -113,19 +255,16 @@ export default function TicketsContext({
               <Image
                 width={100}
                 height={100}
-                alt="پروفایل کاریر"
-                src={
-                  foundedTicketItem?.user?.img
-                    ? foundedTicketItem.user.img
-                    : Avatar.src
-                }
+                alt="پروفایل کاربر"
+                src={userProfileImage}
+                referrerPolicy="no-referrer"
                 className="mx-auto mb-4 block aspect-square size-[75px] rounded-full object-cover transition-all duration-500"
               />
               <span className="block truncate text-center text-cs75 font-bold text-black">
-                {foundedTicketItem ? foundedTicketItem.user.name : 'نامعلوم'}
+                {userFullName}
               </span>
               <span className="mt-1 block truncate text-center text-cs65 font-medium text-black/70">
-                {foundedTicketItem ? foundedTicketItem.user.role : 'نامعلوم'}
+                {userRole}
               </span>
             </div>
             <div className="p-[24px]">
@@ -203,12 +342,13 @@ export default function TicketsContext({
               onClick={() => setMobileTicketAnswererProfileOpened(true)}
               className="flex w-full flex-1 items-center justify-start gap-3 overflow-hidden"
             >
-              {foundedTicketItem.user.img ? (
+              {userProfileImage ? (
                 <Image
                   width={100}
                   height={100}
-                  alt="پروفایل کاریر"
-                  src={foundedTicketItem.user.img}
+                  alt="پروفایل کاربر"
+                  src={userProfileImage}
+                  referrerPolicy="no-referrer"
                   className="block aspect-square size-[35px] shrink-0 rounded-full object-cover"
                 />
               ) : (
@@ -226,10 +366,10 @@ export default function TicketsContext({
                 }}
               >
                 <span className="block truncate text-right text-cs75 font-bold text-current">
-                  {foundedTicketItem.user.name}
+                  {userFullName}
                 </span>
                 <span className="text-current/70 block truncate text-right text-cs65 font-medium">
-                  {foundedTicketItem.user.role}
+                  {userRole}
                 </span>
               </div>
             </button>
@@ -264,7 +404,7 @@ export default function TicketsContext({
             </div>
           </div>
           <div
-            className="custom-scrollbar relative flex h-full w-full flex-col overflow-y-auto overflow-x-hidden p-[24px]"
+            className="custom-scrollbar relative flex flex-1 min-h-0 w-full flex-col overflow-y-auto overflow-x-hidden overscroll-contain p-[24px]"
             style={{
               background: walpaper,
             }}
@@ -317,6 +457,7 @@ export default function TicketsContext({
               disabled={!foundedTicketItem}
               isClosed={foundedTicketItem?.status === 'closed'}
               reportTypes={foundedTicketItem?.report}
+              onSendMessage={handleSendMessage}
               clearReply={() => {
                 setReplyMessage('');
                 setReplyTo('');
@@ -331,10 +472,16 @@ export default function TicketsContext({
       );
     } else {
       return (
-        <div>
+        <div
+          className={cn(
+            'flex h-full min-h-0 flex-col overflow-hidden bg-white overscroll-none touch-manipulation',
+            className,
+          )}
+        >
           <SelectDepartmentDialog
             isOpened={modalOpened}
             closeFn={() => setModalOpened(false)}
+            onCreateTicket={handleCreateTicket}
           />
           <ExitTicketsDialog
             isOpened={exitModalOpened}
@@ -371,7 +518,7 @@ export default function TicketsContext({
               </button>
             </div>
           </div>
-          <div className="custom-scrollbar relative flex h-[calc(100dvh-125px)] w-full flex-col overflow-y-auto overflow-x-hidden bg-white py-[10px]">
+          <div className="custom-scrollbar relative flex flex-1 min-h-0 w-full flex-col overflow-y-auto overflow-x-hidden overscroll-contain bg-white py-[10px]">
             {mobileActiveTab === 'closedMessage' ? (
               <>
                 {tickets.previousTickets.length === 0 ? (
@@ -437,7 +584,7 @@ export default function TicketsContext({
               </>
             ) : mobileActiveTab === 'message' ? (
               <>
-                {tickets.currentTickets.length === 0 ? (
+                {visibleCurrentTickets.length === 0 ? (
                   <div className="custom-scrollbar pointer-events-none absolute left-[50%] top-[50%] -translate-x-[50%] -translate-y-[50%] overflow-auto text-black/50">
                     <div>
                       <IconsaxIcons
@@ -452,14 +599,14 @@ export default function TicketsContext({
                     </div>
                   </div>
                 ) : (
-                  tickets.currentTickets.map((item, index) => (
+                  visibleCurrentTickets.map((item) => (
                     <TicketItem
-                      key={index}
+                      key={item.id}
                       onClick={() => setSelectedTicket(item.id)}
                       className={
                         'rounded-none bg-white px-[12px] hover:bg-gray-100'
                       }
-                      newNotifications={2}
+                      newNotifications={item.id === selectedTicket ? 0 : undefined}
                       data={{
                         createdAt: item.user.lastSeen,
                         subTitle: item.user.status,
@@ -502,7 +649,7 @@ export default function TicketsContext({
     }
   } else {
     return (
-      <div>
+      <div className={cn('h-full min-h-0 overflow-hidden', className)}>
         <ExitTicketsDialog
           isOpened={exitModalOpened}
           closeFn={() => setExitModalOpened(false)}
@@ -510,33 +657,28 @@ export default function TicketsContext({
         <SelectDepartmentDialog
           isOpened={modalOpened}
           closeFn={() => setModalOpened(false)}
+          onCreateTicket={handleCreateTicket}
         />
         <div
           data-size={rightLayoutSize}
-          className={cn(
-            'group flex h-dvh w-full overflow-hidden bg-white',
-            className,
-          )}
+          className="group flex h-full min-h-0 w-full overflow-hidden bg-white"
         >
           <div className="custom-scrollbar overflow-auto transition-all duration-500 group-data-[size=lg]:w-[25%] group-data-[size=sm]:w-[10%]">
             <div className="border-b border-black/10 p-[24px]">
               <Image
                 width={100}
                 height={100}
-                alt="پروفایل کاریر"
-                src={
-                  foundedTicketItem?.user?.img
-                    ? foundedTicketItem.user.img
-                    : Avatar.src
-                }
+                alt="پروفایل کاربر"
+                src={userProfileImage}
+                referrerPolicy="no-referrer"
                 className="mx-auto mb-4 block aspect-square rounded-full object-cover transition-all duration-500 group-data-[size=lg]:size-[75px] group-data-[size=sm]:size-[50px]"
               />
               <span className="block truncate text-center text-cs95 font-bold text-black">
-                {foundedTicketItem ? foundedTicketItem.user.name : 'نامعلوم'}
+                {userFullName}
               </span>
               {rightLayoutSize === 'lg' && (
                 <span className="mt-1 block truncate text-center text-cs85 font-medium text-black/70">
-                  {foundedTicketItem ? foundedTicketItem.user.role : 'نامعلوم'}
+                  {userRole}
                 </span>
               )}
             </div>
@@ -629,11 +771,11 @@ export default function TicketsContext({
                 </span>
               ) : foundedTicketItem && foundedTicketItem.status === 'open' ? (
                 <span className="block flex-1 truncate text-start text-cs95 font-bold text-black">
-                  {foundedTicketItem.user.name}
+                  {userFullName}
                 </span>
               ) : (
                 <p className="block flex-1 truncate text-start text-cs95 font-bold text-black">
-                  {foundedTicketItem.user.name}{' '}
+                  {userFullName}{' '}
                   <span className="text-cs-red">(تیکت منقضی شده)</span>
                 </p>
               )}
@@ -714,6 +856,7 @@ export default function TicketsContext({
               disabled={!foundedTicketItem}
               isClosed={foundedTicketItem?.status === 'closed'}
               reportTypes={foundedTicketItem?.report}
+              onSendMessage={handleSendMessage}
               clearReply={() => {
                 setReplyMessage('');
                 setReplyTo('');
@@ -735,16 +878,16 @@ export default function TicketsContext({
                 </span>
               </Button>
             </div>
-            <div className="custom-scrollbar h-[200px] shrink-0 overflow-auto border-b border-b-black/10 py-[12px]">
+            <div className="custom-scrollbar max-h-[240px] min-h-[160px] shrink-0 overflow-auto border-b border-b-black/10 py-[12px]">
               <div className="px-[20px]">
                 <span className="mb-3 block truncate text-right text-cs75 font-medium text-black/70">
                   تیکت های حال حاضر
                 </span>
               </div>
               <div>
-                {tickets.currentTickets.map((item, index) => (
+                {visibleCurrentTickets.map((item) => (
                   <TicketItem
-                    key={index}
+                    key={item.id}
                     onClick={() => setSelectedTicket(item.id)}
                     className={cn(
                       'rounded-none',
@@ -752,7 +895,9 @@ export default function TicketsContext({
                         ? 'bg-[#eaecfd] hover:bg-[#eaecfd]'
                         : '',
                     )}
-                    newNotifications={10}
+                    newNotifications={
+                      item.id === selectedTicket ? 0 : item.messages.length
+                    }
                     data={{
                       createdAt: item.user.lastSeen,
                       subTitle: item.user.status,

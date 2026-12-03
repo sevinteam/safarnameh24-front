@@ -15,31 +15,49 @@ const nextConfig: NextConfig = {
     'localhost',
   ],
 
-  // هدایت خودکار درخواست‌های /api/v1 و /media در محیط لوکال به بک‌اند روی سرور
   async rewrites() {
-    if (process.env.NODE_ENV === 'development') {
-      const rawBackendUrl = (
-        process.env.NEXT_PUBLIC_LOCAL_BACKEND_URL || 'https://cps.zarvantrip.com'
-      )
-        .trim()
-        .replace(/\/+$/, '');
-
-      const backendUrl = /^https?:\/\//i.test(rawBackendUrl)
-        ? rawBackendUrl
-        : 'https://cps.zarvantrip.com';
-
-      return [
-        {
-          source: '/media/:path*',
-          destination: `${backendUrl}/media/:path*`,
-        },
-      ];
-    }
     return [];
   },
 
+  async headers() {
+    return [
+      {
+        source: '/admins/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'no-store, no-cache, must-revalidate, private',
+          },
+          { key: 'Pragma', value: 'no-cache' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+        ],
+      },
+      {
+        source: '/api/admins/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'no-store, no-cache, must-revalidate, private',
+          },
+          { key: 'Pragma', value: 'no-cache' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+        ],
+      },
+    ];
+  },
+
   images: {
+    loader: 'custom',
+    loaderFile: './src/lib/imageLoader.ts',
+    dangerouslyAllowSVG: true,
+    contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
     remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'picsum.photos',
+      },
       {
         protocol: 'https',
         hostname: 'cps.zarvantrip.com',

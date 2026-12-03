@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { useQuery } from '@tanstack/react-query';
+import { Mail, MapPin, Phone } from 'lucide-react';
 
 import { Skeleton } from '@/components/ui/skeleton';
 import { generalInstance, isEmptyOrInvalid } from '@/utils/services';
@@ -14,6 +15,15 @@ type Data = {
 
 type ApiResponse = { data: Data[] };
 
+const FALLBACK_CONTACTS = [
+  { type: 'phone' as const, value: '021-22347613' },
+  { type: 'email' as const, value: 'zarvantrip@gmail.com' },
+  {
+    type: 'address' as const,
+    value: 'تهران، خیابان سمیه، خیابان پورموسی، پلاک ۲۷، واحد ۴',
+  },
+];
+
 // ------------------------------
 
 export default function CommunicationWays() {
@@ -22,7 +32,7 @@ export default function CommunicationWays() {
     queryFn: () => generalInstance('/config/contact-info'),
   });
 
-  if (isEmptyOrInvalid({ data, status })) return null;
+  const useFallback = isEmptyOrInvalid({ data, status });
 
   return (
     <div className="w-full flex flex-col gap-y-3 lg:gap-y-2">
@@ -36,6 +46,12 @@ export default function CommunicationWays() {
           <Skeleton className="h-14" />
           <Skeleton className="h-14" />
         </div>
+      ) : useFallback ? (
+        FALLBACK_CONTACTS.map((item, index) => (
+          <CommunicationWay key={index} type={item.type}>
+            {item.value}
+          </CommunicationWay>
+        ))
       ) : (
         data?.data
           .filter((item) => item.show_in_footer)
@@ -52,7 +68,7 @@ export default function CommunicationWays() {
 // ----------------------------------------
 
 type CommunicationWayProps = {
-  icon: { link: string };
+  icon?: { link: string };
   children: React.ReactNode;
   type: 'phone' | 'email' | 'address';
 };
@@ -62,9 +78,21 @@ function CommunicationWay(props: CommunicationWayProps) {
 
   return (
     <div className="bg-zinc-100 w-full h-14 p-2.5 flex items-center gap-3 rounded-cs-10">
-      <div className="bg-zinc-200 w-10 aspect-square flex-center rounded-lg">
-        {icon.link && (
-          <Image alt="icon" width={20} height={20} src={icon.link} />
+      <div className="bg-zinc-200 w-10 aspect-square flex-center rounded-lg text-zinc-700">
+        {icon?.link ? (
+          <Image
+            alt="icon"
+            width={20}
+            height={20}
+            src={icon.link}
+            referrerPolicy="no-referrer"
+          />
+        ) : type === 'email' ? (
+          <Mail className="size-4" strokeWidth={2} />
+        ) : type === 'address' ? (
+          <MapPin className="size-4" strokeWidth={2} />
+        ) : (
+          <Phone className="size-4" strokeWidth={2} />
         )}
       </div>
 

@@ -19,6 +19,8 @@ export default function robots(): MetadataRoute.Robots {
           '/dashboard/',
           '/payment/',
           '/api/',
+          '/admin/',
+          '/admins/',
           '/admin-review',
           '/review/',
           '/tourism-magazine',

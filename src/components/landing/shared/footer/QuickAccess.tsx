@@ -26,13 +26,23 @@ type ApiResponse = {
 
 // --------------------------------
 
+const FALLBACK_QUICK_ACCESS: Data[] = [
+  { title: 'رزرو هتل تهران', order: 1, page: { path: '/hotel/tehran' } },
+  { title: 'رزرو هتل مشهد', order: 2, page: { path: '/hotel/mashhad' } },
+  { title: 'لیست هتل‌ها', order: 3, page: { path: '/hotel' } },
+  { title: 'قوانین و مقررات', order: 4, page: { path: '/rules' } },
+  { title: 'تماس با ما', order: 5, page: { path: '/contact-us' } },
+];
+
 export default function QuickAccess() {
   const { data, status } = useQuery<ApiResponse>({
     queryKey: ['quick-access'],
     queryFn: () => generalInstance('/config/quick-access'),
   });
 
-  if (isEmptyOrInvalid({ data, status })) return null;
+  const items = isEmptyOrInvalid({ data, status })
+    ? FALLBACK_QUICK_ACCESS
+    : [...(data?.data ?? [])].sort((a, b) => a.order - b.order);
 
   return (
     <>
@@ -48,17 +58,15 @@ export default function QuickAccess() {
               </AccordionTrigger>
 
               <AccordionContent className="grid grid-cols-2 gap-2">
-                {data?.data
-                  .sort((a, b) => a.order - b.order)
-                  .map((item, index) => (
-                    <Link
-                      key={index}
-                      href={item.page.path}
-                      className="bg-zinc-100 h-10 text-zinc-800 text-cs07 font-bold px-4 flex-center rounded-cs-10 transition-colors ease-in-out hover:bg-cs-red hover:text-zinc-100"
-                    >
-                      {item.title}
-                    </Link>
-                  ))}
+                {items.map((item, index) => (
+                  <Link
+                    key={index}
+                    href={item.page.path}
+                    className="bg-zinc-100 h-10 text-zinc-800 text-cs07 font-bold px-4 flex-center rounded-cs-10 transition-colors ease-in-out hover:bg-cs-red hover:text-zinc-100"
+                  >
+                    {item.title}
+                  </Link>
+                ))}
               </AccordionContent>
             </AccordionItem>
           </Accordion>
@@ -66,32 +74,30 @@ export default function QuickAccess() {
       </div>
 
       {/* Large-Device */}
-      <div className="w-full h-12 px-6 my-4 hidden items-center justify-between gap-4 xl:flex">
-        <h4 className="text-zinc-800 text-cs85 font-bold hidden xl:block">
+      <div className="w-full min-h-12 px-6 py-3 hidden items-center justify-between gap-4 overflow-hidden xl:flex">
+        <h4 className="text-zinc-800 text-cs85 font-bold shrink-0">
           دسترسی سریع :
         </h4>
 
-        <div className="flex-1 h-full flex-between gap-4 xl:flex-none">
+        <div className="flex flex-1 flex-wrap items-center justify-end gap-2.5 overflow-hidden">
           {status === 'pending' ? (
             <div className="flex gap-4">
               {Array(4)
                 .fill(null)
                 .map((_, index) => (
-                  <Skeleton key={index} className="w-28" />
+                  <Skeleton key={index} className="w-28 h-9" />
                 ))}
             </div>
           ) : (
-            data?.data
-              .sort((a, b) => a.order - b.order)
-              .map((item, index) => (
-                <Link
-                  key={index}
-                  href={item.page.path}
-                  className="bg-zinc-100 text-zinc-800 text-cs07 font-bold px-4 flex-center rounded-cs-10 transition-colors ease-in-out duration-200 hover:bg-cs-red hover:text-zinc-100 xl:text-cs75"
-                >
-                  {item.title}
-                </Link>
-              ))
+            items.map((item, index) => (
+              <Link
+                key={index}
+                href={item.page.path}
+                className="bg-zinc-100 text-zinc-800 text-cs07 font-bold px-3.5 py-2 whitespace-nowrap flex-center rounded-cs-10 transition-colors ease-in-out duration-200 hover:bg-cs-red hover:text-zinc-100 xl:text-cs75"
+              >
+                {item.title}
+              </Link>
+            ))
           )}
         </div>
       </div>

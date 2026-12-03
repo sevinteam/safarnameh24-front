@@ -27,13 +27,22 @@ type ApiResponse = {
 
 // --------------------------------
 
+const FALLBACK_SOCIALS: Data[] = [
+  { link: 'https://instagram.com/zarvantrip', type: 'instagram', show_in_footer: true },
+  { link: 'https://t.me/zarvantrip', type: 'telegram', show_in_footer: true },
+  { link: 'https://wa.me/989383332443', type: 'whatsapp', show_in_footer: true },
+  { link: 'https://linkedin.com/company/zarvantrip', type: 'linkedin', show_in_footer: true },
+];
+
 export default function SocialMedias() {
   const { data, status } = useQuery<ApiResponse>({
     queryKey: ['social-media'],
     queryFn: () => generalInstance('/config/social-media'),
   });
 
-  if (isEmptyOrInvalid({ data, status })) return null;
+  const items = isEmptyOrInvalid({ data, status })
+    ? FALLBACK_SOCIALS
+    : (data?.data ?? []).filter((item) => item.show_in_footer);
 
   return (
     <div className="w-full h-14 flex gap-3 xl:h-12">
@@ -48,14 +57,12 @@ export default function SocialMedias() {
             <Skeleton />
           </div>
         ) : (
-          data?.data
-            .filter((item) => item.show_in_footer)
-            .map((item, index) => (
-              <Link
-                key={index}
-                href={item.link}
-                className="bg-zinc-100 w-full flex-center rounded-cs-10 transition-colors ease-in-out duration-200 hover:bg-zinc-200/70"
-              >
+          items.map((item, index) => (
+            <Link
+              key={index}
+              href={item.link}
+              className="bg-zinc-100 w-full flex-center rounded-cs-10 transition-colors ease-in-out duration-200 hover:bg-zinc-200/70"
+            >
                 {item.type === 'instagram' ? (
                   <FaInstagram size={28} color="#222" />
                 ) : item.type === 'telegram' ? (

@@ -16,6 +16,15 @@ export interface GETReservationItem {
   cancellation_status: null | "pending" | "approved" | "rejected";
   cancellation_status_display: string | null;
   payment_status: 'paid' | 'unpaid' | 'pending' | "failed";
+  price?: number | string;
+  total_price?: number | string;
+  amount?: number | string;
+  total?: number | string;
+  cost?: number | string;
+  final_price?: number | string;
+  paid_amount?: number | string;
+  total_amount?: number | string;
+  payable_amount?: number | string;
 }
 
 export interface GETPersonalProfile {
@@ -238,6 +247,12 @@ export interface GETUserLevelItem {
 
 export interface GETUserPoints {
   points: number;
+  daily_points?: {
+    date: string;
+    points?: number;
+    total?: number;
+    value?: number;
+  }[];
 }
 
 export interface GETCustomerClubListItem {

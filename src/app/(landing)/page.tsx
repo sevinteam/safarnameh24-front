@@ -9,15 +9,16 @@ import {
   BestSellingHotels,
   MostVisitedCities,
   AdvertisingBanners,
+  HomeConnectionFallback,
 } from '@/components/landing/modules/home';
 
 import StickyArea from '@/components/landing/shared/StickyArea';
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from '@/lib/seo';
 
 export const metadata: Metadata = {
-  title: `${SITE_NAME} | رزرو آنلاین هتل با بهترین قیمت و تخفیف ویژه`,
+  title: `${SITE_NAME} | رزرو آنلاین هتل تهران، مشهد و سراسر ایران با بهترین قیمت`,
   description:
-    'در زروان تریپ بهترین هتل‌های ایران و جهان را با تضمین ارزان‌ترین قیمت، تخفیف‌های شگفت‌انگیز، مشاهده عکس و نظرات مسافران و پشتیبانی ۲۴ ساعته رزرو کنید.',
+    'در زروان تریپ بهترین هتل‌های تهران، مشهد، شیراز، اصفهان، کیش و سراسر ایران را با تضمین ارزان‌ترین قیمت، تخفیف ویژه، مشاهده عکس و نظرات مسافران و پشتیبانی ۲۴ ساعته رزرو کنید.',
   keywords: [
     'زروان تریپ',
     'ZarvanTrip',
@@ -25,6 +26,11 @@ export const metadata: Metadata = {
     'رزرو آنلاین هتل',
     'رزرو هتل تهران',
     'رزرو هتل مشهد',
+    'رزرو هتل شیراز',
+    'رزرو هتل اصفهان',
+    'رزرو هتل کیش',
+    'رزرو هتل اسپیناس در تهران',
+    'رزرو هتل اسپیناس پالاس در تهران',
     'هتل تخفیف دار',
     'بهترین هتل ها',
     'رزرو هتل ارزان',
@@ -56,11 +62,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default function Home() {
+export default async function Home() {
   return (
     <>
       <h1 className="sr-only">
-        رزرو آنلاین هتل‌های داخلی و خارجی با بهترین قیمت در زروان تریپ
+        رزرو آنلاین هتل تهران، مشهد، شیراز، اصفهان، کیش و سراسر ایران با بهترین قیمت در زروان تریپ
       </h1>
 
       <StickyArea
@@ -71,6 +77,7 @@ export default function Home() {
 
       <main className="mt-5 flex flex-col gap-14 lg:mt-0 lg:gap-20">
         <HeroSection />
+        <HomeConnectionFallback />
         <Services />
         <SuggestedHotels />
         <MostVisitedCities />

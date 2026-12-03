@@ -30,29 +30,43 @@ const AudioWave = forwardRef<AudioWaveHandle, AudioWavePropsType>(
     const wavesurferRef = useRef<WaveSurfer | null>(null);
 
     useEffect(() => {
-      if (!waveformRef.current) return;
+      if (!waveformRef.current || !audioUrl || audioUrl === '/randomMusic.mp3') return;
 
-      wavesurferRef.current = WaveSurfer.create({
-        container: waveformRef.current,
-        waveColor: backgroundColor,
-        progressColor: progressColor,
-        cursorColor: 'transparent',
-        barWidth: 2,
-        barHeight: 1,
-        barGap: 2,
-      });
+      try {
+        wavesurferRef.current = WaveSurfer.create({
+          container: waveformRef.current,
+          waveColor: backgroundColor,
+          progressColor: progressColor,
+          cursorColor: 'transparent',
+          barWidth: 2,
+          barHeight: 1,
+          barGap: 2,
+        });
 
-      wavesurferRef.current.load(audioUrl);
+        wavesurferRef.current.load(audioUrl).catch(() => {
+          // Ignore network / abort fetch failures silently
+        });
 
-      wavesurferRef.current.on('error', (err) =>
-        console.error('Wavesurfer error:', err),
-      );
+        wavesurferRef.current.on('error', (err) => {
+          // Ignore abort errors from Wavesurfer
+          if (String(err).includes('aborted') || String(err).includes('AbortError')) return;
+          console.warn('Wavesurfer error:', err);
+        });
+      } catch (e) {
+        console.warn('Wavesurfer init warning:', e);
+      }
 
       return () => {
-        wavesurferRef.current?.destroy();
-        wavesurferRef.current = null;
+        try {
+          if (wavesurferRef.current) {
+            wavesurferRef.current.destroy();
+            wavesurferRef.current = null;
+          }
+        } catch {
+          // Suppress destroy abort errors
+        }
       };
-    }, [audioUrl]);
+    }, [audioUrl, backgroundColor, progressColor]);
 
     // Expose play/pause/toggle to parent
     useImperativeHandle(ref, () => ({

@@ -17,8 +17,9 @@ export default function Copyright() {
     queryFn: () => generalInstance('/config/main'),
   });
 
-  const copyright = data?.data.footer_copyright;
-  if (status !== 'pending' && !copyright) return null;
+  const copyright =
+    data?.data?.footer_copyright ||
+    'تمامی حقوق این وب‌سایت متعلق به شرکت زروان مهر آریا است.';
 
   return (
     <>

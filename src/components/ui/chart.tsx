@@ -182,10 +182,10 @@ const ChartTooltipContent = React.forwardRef<
       <div
         ref={ref}
         className={cn(
-          'grid w-[150px] items-start gap-1.5 rounded-lg border border-black/10 bg-white p-2.5 text-center place-items-center text-xs shadow-xl dark:border-zinc-800 dark:border-zinc-800/50 dark:bg-zinc-950 absolute bottom-full',
+          'grid min-w-[150px] w-max max-w-[240px] z-50 items-start gap-1.5 rounded-lg border border-black/10 bg-white p-2.5 text-center place-items-center text-xs shadow-xl dark:border-zinc-800 dark:border-zinc-800/50 dark:bg-zinc-950 absolute bottom-full',
           className,
         )}
-        style={{ left: `${posX || 10}px` }}
+        style={{ left: `${posX ?? 10}px` }}
       >
         {!nestLabel ? tooltipLabel : null}
         <div className="grid gap-1.5">

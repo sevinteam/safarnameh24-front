@@ -57,6 +57,8 @@ export interface LatestTicketsTableProps {
 
 export interface UserStatusInfoComponentPropsType {
   className?: string;
+  loading?: boolean;
+  zeroLabel?: string;
   data: {
     icon: ReactNode;
     title: string;
@@ -724,12 +726,28 @@ export interface TicketsDateSepratorPropsType {
   className?: string;
 }
 
+export interface TicketNewPayloadType {
+  department: 'reservation' | 'financial' | 'managment' | 'counseling' | 'technical';
+  departmentLabel: string;
+  answers: { question: string; answer: string }[];
+}
+
+export interface SendMessagePayloadType {
+  type: 'text' | 'voice' | 'file';
+  message: string;
+  fileName?: string;
+  fileSize?: number;
+  fileCategory?: 'voice' | 'image' | 'video' | 'document' | 'other';
+  replyMessage?: string;
+}
+
 export interface TicketsSendMessagePropsType {
   className?: string;
   disabled?: boolean;
   isClosed?: boolean;
   reportTypes?: reportTypes;
   clearReply?: () => void;
+  onSendMessage?: (payload: SendMessagePayloadType) => void;
   reply: {
     name: string;
     message: string;
@@ -754,6 +772,7 @@ export interface TicketsSelectDepartmentPropsType {
   isOpened?: boolean;
   className?: string;
   closeFn?: () => void;
+  onCreateTicket?: (payload: TicketNewPayloadType) => void;
 }
 
 export interface TicketsRadioItemProps {
@@ -784,6 +803,9 @@ export interface TicketsContextType {
     type: 'text' | 'voice' | 'file';
     replyMessage?: string;
     message: string;
+    fileName?: string;
+    fileSize?: number;
+    fileCategory?: 'voice' | 'image' | 'video' | 'document' | 'other';
     createdAt: string;
     answererName: string;
     from: 'user' | 'answerer';
@@ -827,6 +849,9 @@ export interface MessageItemPropsType {
     type: 'text' | 'voice' | 'file';
     replyMessage?: string;
     message: string;
+    fileName?: string;
+    fileSize?: number;
+    fileCategory?: 'voice' | 'image' | 'video' | 'document' | 'other';
     createdAt: string;
     from: 'user' | 'answerer';
     answererName: string;

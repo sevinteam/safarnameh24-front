@@ -101,7 +101,15 @@ function Service(props: Data) {
       </svg>
 
       <div className="bg-cs-red/10 w-12 h-12 mb-2 p-2.5 flex-center rounded-cs-10">
-        {icon.url && <Image alt="icon" width={24} height={24} src={icon.url} />}
+        {icon.url && (
+          <Image
+            alt="icon"
+            width={24}
+            height={24}
+            src={icon.url}
+            referrerPolicy="no-referrer"
+          />
+        )}
       </div>
 
       <span className="text-zinc-800 text-cs85 font-bold xl:text-cs09">

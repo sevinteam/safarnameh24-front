@@ -11,9 +11,17 @@ import {
   hasAuthHint,
   saveAuthTokens,
 } from './authCookies';
+import {
+  DIRECT_API_BASE_URL,
+  ensureTrailingSlash,
+  isProxyTimeoutOrGatewayError,
+  isProxyUnreachable,
+  markProxyUnreachable,
+} from './proxyFallback';
 
 interface RetryableRequest extends InternalAxiosRequestConfig {
   _retry?: boolean;
+  _directFallback?: boolean;
 }
 
 const getBaseUrl = () => {
@@ -69,11 +77,23 @@ const refreshAccessToken = (): Promise<string | undefined> => {
 
 // ارسال درخواست‌ها همراه با توکن Bearer در صورت وجود و کوکی‌های HttpOnly
 axiosInstance.interceptors.request.use(
-  (config) => {
+  (config: RetryableRequest) => {
     const token = getStoredAccessToken();
     if (token && !config.headers.Authorization) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+
+    if (
+      typeof window !== 'undefined' &&
+      !config._directFallback &&
+      isProxyUnreachable()
+    ) {
+      config._directFallback = true;
+      config.baseURL = DIRECT_API_BASE_URL;
+      config.withCredentials = false;
+      config.url = ensureTrailingSlash(config.url);
+    }
+
     return config;
   },
   (error) => Promise.reject(error),
@@ -86,6 +106,20 @@ axiosInstance.interceptors.response.use(
     const originalRequest = error.config as
       | RetryableRequest
       | undefined;
+
+    if (
+      typeof window !== 'undefined' &&
+      originalRequest &&
+      !originalRequest._directFallback &&
+      isProxyTimeoutOrGatewayError(error)
+    ) {
+      markProxyUnreachable();
+      originalRequest._directFallback = true;
+      originalRequest.baseURL = DIRECT_API_BASE_URL;
+      originalRequest.withCredentials = false;
+      originalRequest.url = ensureTrailingSlash(originalRequest.url);
+      return axiosInstance(originalRequest);
+    }
 
     if (!originalRequest || error.response?.status !== 401) {
       return Promise.reject(error);

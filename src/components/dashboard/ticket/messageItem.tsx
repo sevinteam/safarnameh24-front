@@ -35,11 +35,13 @@ export default function MessageItem({
   const audioRef = useRef<AudioWaveHandle>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const userInfo = useUserInfo();
-  const fileCat = getFileCategory(data.message);
+  const fileCat = data.fileCategory || getFileCategory(data.message);
   const [x, setX] = useState(0);
   const [theme] = useLocalStorageState<string>('ticketTheme');
   const [walpaper] = useLocalStorageState<string>('ticketWalpaper');
   const actualFile = fileFromPath(data.message);
+  const displayFileName = data.fileName || actualFile.name;
+  const displayFileSize = data.fileSize ?? actualFile.size;
 
   const [backgroundScalePercentage, setBackgroundScalePercentage] =
     useState<number>(0);
@@ -222,18 +224,28 @@ export default function MessageItem({
             ) : data.type === 'file' ? (
               <Link
                 dir={data.from === 'answerer' ? 'ltr' : 'rtl'}
-                download
+                download={displayFileName}
                 href={data.message}
                 className="flex items-center justify-between gap-3"
               >
                 {fileCat === 'image' ? (
-                  <Image
-                    src={data.message}
-                    width={50}
-                    height={50}
-                    className="size-[35px] aspect-square shrink-0 rounded-lg object-cover"
-                    alt={data.message}
-                  />
+                  data.message.startsWith('blob:') ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={data.message}
+                      className="size-[35px] aspect-square shrink-0 rounded-lg object-cover"
+                      alt={displayFileName}
+                    />
+                  ) : (
+                    <Image
+                      src={data.message}
+                      width={50}
+                      height={50}
+                      referrerPolicy="no-referrer"
+                      className="size-[35px] aspect-square shrink-0 rounded-lg object-cover"
+                      alt={displayFileName}
+                    />
+                  )
                 ) : (
                   <div className="size-[35px] aspect-square shrink-0 flex items-center justify-center">
                     <File
@@ -244,15 +256,15 @@ export default function MessageItem({
                 )}
                 <div className="flex-1">
                   <span className="text-current font-light text-start block select-none truncate mb-1 text-cs06 w-[20ch]">
-                    {actualFile.name}
+                    {displayFileName}
                   </span>
                   <span className="text-current font-light text-start block select-none truncate text-cs06">
-                    {formatFileSize(actualFile.size)}
+                    {formatFileSize(displayFileSize)}
                   </span>
                 </div>
               </Link>
             ) : (
-              <p className="text-current font-semibold text-[13px] text-right select-none leading-6">
+              <p className="text-current font-semibold text-[13px] text-right select-none leading-6 whitespace-pre-line">
                 {data.message}
               </p>
             )}

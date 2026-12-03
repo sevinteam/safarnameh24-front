@@ -156,7 +156,7 @@ export default function CashOut(): ReactNode {
               placeholder="مبلغ مد نظر خود را وارد نمایید"
               className='w-full h-[50px]'
               hideCreate
-              useLegalInfo={profile === "legal" ? useLegalInfo.data.card_numbers : undefined}
+              useLegalInfo={profile === "legal" ? (useLegalInfo?.data?.card_numbers ?? []) : undefined}
               reset={() => {
                 setFakeValueOfCard(undefined);
                 form.resetField("creditCard", undefined);

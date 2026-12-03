@@ -9,7 +9,7 @@ import {
   DEFAULT_OG_IMAGE,
   SITE_NAME,
   SITE_URL,
-  getBackendApiBaseUrl,
+  fetchBackendJson,
 } from '@/lib/seo';
 
 // جلوگیری از ارور بیلد و اجبار به رندر داینامیک
@@ -42,34 +42,11 @@ export const metadata: Metadata = {
 
 // تابع دریافت داده در سمت سرور با مدیریت امن آدرس و خطاها
 async function getRules() {
-  const baseUrl = getBackendApiBaseUrl();
-  const url = `${baseUrl}/config/rules/`;
-
-  try {
-    const res = await fetch(url, {
-      cache: 'no-store',
-      headers: {
-        Accept: 'application/json',
-        'User-Agent': 'Mozilla/5.0 (compatible; ZarvanTripFrontend/1.0)',
-      },
-    });
-
-    if (!res.ok) {
-      console.error(`[Rules API Error] Status: ${res.status} | URL: ${url}`);
-      return [];
-    }
-
-    const json = await res.json();
-
-    if (Array.isArray(json)) return json;
-    if (Array.isArray(json?.data)) return json.data;
-    if (Array.isArray(json?.results)) return json.results;
-
-    return [];
-  } catch (error) {
-    console.error(`[Rules API Catch] URL: ${url}`, error);
-    return [];
-  }
+  const json = await fetchBackendJson<any>('/config/rules/', 0);
+  if (Array.isArray(json)) return json;
+  if (Array.isArray(json?.data)) return json.data;
+  if (Array.isArray(json?.results)) return json.results;
+  return [];
 }
 
 export default async function Rules() {
