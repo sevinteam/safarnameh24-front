@@ -80,11 +80,11 @@ export default async function Home() {
       <main className="mt-5 flex flex-col gap-14 lg:mt-0 lg:gap-20">
         <HeroSection />
         <HomeConnectionFallback />
+        <AdvertisingBanners />
         <Services />
         <SuggestedHotels />
         <MostVisitedCities />
         <AmazingHotels />
-        <AdvertisingBanners />
         <BestSellingHotels />
         <BestHotels />
         <CustomerReviews />
