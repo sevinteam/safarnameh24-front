@@ -15,14 +15,14 @@ services:
       - PORT=${PORT:-3003}
 
       - '3003:3003'
-    restart: always
-    environment:
+  restart: always
+  environment:
       - NODE_ENV=production
       - PORT=3003
       - HOSTNAME=0.0.0.0
       - NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL:-https://cps.zarvantrip.com/api/v1}
       - APP_URL=${APP_URL:-https://zarvantrip.com}
-    deploy:
+  deploy:
       resources:
         limits:
           memory: 2048M
