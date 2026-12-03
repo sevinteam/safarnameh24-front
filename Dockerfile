@@ -41,7 +41,7 @@ COPY --from=builder /app/.next/static ./.next/static
 
 EXPOSE ${PORT}
 
-EXPOSE 3000
+EXPOSE 3003
 
 
 CMD ["node", "server.js"]
