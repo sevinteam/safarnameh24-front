@@ -74,7 +74,7 @@ export function BestHotels() {
           className="bestHotels-swiper h-32 lg:h-36"
         >
           {data?.data?.map((hotel, index) => {
-            const citySlug = hotel?.city_slug || 'iran';
+            const citySlug = hotel?.city_slug || 'tehran';
             return (
               <SwiperSlide
                 key={hotel?.hotel_slug || index}

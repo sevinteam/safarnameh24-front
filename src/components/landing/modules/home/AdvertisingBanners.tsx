@@ -80,10 +80,10 @@ export function AdvertisingBanners() {
     return (
       <section aria-label="بنرهای تبلیغاتی" className="w-full">
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2.1fr_1fr]">
-          <Skeleton className="aspect-[1240/453] w-full rounded-2xl lg:aspect-auto lg:h-[244px] xl:h-[304px]" />
+          <Skeleton className="aspect-[1240/453] w-full rounded-2xl lg:aspect-auto lg:h-[270px] xl:h-[330px]" />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1">
-            <Skeleton className="aspect-[1070/427] w-full rounded-2xl lg:aspect-auto lg:h-[114px] xl:h-[144px]" />
-            <Skeleton className="aspect-[1070/427] w-full rounded-2xl lg:aspect-auto lg:h-[114px] xl:h-[144px]" />
+            <Skeleton className="aspect-[1070/427] w-full rounded-2xl lg:aspect-auto lg:h-[127px] xl:h-[157px]" />
+            <Skeleton className="aspect-[1070/427] w-full rounded-2xl lg:aspect-auto lg:h-[127px] xl:h-[157px]" />
           </div>
         </div>
       </section>
@@ -114,7 +114,7 @@ export function AdvertisingBanners() {
         <div
           className={`relative w-full overflow-hidden rounded-2xl ${
             hasSide
-              ? 'aspect-[1240/453] lg:aspect-auto lg:h-[244px] xl:h-[304px]'
+              ? 'aspect-[1240/453] lg:aspect-auto lg:h-[270px] xl:h-[330px]'
               : 'aspect-[1240/453]'
           }`}
         >
@@ -187,8 +187,8 @@ export function AdvertisingBanners() {
                 key={`${banner.order}-${idx}`}
                 className={
                   singleSide
-                    ? 'aspect-[1070/427] w-full lg:aspect-auto lg:h-[244px] xl:h-[304px]'
-                    : 'aspect-[1070/427] w-full lg:aspect-auto lg:h-[114px] xl:h-[144px]'
+                    ? 'aspect-[1070/427] w-full lg:aspect-auto lg:h-[270px] xl:h-[330px]'
+                    : 'aspect-[1070/427] w-full lg:aspect-auto lg:h-[127px] xl:h-[157px]'
                 }
               >
                 <BannerCard

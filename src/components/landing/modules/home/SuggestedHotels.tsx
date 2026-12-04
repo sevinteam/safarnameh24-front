@@ -3,7 +3,7 @@
 import 'swiper/css';
 import 'swiper/css/pagination';
 
-import { useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Hotel } from '@/types';
 import { useQuery } from '@tanstack/react-query';
 
@@ -13,49 +13,119 @@ import { Navigation, Autoplay } from 'swiper/modules';
 
 import { axiosInstance } from '@/utils/axios';
 import { Skeleton } from '@/components/ui/skeleton';
-import { isEmptyOrInvalid } from '@/utils/services';
 import { SuggestedHotel, TopBarConfig } from '../../shared';
 
-type ApiResponse = {
-  data: Hotel[];
+type CityItem = {
+  id: number;
+  name: string;
+  slug: string;
+  hotels_count?: number;
 };
-
-function hasLastMinuteDiscount(hotel: Hotel): boolean {
-  const h = hotel as any;
-  return Boolean(
-    h?.is_last_minute_active ||
-    h?.has_last_minute ||
-    h?.is_last_minute ||
-    h?.has_hotel_last_minute ||
-    Number(h?.last_minute_discount_percent ?? 0) > 0 ||
-    Number(h?.last_minute_discount ?? 0) > 0,
-  );
-}
-
-// ----------------------------
 
 export function SuggestedHotels() {
   const swiperRef = useRef<SwiperType>(null);
+  const [selectedCity, setSelectedCity] = useState<string>('');
+  const [cities, setCities] = useState<CityItem[]>([]);
+  const [activeCity, setActiveCity] = useState<CityItem | undefined>(undefined);
+  const [hotelsList, setHotelsList] = useState<Hotel[]>([]);
 
-  const { data, status } = useQuery<ApiResponse>({
+  const { data: queryData, status } = useQuery<any>({
     staleTime: 1000 * 60 * 5,
-    queryKey: ['suggested-hotels'],
-    queryFn: () => axiosInstance('/hotel/hotels/suggested-hotels'),
-  });
+    queryKey: ['suggested-hotels-by-city', selectedCity],
+    queryFn: async () => {
+      try {
+        const url = selectedCity
+          ? `/hotel/hotels/suggested-hotels-by-city/?city=${encodeURIComponent(selectedCity)}`
+          : '/hotel/hotels/suggested-hotels-by-city/';
+        const res = await axiosInstance(url);
+        return res.data;
+      } catch (err) {
+        const fallbackRes = await axiosInstance('/hotel/hotels/suggested-hotels');
+        return fallbackRes.data;
+      }
+    },
+    keepPreviousData: true,
+  } as any);
 
-  if (isEmptyOrInvalid({ data, status })) return null;
+  useEffect(() => {
+    const rawData = queryData?.data ?? queryData;
+    if (rawData) {
+      if (Array.isArray(rawData)) {
+        const list = rawData;
+        const map = new Map<string, CityItem>();
+        list.forEach((h: any) => {
+          const cName = h.city?.name || h.city_name || 'سایر';
+          const cSlug = h.city?.slug || cName;
+          if (!map.has(cSlug)) {
+            map.set(cSlug, { id: h.city?.id || Math.random(), name: cName, slug: cSlug, hotels_count: 0 });
+          }
+          const item = map.get(cSlug)!;
+          item.hotels_count = (item.hotels_count || 0) + 1;
+        });
+        const cArr = Array.from(map.values()).slice(0, 10);
+        setCities(cArr);
+        const aCity = cArr.find((c) => c.slug === selectedCity) || cArr[0];
+        setActiveCity(aCity);
+        if (selectedCity && aCity) {
+          setHotelsList(list.filter((h: any) => (h.city?.slug || h.city?.name) === aCity?.slug || h.city?.name === aCity?.name));
+        } else {
+          setHotelsList(list);
+        }
+      } else if (typeof rawData === 'object' && rawData !== null) {
+        if (rawData.cities && Array.isArray(rawData.cities)) {
+          setCities(rawData.cities);
+        }
+        if (rawData.active_city) {
+          setActiveCity(rawData.active_city);
+        }
+        if (rawData.hotels && Array.isArray(rawData.hotels)) {
+          setHotelsList(rawData.hotels);
+        }
+      }
+    }
+  }, [queryData, selectedCity]);
+
+  if (status === 'success' && hotelsList.length === 0 && cities.length === 0) return null;
 
   return (
     <div className="-ml-5 xl:ml-0">
       <TopBarConfig
-        arraylength={data?.data?.length}
+        arraylength={hotelsList.length}
         viewAllHref="/hotel?suggested-hotels=show"
         title={{ type: 'single', text: 'هتل های پیشنهادی' }}
+        subtitle="برای دیدن هتل‌های پیشنهادی هر شهر لطفا مقصد خود را انتخاب کنید"
         prevClickFunc={() => swiperRef.current?.slidePrev()}
         nextClickFunc={() => swiperRef.current?.slideNext()}
       />
 
-      {status === 'pending' ? (
+      {/* City Tabs */}
+      {cities.length > 0 && (
+        <div className="mb-5 flex gap-2 overflow-x-auto pb-2 scrollbar-none">
+          {cities.map((city) => {
+            const isActive = activeCity ? activeCity.slug === city.slug || activeCity.name === city.name : selectedCity === city.slug;
+            return (
+              <button
+                key={city.slug || city.id}
+                onClick={() => setSelectedCity(city.slug)}
+                className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-xs font-bold transition-all duration-200 ${
+                  isActive
+                    ? 'bg-zinc-900 text-white shadow-sm'
+                    : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-900'
+                }`}
+              >
+                <span>{city.name}</span>
+                {city.hotels_count !== undefined && city.hotels_count > 0 && (
+                  <span className={`text-[10px] font-medium leading-none ${isActive ? 'text-zinc-300' : 'text-zinc-400'}`}>
+                    {city.hotels_count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {hotelsList.length === 0 && status !== 'success' ? (
         <>
           <Skeleton className="h-[23.5rem] xl:hidden" />
           <div className="hidden h-[23.5rem] grid-cols-4 gap-5 xl:grid">
@@ -78,7 +148,7 @@ export function SuggestedHotels() {
           }}
           speed={600}
           autoplay={
-            data?.data.length && data?.data.length > 4
+            hotelsList.length && hotelsList.length > 4
               ? {
                   delay: 4000,
                   pauseOnMouseEnter: true,
@@ -89,7 +159,7 @@ export function SuggestedHotels() {
           className="suggestedHotels-swiper"
           onSwiper={(swiper) => (swiperRef.current = swiper)}
         >
-          {data?.data.slice(0, 8).map((hotel, index) => (
+          {hotelsList.slice(0, 12).map((hotel, index) => (
             <SwiperSlide
               key={index}
               className="max-w-72 select-none pb-4 xl:max-w-full"

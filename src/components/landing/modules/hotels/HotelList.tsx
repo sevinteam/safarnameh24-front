@@ -103,6 +103,8 @@ export function HotelList() {
   } = useInfiniteQuery<ApiResponse>({
     queryKey: ['hotel-list', queryStringWithoutPage],
     initialPageParam: 1,
+    staleTime: 1000 * 60 * 5,
+    gcTime: 1000 * 60 * 10,
     retry: 2,
     retryDelay: (attempt) => Math.min(1000 * (attempt + 1), 3000),
     queryFn: ({ pageParam }) => {
@@ -125,10 +127,7 @@ export function HotelList() {
   }, [data?.pages]);
 
   const isPending = status === 'pending';
-  const totalCount =
-    (data?.pages?.[0]?.data as { count?: number } | undefined)?.count ??
-    hotels?.length ??
-    null;
+  const totalCount = hotels?.length ?? null;
 
   // ۳. آپدیت کانتکست
   useEffect(() => {
