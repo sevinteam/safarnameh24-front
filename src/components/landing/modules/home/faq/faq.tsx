@@ -40,7 +40,7 @@ export function FAQ() {
         {/* Small-screen */}
         <Accordion collapsible type="single" className={'lg:hidden'}>
           {data.map((item, i) => (
-            <AccordionItem value={i.toString()}>
+            <AccordionItem key={i} value={'item' + i.toString()}>
               <AccordionTrigger className="text-right text-sm font-bold leading-6">
                 {item.question}
               </AccordionTrigger>
@@ -56,7 +56,7 @@ export function FAQ() {
         <div className="hidden grid-cols-2 gap-16 lg:grid xl:gap-24">
           <Accordion type="multiple">
             {data.slice(0, half_length).map((item, i) => (
-              <AccordionItem value={i.toString()}>
+              <AccordionItem key={i} value={item.answer + i.toString()}>
                 <AccordionTrigger className="text-right text-sm font-bold leading-6">
                   <GrCircleQuestion className="size-5 shrink-0" />
                   {item.question}
@@ -71,7 +71,7 @@ export function FAQ() {
 
           <Accordion type="multiple">
             {data.slice(half_length).map((item, i) => (
-              <AccordionItem value={i.toString()}>
+              <AccordionItem key={i} value={item.question + i.toString()}>
                 <AccordionTrigger className="text-right text-sm font-bold leading-6">
                   <GrCircleQuestion className="size-5 shrink-0" />
                   {item.question}
