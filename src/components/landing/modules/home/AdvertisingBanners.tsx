@@ -46,11 +46,12 @@ function BannerCard({
       href={href}
       target={href.startsWith('http') ? '_blank' : undefined}
       rel={href.startsWith('http') ? 'noopener noreferrer' : undefined}
-      className="relative block h-full w-full overflow-hidden rounded-2xl bg-zinc-200/70"
+      className="relative block h-full w-full overflow-hidden rounded-2xl bg-zinc-200/70 lg:rounded-3xl"
     >
       {!loaded && (
-        <Skeleton className="absolute inset-0 z-10 h-full w-full rounded-2xl" />
+        <Skeleton className="absolute inset-0 z-10 h-full w-full rounded-2xl lg:rounded-3xl" />
       )}
+
       <Image
         fill
         priority={priority}
@@ -79,11 +80,11 @@ export function AdvertisingBanners() {
   if (status === 'pending') {
     return (
       <section aria-label="بنرهای تبلیغاتی" className="w-full">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2.1fr_1fr]">
-          <Skeleton className="aspect-[1240/453] w-full rounded-2xl lg:aspect-auto lg:h-[270px] xl:h-[330px]" />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1">
-            <Skeleton className="aspect-[1070/427] w-full rounded-2xl lg:aspect-auto lg:h-[127px] xl:h-[157px]" />
-            <Skeleton className="aspect-[1070/427] w-full rounded-2xl lg:aspect-auto lg:h-[127px] xl:h-[157px]" />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2.1fr_1fr] lg:gap-5">
+          <Skeleton className="aspect-[1240/453] w-full rounded-2xl lg:aspect-auto lg:h-[270px] lg:rounded-3xl xl:h-[330px]" />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:gap-5">
+            <Skeleton className="aspect-[1070/427] w-full rounded-2xl lg:aspect-auto lg:h-[127px] lg:rounded-3xl xl:h-[157px]" />
+            <Skeleton className="aspect-[1070/427] w-full rounded-2xl lg:aspect-auto lg:h-[127px] lg:rounded-3xl xl:h-[157px]" />
           </div>
         </div>
       </section>
@@ -107,7 +108,7 @@ export function AdvertisingBanners() {
   return (
     <section aria-label="پیشنهادها و بنرهای ویژه" className="w-full">
       <div
-        className={`grid grid-cols-1 gap-4 ${
+        className={`grid grid-cols-1 gap-4 lg:gap-5 ${
           hasSide ? 'lg:grid-cols-[2.1fr_1fr]' : ''
         }`}
       >
@@ -178,7 +179,7 @@ export function AdvertisingBanners() {
 
         {hasSide && (
           <div
-            className={`grid grid-cols-1 gap-4 lg:grid-cols-1 ${
+            className={`grid grid-cols-1 gap-4 lg:grid-cols-1 lg:gap-5 ${
               singleSide ? '' : 'sm:grid-cols-2'
             }`}
           >
