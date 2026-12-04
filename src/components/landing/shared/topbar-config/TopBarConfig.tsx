@@ -60,7 +60,7 @@ export function TopBarConfig(props: Props) {
         </HeadingTag>
 
         {subtitle && (
-          <p className="hidden text-cs08 font-semibold text-zinc-500 lg:block">
+          <p className="hidden text-cs85 font-semibold text-zinc-500 lg:block">
             {subtitle}
           </p>
         )}

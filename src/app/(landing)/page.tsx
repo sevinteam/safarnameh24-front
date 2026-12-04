@@ -7,6 +7,7 @@ import {
   SuggestedHotels,
   CustomerReviews,
   BestSellingHotels,
+  HotelGroups,
   MostVisitedCities,
   AdvertisingBanners,
   HomeConnectionFallback,
@@ -76,16 +77,16 @@ export default async function Home() {
         searchbarStatus={{ static: true, fixed: true }}
       />
 
-      <main className="mt-5 flex flex-col gap-14 lg:mt-0 lg:gap-20">
+      <main className="mt-5 flex flex-col gap-16 lg:mt-0 lg:gap-20">
         <HeroSection />
         <HomeConnectionFallback />
         <AdvertisingBanners />
         <SuggestedHotels />
         <MostVisitedCities />
         <AmazingHotels />
+        <HotelGroups />
         <BestSellingHotels />
         <Features />
-        <BestHotels />
         {/* <CustomerReviews /> */}
       </main>
     </>

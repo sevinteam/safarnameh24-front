@@ -40,11 +40,12 @@ export function BestHotels() {
     <div className="-ml-5 lg:ml-0">
       <TopBarConfig
         maxLength={6}
+        className=""
         arraylength={data?.data?.length ?? 0}
         prevClickFunc={() => swiperRef.current?.slidePrev()}
         nextClickFunc={() => swiperRef.current?.slideNext()}
         title={{ type: 'single', text: 'هتل های برتر ایران' }}
-        subtitle="گروه هتلداری بزرگ ایران که به ما اعتماد کرده اند"
+        subtitle="برخی از گروه های هتلداری بزرگ ایران که به ما اعتماد کرده اند"
       />
 
       {status === 'pending' ? (
@@ -94,7 +95,7 @@ export function BestHotels() {
                     />
                   )}
 
-                  <div className="absolute -z-10 bottom-1 left-1/2 h-10 w-20 -translate-x-1/2 rounded-xl bg-cs-red transition-all delay-100 duration-200 ease-in-out group-hover:-bottom-2" />
+                  <div className="absolute bottom-1 left-1/2 -z-10 h-10 w-20 -translate-x-1/2 rounded-xl bg-cs-red transition-all delay-100 duration-200 ease-in-out group-hover:-bottom-2" />
                 </Link>
               </SwiperSlide>
             );
