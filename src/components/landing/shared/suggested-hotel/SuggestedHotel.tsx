@@ -9,6 +9,7 @@ import { Hotel } from '@/types';
 import { numberSeparation } from '@/utils';
 import DiscountPercentage from './DiscountPercentage';
 import { DynamicSuggestedHotelTimer } from './SuggestedHotelTimer';
+import { Sparkles } from 'lucide-react';
 import { useState } from 'react';
 
 type Props = {
@@ -103,8 +104,17 @@ export function SuggestedHotel(props: Props) {
         )}
 
         {pathname === '/hotel' && (
-          <div className="absolute left-2.5 top-2.5 rounded-md bg-cs-blue px-3 py-1 text-cs07/5 font-medium text-white">
-            {bestType === 'suggested' ? 'پیشنهادی' : 'شگفت انگیز'}
+          <div
+            className={`absolute left-2.5 top-2.5 z-10 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-cs75 font-bold text-white shadow-md ring-1 ring-white/25 backdrop-blur-md ${
+              bestType === 'suggested'
+                ? 'bg-gradient-to-l from-cs-blue to-indigo-600 shadow-cs-blue/30'
+                : 'bg-gradient-to-l from-cs-red to-rose-600 shadow-rose-600/30'
+            }`}
+          >
+            <Sparkles className="size-3.5 shrink-0 fill-white/25" />
+            <span className="leading-none">
+              {bestType === 'suggested' ? 'پیشنهادی' : 'شگفت انگیز'}
+            </span>
           </div>
         )}
 

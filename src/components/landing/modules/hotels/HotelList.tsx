@@ -127,10 +127,7 @@ export function HotelList() {
   }, [data?.pages]);
 
   const isPending = status === 'pending';
-  const totalCount =
-    (data?.pages?.[0]?.data as { count?: number } | undefined)?.count ??
-    hotels?.length ??
-    null;
+  const totalCount = hotels?.length ?? null;
 
   // ۳. آپدیت کانتکست
   useEffect(() => {
