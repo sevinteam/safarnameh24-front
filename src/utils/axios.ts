@@ -18,6 +18,10 @@ import {
   isProxyUnreachable,
   markProxyUnreachable,
 } from './proxyFallback';
+import {
+  reportBackendFailure,
+  reportBackendSuccess,
+} from './backendStatus';
 
 interface RetryableRequest extends InternalAxiosRequestConfig {
   _retry?: boolean;
@@ -100,7 +104,12 @@ axiosInstance.interceptors.request.use(
 );
 
 axiosInstance.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (typeof window !== 'undefined') {
+      reportBackendSuccess();
+    }
+    return response;
+  },
 
   async (error: AxiosError) => {
     const originalRequest = error.config as
@@ -119,6 +128,10 @@ axiosInstance.interceptors.response.use(
       originalRequest.withCredentials = false;
       originalRequest.url = ensureTrailingSlash(originalRequest.url);
       return axiosInstance(originalRequest);
+    }
+
+    if (typeof window !== 'undefined') {
+      reportBackendFailure(error, originalRequest?.url);
     }
 
     if (!originalRequest || error.response?.status !== 401) {

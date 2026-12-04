@@ -43,6 +43,7 @@ import Sharing from '@/components/landing/modules/hotel/molecules/sharing/Sharin
 import { FavoriteButton } from '@/components/landing/modules/hotel/molecules/favorite-button';
 import MImageGallery from '@/components/landing/modules/hotel/molecules/pictures-gallery/MImageGallery';
 import DImageGallery from '@/components/landing/modules/hotel/molecules/pictures-gallery/LSPicturesGallery';
+import { ConnectionFallbackCard } from '@/components/landing/modules/home/HomeConnectionFallback';
 
 type Props = {
   params: Promise<{
@@ -343,6 +344,10 @@ export default async function Hotel({ params }: Props) {
   ];
 
   if (!hotelData) {
+    const mainConfig = await fetchBackendJson('/config/main', 0, 2500);
+    if (!mainConfig) {
+      return <ConnectionFallbackCard />;
+    }
     notFound();
   }
 
