@@ -8,6 +8,8 @@
   position: relative;
   padding: 8px 14px;
   font-size: 0.8rem;
+  white-space: nowrap;
+  flex-shrink: 0;
   text-decoration: none;
   color: #777;
   transition: all 0.3s ease-in-out;

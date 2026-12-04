@@ -22,6 +22,7 @@ type Props = {
       discount_type?: string;
     };
   };
+  href?: string;
   showTimer?: boolean;
   showDiscount?: boolean;
   bestType?: 'suggested' | 'amazing';
@@ -32,6 +33,7 @@ type Props = {
 export function SuggestedHotel(props: Props) {
   const {
     hotel,
+    href,
     bestType,
     showTimer = true,
     showDiscount = true,
@@ -52,6 +54,11 @@ export function SuggestedHotel(props: Props) {
     (hotel as any)?.city_slug ||
     'iran';
 
+  const provinceName =
+    typeof city?.province === 'object' && city?.province !== null
+      ? (city.province as any)?.name
+      : city?.province || '';
+
   // تشخیص اینکه آیا هتل برای سطح فعلی کاربر تخفیف لحظه آخری دارد یا خیر
   const h = hotel as any;
   const isLastMinute =
@@ -63,17 +70,21 @@ export function SuggestedHotel(props: Props) {
           ? h.has_last_minute
           : false;
 
-  // قیمت نهایی بعد از تخفیف
-  const finalPrice =
-    hotel.price_info?.total_price ??
-    (hotel as any).total_price ??
-    (hotel as any).min_price ??
-    0;
-
   // درصد تخفیف
   const effectiveDiscountPercentage =
     hotel.price_info?.discount_value ??
     (hotel as any).discount_percentage ??
+    0;
+
+  // قیمت نهایی بعد از تخفیف (پشتیبانی از هر دو ساختار suggested و best-filter)
+  const finalPrice =
+    hotel.price_info?.total_price ??
+    (hotel as any).total_price ??
+    (hotel as any).min_price ??
+    (effectiveDiscountPercentage > 0
+      ? (hotel as any).price_after_discount
+      : undefined) ??
+    (hotel as any).price ??
     0;
 
   // تاریخ انقضای تخفیف برای تایمر
@@ -88,35 +99,42 @@ export function SuggestedHotel(props: Props) {
     effectiveDiscountExpiry &&
     moment.from(effectiveDiscountExpiry, 'fa', 'jYYYY/jMM/jDD').format('YYYY-MM-DD');
 
+  const detailHref = href || `/hotel/${encodeURIComponent(citySlug)}/${slug}`;
+
   return (
-    <div className="rounded-xl bg-white p-2 shadow-[0_0.5rem_1rem_rgba(0,0,0,0.02)]">
+    <div className="flex h-full flex-col rounded-xl bg-white p-2 shadow-[0_0.5rem_1rem_rgba(0,0,0,0.02)] transition-shadow duration-200 hover:shadow-md">
       {/* Image | Discount-Percentage | Timer */}
-      <div className="relative h-44 overflow-hidden rounded-cs-10 bg-zinc-100">
-        {main_image && (
+      <div className="relative h-44 shrink-0 overflow-hidden rounded-cs-10 bg-zinc-100">
+        {main_image ? (
           <Image
-            alt="hotel"
+            alt={`هتل ${name}`}
             width={300}
             height={300}
             src={main_image}
             referrerPolicy="no-referrer"
-            className="full-size object-cover"
+            className="full-size object-cover transition-transform duration-500 hover:scale-105"
           />
-        )}
-
-        {pathname === '/hotel' && (
-          <div
-            className={`absolute left-2.5 top-2.5 z-10 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-cs75 font-bold text-white shadow-md ring-1 ring-white/25 backdrop-blur-md ${
-              bestType === 'suggested'
-                ? 'bg-gradient-to-l from-cs-blue to-indigo-600 shadow-cs-blue/30'
-                : 'bg-gradient-to-l from-cs-red to-rose-600 shadow-rose-600/30'
-            }`}
-          >
-            <Sparkles className="size-3.5 shrink-0 fill-white/25" />
-            <span className="leading-none">
-              {bestType === 'suggested' ? 'پیشنهادی' : 'شگفت انگیز'}
-            </span>
+        ) : (
+          <div className="full-size flex-center bg-zinc-100 text-xs text-zinc-400">
+            تصویر موجود نیست
           </div>
         )}
+
+        {pathname === '/hotel' &&
+          (bestType === 'suggested' || bestType === 'amazing') && (
+            <div
+              className={`absolute left-2.5 top-2.5 z-10 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-cs75 font-bold text-white shadow-md ring-1 ring-white/25 backdrop-blur-md ${
+                bestType === 'suggested'
+                  ? 'bg-gradient-to-l from-cs-blue to-indigo-600 shadow-cs-blue/30'
+                  : 'bg-gradient-to-l from-cs-red to-rose-600 shadow-rose-600/30'
+              }`}
+            >
+              <Sparkles className="size-3.5 shrink-0 fill-white/25" />
+              <span className="leading-none">
+                {bestType === 'suggested' ? 'پیشنهادی' : 'شگفت انگیز'}
+              </span>
+            </div>
+          )}
 
         {/* 
             اگر تخفیف لحظه آخری باشد (isLastMinute)، درصد تخفیف مخفی می‌شود
@@ -144,23 +162,24 @@ export function SuggestedHotel(props: Props) {
       </div>
 
       {/* Hotel-Information */}
-      <div className="mt-2.5 flex flex-col gap-2 p-1.5 pb-1 text-cs08 font-bold text-zinc-800">
+      <div className="mt-2.5 flex flex-1 flex-col gap-2 p-1.5 pb-1 text-cs08 font-bold text-zinc-800">
         {/* Hotel-Name */}
         <h3 className="mb-1 flex items-center gap-1 text-cs09 font-extrabold">
           <span>هتل</span>
-          <span>{name}</span>
+          <span className="truncate">{name}</span>
         </h3>
 
         {/* Province | City | Stars */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1">
-            <span>استان</span>
-
-            <div className="flex-center gap-0.5">
-              <span>{city?.province}</span>
-              <span>,</span>
-              <span>{city?.name}</span>
-            </div>
+            {provinceName && (
+              <>
+                <span>استان</span>
+                <span>{provinceName}</span>
+                <span>,</span>
+              </>
+            )}
+            <span>{city?.name}</span>
           </div>
 
           {Number(stars) > 0 && (
@@ -180,13 +199,13 @@ export function SuggestedHotel(props: Props) {
           <span>امتیاز هتل :</span>
 
           <div className="flex items-center gap-1 font-bold">
-            {average_score > 1 ? average_score : rating}
+            {average_score > 1 ? average_score : rating || 0}
             <span>امتیاز</span>
           </div>
         </div>
 
         {/* Hotel-Price */}
-        <div className="flex-between items-center">
+        <div className="flex-between mt-auto items-center pt-1">
           <span>شروع قیمت اتاق :</span>
 
           <div className="flex items-center gap-1 font-bold">
@@ -197,9 +216,10 @@ export function SuggestedHotel(props: Props) {
 
         {/* Hotel-Reservation */}
         <Link
-          href={`/hotel/${encodeURIComponent(citySlug)}/${slug}`}
+          href={detailHref}
+          prefetch={false}
           onClick={() => setClicked(true)}
-          className="flex-center mt-2 h-10 rounded-[11px] bg-cs-dark-blue text-zinc-100 transition-colors duration-200 ease-in-out hover:text-zinc-100"
+          className="flex-center mt-2 h-10 rounded-[11px] bg-cs-dark-blue text-zinc-100 transition-colors duration-200 ease-in-out hover:bg-cs-dark-blue/90 hover:text-zinc-100"
         >
           {isClicked ? (
             <div className="loader-dots" />

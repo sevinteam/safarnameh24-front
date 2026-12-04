@@ -10,6 +10,8 @@ import {
 import {
   getDates,
   ApiResponse,
+  HotelSortOption,
+  parseAsHotelSort,
   parseAsShowToggle,
 } from './helpers/hotel-list';
 
@@ -33,6 +35,7 @@ export function HotelList() {
   const [residenceType] = useQueryState('residence-type', parseAsArrayOf(parseAsInteger));
   const [hotelFacilities] = useQueryState('hotel-facilities', parseAsArrayOf(parseAsInteger));
   const [roomFacilities] = useQueryState('room-facilities', parseAsArrayOf(parseAsInteger));
+  const [sort, setSort] = useQueryState('sort', parseAsHotelSort);
 
   // کانتکست‌ها
   const { confirmedValue: dates } = useDatePickerContext();
@@ -71,6 +74,7 @@ export function HotelList() {
     if (amazingHotels === 'show') params.set('amazing-hotels', 'show');
     if (suggestedHotels === 'show') params.set('suggested-hotels', 'show');
     if (lastMinute === 'show') params.set('last-minute', 'show');
+    if (sort) params.set('sort', sort);
 
     return params.toString();
   }, [
@@ -88,6 +92,7 @@ export function HotelList() {
     amazingHotels,
     suggestedHotels,
     lastMinute,
+    sort,
   ]);
 
   // ۲. فراخوانی API به صورت صفحه‌بندی پشت‌صحنه (Infinite Scroll)
@@ -163,6 +168,10 @@ export function HotelList() {
       <HotelListContent
         status={status}
         city={city}
+        sort={sort}
+        onSortChange={(nextSort: HotelSortOption) => {
+          setSort(nextSort);
+        }}
         // هنگام لود صفحه بعدی لیست قبلی پرش نداشته باشد
         isFetching={isFetching && !isFetchingNextPage}
         data={hotels}

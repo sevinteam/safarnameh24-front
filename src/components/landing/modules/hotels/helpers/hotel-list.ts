@@ -58,6 +58,15 @@ const buildQueryString = (options: Options) => {
   return `start-date=${options.startDate}&end-date=${options.endDate}&passengers=${options.passengers}&city=${options.city}&star=${options.star}&min-price=${options.minPrice}&max-price=${options.maxPrice}&residence-type=${options.residenceType}&hotel-facilities=${options.hotelFacilities}&room-facilities=${options.roomFacilities}&page=${options.page}`;
 };
 
+type HotelSortOption = 'popular' | 'cheapest' | 'expensive' | 'rating';
+
+const parseAsHotelSort = parseAsStringEnum<HotelSortOption>([
+  'popular',
+  'cheapest',
+  'expensive',
+  'rating',
+]).withDefault('popular');
+
 const parseAsShowToggle = parseAsStringEnum(['show', 'hide']).withDefault(
   'hide',
 );
@@ -80,7 +89,7 @@ function getDates(dates: DateObject[] | undefined) {
 
 // ------------------------------
 
-export type { ApiResponse, Rooms };
+export type { ApiResponse, Rooms, HotelSortOption };
 export {
   options,
   dateInfo,
@@ -88,4 +97,5 @@ export {
   encodeRooms,
   buildQueryString,
   parseAsShowToggle,
+  parseAsHotelSort,
 };
