@@ -58,7 +58,7 @@ export function HotelGroups() {
                 <Skeleton key={i} className="aspect-square rounded-3xl" />
               ))
           : visibleItems?.map((hotel, index) => {
-              const citySlug = hotel?.city_slug || 'iran';
+              const citySlug = hotel?.city_slug || 'tehran';
 
               return (
                 <Link
