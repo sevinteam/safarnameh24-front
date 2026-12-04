@@ -6,6 +6,10 @@ import {
   isProxyUnreachable,
   markProxyUnreachable,
 } from './proxyFallback';
+import {
+  reportBackendFailure,
+  reportBackendSuccess,
+} from './backendStatus';
 
 interface FallbackRequestConfig extends InternalAxiosRequestConfig {
   _directFallback?: boolean;
@@ -39,7 +43,12 @@ generalInstance.interceptors.request.use(
 );
 
 generalInstance.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (typeof window !== 'undefined') {
+      reportBackendSuccess();
+    }
+    return response;
+  },
   async (error) => {
     const config = error?.config as FallbackRequestConfig | undefined;
 
@@ -55,6 +64,10 @@ generalInstance.interceptors.response.use(
       config.withCredentials = false;
       config.url = ensureTrailingSlash(config.url);
       return generalInstance(config);
+    }
+
+    if (typeof window !== 'undefined') {
+      reportBackendFailure(error, config?.url);
     }
 
     return Promise.reject(error);
