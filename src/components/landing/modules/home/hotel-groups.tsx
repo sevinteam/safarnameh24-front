@@ -40,8 +40,8 @@ export function HotelGroups() {
     <section>
       <TopBarConfig
         className="lg:mb-6"
-        title={{ type: 'single', text: 'هتل های برتر ایران' }}
         subtitle="برخی از گروه های هتلداری بزرگ ایران"
+        title={{ type: 'single', text: 'هتل های برتر ایران' }}
       />
 
       <div
@@ -82,7 +82,7 @@ export function HotelGroups() {
             })}
 
         {hasMore && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1/2 bg-gradient-to-t from-[--clr-main-light]" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-2/3 bg-gradient-to-t from-[--clr-main-light]" />
         )}
 
         {hasMore && (
@@ -91,7 +91,7 @@ export function HotelGroups() {
               className="rounded-xl bg-zinc-200/50 px-4 py-2.5 text-sm font-semibold text-zinc-600"
               onClick={showMore}
             >
-              مشاهده بیشتر هتل ها
+              مشاهده بیشتر
             </button>
           </div>
         )}

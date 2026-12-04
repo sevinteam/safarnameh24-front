@@ -85,8 +85,8 @@ export default async function Home() {
         <MostVisitedCities />
         <AmazingHotels />
         <HotelGroups />
-        <BestSellingHotels />
         <Features />
+        {/* <BestSellingHotels /> */}
         {/* <CustomerReviews /> */}
       </main>
     </>
