@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  // غیرفعال کردن پریفچ یا رندر استاتیک اجباری برای جلوگیری از خطای پره‌رندر هنگام قطع بودن اتصال بیلد به بک‌اندهای داینامیک
   experimental: {
     optimizePackageImports: [
       'iconsax-react',
