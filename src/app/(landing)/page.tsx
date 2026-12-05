@@ -83,8 +83,8 @@ export default async function Home() {
         <HeroSection />
         <HomeConnectionFallback />
         <AdvertisingBanners />
-        <AmazingHotels />
         <MostVisitedCities />
+        <AmazingHotels />
         <SuggestedHotels />
         <Features />
         <HotelGroups />

@@ -495,6 +495,16 @@ type SocialMediaItem = {
 };
 
 export const fetchSiteGlobalSeoData = cache(async () => {
+  if (process.env.NODE_ENV === 'development') {
+    return {
+      mainConfig: null as MainConfig | null,
+      phone: '+982122347613',
+      email: 'zarvantrip@gmail.com',
+      address: 'تهران، خیابان سمیه، خیابان پورموسی، پلاک ۲۷، واحد ۴',
+      sameAs: [] as string[],
+    };
+  }
+
   const [mainConfig, contactInfo, socialMedia] = await Promise.all([
     fetchBackendJson<MainConfig>('/config/main/', 3600, 1500),
     fetchBackendJson<ContactItem[]>('/config/contact-info/', 3600, 1500),

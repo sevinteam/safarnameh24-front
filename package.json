@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3000 -H 0.0.0.0",
+    "dev": "rm -f .next/dev/lock && (i=0; while [ $i -lt 20 ]; do curl -sf --max-time 25 http://127.0.0.1:3000/ >/dev/null 2>&1 && break; i=$((i+1)); sleep 0.5; done) & exec next dev -p 3000 -H 0.0.0.0",
     "build": "NODE_ENV=production next build && rm -rf .next/standalone/.next/static .next/standalone/public && cp -r .next/static .next/standalone/.next/static && cp -r public .next/standalone/public",
     "start": "if [ -f .next/standalone/server.js ]; then rm -rf .next/standalone/.next/static .next/standalone/public && cp -r .next/static .next/standalone/.next/static && cp -r public .next/standalone/public && PORT=${PORT:-3000} HOSTNAME=0.0.0.0 node .next/standalone/server.js; else next start -p ${PORT:-3000} -H 0.0.0.0; fi",
     "lint": "eslint src"

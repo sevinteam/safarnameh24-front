@@ -1,9 +1,13 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import MobileHeader from './MobileHeader';
 import DesktopHeader from './DesktopHeader';
-import TourismMagazineHeader from './TourismMagazineHeader';
+
+const TourismMagazineHeader = dynamic(
+  () => import('./TourismMagazineHeader'),
+);
 
 // --------------------------------------------
 

@@ -3,15 +3,21 @@
 import clsx from 'clsx';
 import Link from 'next/link';
 
-import { IconsName } from '@/types';
+import { Book, Flash, Home2 } from 'iconsax-react';
 import { usePathname } from 'next/navigation';
 
-import IconsaxIcons from '@/components/icons/iconsaxIcons';
+const BOTTOM_BAR_ICONS = {
+  Home2,
+  Book,
+  Flash,
+} as const;
+
+type BottomBarIconName = keyof typeof BOTTOM_BAR_ICONS;
 
 type Props = {
   href: string;
   title: string;
-  icon: IconsName;
+  icon: BottomBarIconName;
 };
 
 // -----------------------------
@@ -21,15 +27,15 @@ export function BottomBarItem(props: Props) {
 
   const pathname = usePathname();
   const isActive = href === '/' ? pathname === href : pathname.startsWith(href);
+  const IconComponent = BOTTOM_BAR_ICONS[icon];
 
   return (
     <Link
       href={href}
       className="flex flex-col items-center gap-1 overflow-hidden"
     >
-      <IconsaxIcons
+      <IconComponent
         size={18}
-        name={icon}
         variant={isActive ? 'Bold' : 'Outline'}
         color={isActive ? '#27272a' : '#71717a'}
       />

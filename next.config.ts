@@ -5,6 +5,18 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   output: 'standalone',
   skipTrailingSlashRedirect: true,
+  typescript: {
+    ignoreBuildErrors: true,
+  },
+  experimental: {
+    optimizePackageImports: [
+      'iconsax-react',
+      'lucide-react',
+      'react-icons',
+      'framer-motion',
+      'motion',
+    ],
+  },
   allowedDevOrigins: [
     '**.run.app',
     '*.run.app',

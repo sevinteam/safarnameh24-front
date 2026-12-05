@@ -2,7 +2,6 @@
 
 import {
   useDatePickerContext,
-  usePassengersContext,
   useHotelOrCityContext,
 } from '@/context';
 
@@ -11,7 +10,6 @@ import { useEffect, useState } from 'react';
 import { dateInfo } from '@/helpers/date-picker';
 
 import NumberOfNights from '@/components/landing/shared/search/NumberOfNights';
-import Passengers from '@/components/landing/shared/search/passengers/Passengers';
 import CityOrHotel from '@/components/landing/shared/search/city-hotel/CityOrHotel';
 import { DDatePicker } from '@/components/landing/shared/search/date-picker/DDatePicker';
 
