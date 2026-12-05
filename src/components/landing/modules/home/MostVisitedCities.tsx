@@ -43,9 +43,11 @@ export function MostVisitedCities() {
       <TopBarConfig
         maxLength={6}
         arraylength={data?.data.length}
+        className="mb-3 lg:mb-6"
         prevClickFunc={() => swiperRef.current?.slidePrev()}
         nextClickFunc={() => swiperRef.current?.slideNext()}
-        title={{ type: 'single', text: 'شهر های پر بازدید ایران' }}
+        title={{ type: 'single', text: 'مقاصد محبوب ایران' }}
+        subtitle="پرطرفدارترین شهرهای گردشگری برای رزرو آنلاین هتل و اقامتگاه"
       />
 
       {status === 'pending' ? (

@@ -40,8 +40,11 @@ export function HotelGroups() {
     <section>
       <TopBarConfig
         className="lg:mb-6"
-        subtitle="برخی از گروه های هتلداری بزرگ ایران"
-        title={{ type: 'single', text: 'هتل های برتر ایران' }}
+        subtitle="همکاری مستقیم با معتبرترین هتل‌های زنجیره‌ای و مجموعه‌های اقامتی کشور"
+        title={{
+          type: 'single',
+          text: 'برترین هتل‌ها و گروه‌های هتلداری ایران',
+        }}
       />
 
       <div

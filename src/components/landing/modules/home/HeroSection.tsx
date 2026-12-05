@@ -6,7 +6,7 @@ import SearchAndFilter from './molecules/SearchAndFilter';
 
 export function HeroSection() {
   return (
-    <section className="relative mb-6 hidden h-[22rem] w-full max-w-7xl lg:block">
+    <section className="relative mb-6 hidden h-[24rem] w-full max-w-7xl lg:block">
       <div className="relative h-full overflow-hidden xl:rounded-[2rem]">
         <div className="absolute inset-x-0 top-0 z-20 h-1/2 bg-gradient-to-b from-[--clr-main-light]" />
 

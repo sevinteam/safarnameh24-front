@@ -46,7 +46,7 @@ export function TopBarConfig(props: Props) {
       className={cn('flex-between mb-4 ml-5 items-center lg:ml-0', className)}
     >
       {/* Title | Subtitle */}
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <HeadingTag className="text-[clamp(1rem,3vw,1.1rem)] font-extrabold">
           {props.title.type === 'single' ? (
             <span className="text-zinc-800">{props.title.text}</span>
@@ -60,7 +60,7 @@ export function TopBarConfig(props: Props) {
         </HeadingTag>
 
         {subtitle && (
-          <p className="hidden text-cs85 font-semibold text-zinc-500 lg:block">
+          <p className="hidden text-sm font-semibold text-zinc-500 lg:block">
             {subtitle}
           </p>
         )}

@@ -41,7 +41,7 @@ export default function MostVisitedCity(props: Props) {
       </div>
 
       {/* Province | City */}
-      <div className="mt-4 flex items-center gap-1 truncate text-sm font-extrabold">
+      <div className="mt-4 flex items-center gap-1 truncate text-sm font-extrabold md:text-cs09">
         <span className="text-zinc-800">{province}</span>
         <span>,</span>
         <span className="text-zinc-500">{name}</span>

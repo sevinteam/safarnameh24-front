@@ -108,7 +108,7 @@ export function SuggestedHotels() {
         arraylength={hotelsList.length}
         viewAllHref="/hotel?suggested-hotels=show"
         title={{ type: 'single', text: 'هتل های پیشنهادی' }}
-        subtitle="برای دیدن هتل‌های پیشنهادی هر شهر لطفا مقصد خود را انتخاب کنید"
+        subtitle="بهترین اقامتگاه‌های هر شهر بر اساس امتیاز و نظرات مسافران"
         prevClickFunc={() => swiperRef.current?.slidePrev()}
         nextClickFunc={() => swiperRef.current?.slideNext()}
       />
@@ -181,7 +181,7 @@ export function SuggestedHotels() {
           {hotelsList.slice(0, 12).map((hotel, index) => (
             <SwiperSlide
               key={index}
-              className="max-w-72 select-none pb-4 xl:max-w-full"
+              className="max-w-72 select-none xl:max-w-full"
             >
               <HotelCardTypeA info={hotel} />
             </SwiperSlide>

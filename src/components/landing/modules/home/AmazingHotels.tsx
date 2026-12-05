@@ -107,7 +107,7 @@ export function AmazingHotels() {
         arraylength={hotelsList.length}
         viewAllHref="/hotel?amazing-hotels=show"
         title={{ type: 'double', first: 'هتل های', second: 'شگفت انگیز' }}
-        subtitle="برای دیدن هتل‌های شگفت‌انگیز هر شهر لطفا مقصد خود را انتخاب کنید"
+        subtitle="اقامتگاه‌های منتخب با بیشترین تخفیف و تضمین بهترین نرخ رزرو"
         prevClickFunc={() => swiperRef.current?.slidePrev()}
         nextClickFunc={() => swiperRef.current?.slideNext()}
       />

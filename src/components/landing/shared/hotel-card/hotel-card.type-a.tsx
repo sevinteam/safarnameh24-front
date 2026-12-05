@@ -86,43 +86,44 @@ export default function HotelCardTypeA(props: Props) {
         />
       </div>
 
-      <div className="mt-3 flex flex-1 flex-col gap-4 p-1.5">
+      <div className="mt-3 flex flex-1 flex-col gap-3.5 p-1.5">
         {/* Hotel-Name */}
         <p
-          title={formattedInfo.name}
+          title={`${formattedInfo.name} | ${stars} ستاره`}
           className="line-clamp-1 text-cs95 font-bold"
         >
           {formattedInfo.name}
         </p>
 
-        <div className="flex-between items-center font-bold">
+        <div className="flex-between items-center gap-2 text-cs85 font-semibold">
           {/* Icon-Text / Rating / Review-Count */}
-          <div className="flex items-center gap-1.5 text-cs08">
-            <span
-              className={cn(
-                'rounded-md px-1.5 py-0.5 font-semibold',
-                badgeClass,
-              )}
-            >
-              {label}
-            </span>
-
-            <span>5 / {rating}</span>
-
-            {reviewCount > 0 && (
-              <span className="text-neutral-600">{`(${reviewCount} دیدگاه)`}</span>
+          <div
+            className={cn(
+              'flex items-center gap-1.5 rounded-lg px-2 py-0.5',
+              badgeClass,
             )}
+          >
+            <span>{label}</span>
+            <span>|</span>
+            <span>{rating}</span>
           </div>
+
+          {reviewCount > 0 && (
+            <span className="ml-auto text-neutral-600">{`(${reviewCount} دیدگاه)`}</span>
+          )}
 
           {/* Stars */}
           {stars && stars > 0 && (
-            <div className="flex items-center gap-0.5">
+            <div className="flex items-center gap-0.5" title={`${stars} ستاره`}>
               {Array.from({ length: stars }).map((_, i) => (
-                <Star key={i} className="size-3 fill-current text-amber-500" />
+                <Star
+                  key={i}
+                  className="size-3.5 fill-current text-amber-500"
+                />
               ))}
 
               {showStarsLabel && (
-                <span className="mr-1.5 text-xs">{`${stars} ستاره`}</span>
+                <span className="mr-1">{`${stars} ستاره`}</span>
               )}
             </div>
           )}

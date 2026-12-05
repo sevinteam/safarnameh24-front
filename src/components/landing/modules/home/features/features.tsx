@@ -4,10 +4,13 @@ import { FEATURES } from './constants';
 
 export function Features() {
   return (
-    <div className="">
-      <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+    <section>
+      <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {FEATURES.map((feature) => (
-          <li key={feature.id} className="flex items-center gap-4">
+          <li
+            key={feature.id}
+            className="flex min-h-24 items-center gap-4 rounded-2xl bg-white px-4 shadow-2xl shadow-black/[0.03] lg:px-6"
+          >
             <div
               aria-hidden="true"
               className="flex-center size-12 shrink-0 rounded-xl bg-cs-red/10 text-cs-red"
@@ -27,6 +30,6 @@ export function Features() {
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   );
 }
