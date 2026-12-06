@@ -29,7 +29,11 @@ export function SuggestedHotels() {
     queryFn: () => axiosInstance('/hotel/hotels/suggested-hotels'),
   });
 
-  const suggestedHotels = data?.data ?? [];
+  const suggestedHotels = Array.isArray(data?.data)
+    ? data.data
+    : Array.isArray(data)
+      ? (data as Hotel[])
+      : [];
   if (!isActive) return null;
 
   return (

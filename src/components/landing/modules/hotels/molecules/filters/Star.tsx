@@ -14,10 +14,11 @@ export function Star() {
   const [star, setStar] = useQueryState('star', parseAsArrayOf(parseAsInteger));
 
   function handleSetStar(item: number) {
-    if (star?.includes(item)) {
-      setStar(star.filter((s) => s !== item));
+    const current = Array.isArray(star) ? star : [];
+    if (current.includes(item)) {
+      setStar(current.filter((s) => s !== item));
     } else {
-      setStar([...(star ?? []), item]);
+      setStar([...current, item]);
     }
   }
 
@@ -28,22 +29,22 @@ export function Star() {
       </AccordionTrigger>
 
       <AccordionContent className="space-y-4">
-        {[5, 4, 3, 2, 1].map((number) => (
-          <div
-            key={number}
-            onClick={() => {
-              handleSetStar(number);
-              console.log('star')
-            }}
-            className="text-zinc-800 text-cs08 font-bold flex items-center select-none cursor-pointer"
-          >
-            <div className="relative bg-zinc-200/50 w-5 h-5 overflow-hidden rounded-[0.3rem]">
-              <div
-                className={`absolute inset-0 bg-cs-blue flex-center transition-all duration-200 ease-in-out ${star?.includes(number) ? 'scale-100 opacity-100' : 'scale-0 opacity-0'}`}
-              >
-                <FaCheck color="#fff" size={12} />
+        {[5, 4, 3, 2, 1].map((number) => {
+          const isSelected = Array.isArray(star) && star.includes(number);
+
+          return (
+            <div
+              key={number}
+              onClick={() => handleSetStar(number)}
+              className="text-zinc-800 text-cs08 font-bold flex items-center select-none cursor-pointer"
+            >
+              <div className="relative bg-zinc-200/50 w-5 h-5 overflow-hidden rounded-[0.3rem]">
+                <div
+                  className={`absolute inset-0 bg-cs-blue flex-center transition-all duration-200 ease-in-out ${isSelected ? 'scale-100 opacity-100' : 'scale-0 opacity-0'}`}
+                >
+                  <FaCheck color="#fff" size={12} />
+                </div>
               </div>
-            </div>
 
             <span className="mr-3 ml-1">{number}</span>
             <span>ستاره</span>
@@ -54,8 +55,9 @@ export function Star() {
               ))}
             </div>
           </div>
-        ))}
-      </AccordionContent>
+        );
+      })}
+    </AccordionContent>
     </AccordionItem>
   );
 }

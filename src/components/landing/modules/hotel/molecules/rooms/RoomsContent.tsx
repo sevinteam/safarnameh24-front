@@ -40,7 +40,11 @@ export function RoomsContent(props: Props) {
       );
       const discountPct = Number(roomObj?.price?.discount_percentage || 0);
       const timerSec = Number(
-        roomObj?.last_minute_timer || roomObj?.price?.last_minute_timer || 0,
+        roomObj?.timer_seconds ??
+        roomObj?.price?.timer_seconds ??
+        roomObj?.last_minute_timer ??
+        roomObj?.price?.last_minute_timer ??
+        0,
       );
 
       if (isRoomLM && discountPct > 0 && timerSec > 0) {
@@ -94,8 +98,12 @@ export function RoomsContent(props: Props) {
           ...r,
           is_last_minute: false,
           last_minute_timer: 0,
+          timer_seconds: 0,
           price: {
             ...r.price,
+            is_last_minute: false,
+            last_minute_timer: 0,
+            timer_seconds: 0,
             total_price: r.price.total_price,
             total_price_discount: r.price.total_price,
             discount_percentage: null,
