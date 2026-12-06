@@ -62,6 +62,7 @@ function renderInline(
   text: string,
   keyPrefix: string,
   onFileClick?: (filePath: string) => void,
+  isDarkMode = false,
 ) {
   return tokenizeInline(text).map((token, idx) => {
     const key = `${keyPrefix}-${idx}`;
@@ -77,7 +78,11 @@ function renderInline(
             dir="ltr"
             onClick={() => onFileClick(clickablePath)}
             title={`مشاهده توضیحات خط‌به‌خط و کد فایل ${clickablePath}`}
-            className="mx-0.5 inline-flex items-center gap-1 rounded bg-teal-50 px-2 py-0.5 font-mono text-[13px] font-semibold text-teal-800 border border-teal-300/80 underline decoration-teal-500/50 underline-offset-2 transition-colors hover:bg-teal-100 hover:border-teal-500 hover:text-teal-950 cursor-pointer"
+            className={`mx-0.5 inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono text-[13px] font-semibold underline underline-offset-2 transition-colors cursor-pointer ${
+              isDarkMode
+                ? 'bg-teal-950/80 text-teal-300 border border-teal-800 hover:bg-teal-900 hover:text-teal-200'
+                : 'bg-teal-50 text-teal-800 border border-teal-300/80 hover:bg-teal-100 hover:text-teal-950'
+            }`}
           >
             <span>{token.value}</span>
           </button>
@@ -89,7 +94,11 @@ function renderInline(
         <code
           key={key}
           dir={isPathOrCode ? 'ltr' : undefined}
-          className="mx-0.5 inline-block rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[13px] font-medium text-teal-800 border border-slate-200/80"
+          className={`mx-0.5 inline-block rounded px-1.5 py-0.5 font-mono text-[13px] font-medium border ${
+            isDarkMode
+              ? 'bg-slate-800 text-teal-300 border-slate-700'
+              : 'bg-slate-100 text-teal-800 border-slate-200/80'
+          }`}
         >
           {token.value}
         </code>
@@ -97,7 +106,10 @@ function renderInline(
     }
     if (token.type === 'bold') {
       return (
-        <strong key={key} className="font-bold text-slate-900">
+        <strong
+          key={key}
+          className={`font-bold ${isDarkMode ? 'text-white' : 'text-slate-900'}`}
+        >
           {token.value}
         </strong>
       );
@@ -110,9 +122,15 @@ type Props = {
   markdown: string;
   headings: DocHeading[];
   onFileClick?: (filePath: string) => void;
+  isDarkMode?: boolean;
 };
 
-export function MarkdownRenderer({ markdown, headings, onFileClick }: Props) {
+export function MarkdownRenderer({
+  markdown,
+  headings,
+  onFileClick,
+  isDarkMode = false,
+}: Props) {
   const lines = markdown.split(/\r?\n/);
   const blocks: React.ReactNode[] = [];
   let headingCursor = 0;
@@ -140,7 +158,7 @@ export function MarkdownRenderer({ markdown, headings, onFileClick }: Props) {
         <pre
           key={`code-${i}`}
           dir="ltr"
-          className="my-5 overflow-x-auto rounded-xl border border-slate-200 bg-slate-900 p-4 font-mono text-xs leading-6 text-slate-100"
+          className="my-5 overflow-x-auto rounded-xl border border-slate-700/80 bg-slate-900 p-4 font-mono text-xs leading-6 text-slate-100 shadow-sm"
         >
           <code>{codeLines.join('\n')}</code>
         </pre>,
@@ -177,27 +195,48 @@ export function MarkdownRenderer({ markdown, headings, onFileClick }: Props) {
       blocks.push(
         <div
           key={`table-${i}`}
-          className="my-5 overflow-x-auto rounded-xl border border-slate-200 bg-white"
+          className={`my-5 overflow-x-auto rounded-xl border shadow-2xs ${
+            isDarkMode ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'
+          }`}
         >
           <table className="w-full border-collapse text-right text-sm">
-            <thead className="bg-slate-50 text-xs font-bold text-slate-700">
+            <thead
+              className={`text-xs font-bold border-b ${
+                isDarkMode
+                  ? 'bg-slate-800/80 text-slate-200 border-slate-700'
+                  : 'bg-slate-50 text-slate-700 border-slate-200'
+              }`}
+            >
               <tr>
                 {headers.map((h, hIdx) => (
                   <th
                     key={hIdx}
-                    className="border-b border-slate-200 px-4 py-3 whitespace-nowrap"
+                    className={`px-4 py-3 whitespace-nowrap ${
+                      isDarkMode ? 'border-slate-700' : 'border-slate-200'
+                    }`}
                   >
-                    {renderInline(h, `th-${i}-${hIdx}`, onFileClick)}
+                    {renderInline(h, `th-${i}-${hIdx}`, onFileClick, isDarkMode)}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-slate-700">
+            <tbody
+              className={`divide-y ${
+                isDarkMode
+                  ? 'divide-slate-800 text-slate-300'
+                  : 'divide-slate-100 text-slate-700'
+              }`}
+            >
               {rows.map((row, rIdx) => (
-                <tr key={rIdx} className="hover:bg-slate-50/70 transition-colors">
+                <tr
+                  key={rIdx}
+                  className={`transition-colors ${
+                    isDarkMode ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50/70'
+                  }`}
+                >
                   {row.map((cell, cIdx) => (
                     <td key={cIdx} className="px-4 py-3 leading-7 align-top">
-                      {renderInline(cell, `td-${i}-${rIdx}-${cIdx}`, onFileClick)}
+                      {renderInline(cell, `td-${i}-${rIdx}-${cIdx}`, onFileClick, isDarkMode)}
                     </td>
                   ))}
                 </tr>
@@ -218,9 +257,11 @@ export function MarkdownRenderer({ markdown, headings, onFileClick }: Props) {
         blocks.push(
           <h1
             key={`h1-${i}`}
-            className="mb-4 text-2xl font-extrabold text-slate-900 leading-tight"
+            className={`mb-4 text-2xl font-extrabold leading-tight ${
+              isDarkMode ? 'text-white' : 'text-slate-900'
+            }`}
           >
-            {renderInline(text, `h1-${i}`, onFileClick)}
+            {renderInline(text, `h1-${i}`, onFileClick, isDarkMode)}
           </h1>,
         );
       } else if (level === 2) {
@@ -230,9 +271,11 @@ export function MarkdownRenderer({ markdown, headings, onFileClick }: Props) {
           <h2
             key={`h2-${i}`}
             id={headingMeta?.id}
-            className="mt-8 mb-3 scroll-mt-24 border-b border-slate-200 pb-2 text-lg font-bold text-slate-900"
+            className={`mt-8 mb-3 scroll-mt-24 pb-2 text-lg font-bold border-b ${
+              isDarkMode ? 'border-slate-800 text-white' : 'border-slate-200 text-slate-900'
+            }`}
           >
-            {renderInline(text, `h2-${i}`, onFileClick)}
+            {renderInline(text, `h2-${i}`, onFileClick, isDarkMode)}
           </h2>,
         );
       } else {
@@ -242,9 +285,11 @@ export function MarkdownRenderer({ markdown, headings, onFileClick }: Props) {
           <h3
             key={`h3-${i}`}
             id={headingMeta?.id}
-            className="mt-6 mb-2 scroll-mt-24 text-base font-bold text-slate-800"
+            className={`mt-6 mb-2 scroll-mt-24 text-base font-bold ${
+              isDarkMode ? 'text-slate-200' : 'text-slate-800'
+            }`}
           >
-            {renderInline(text, `h3-${i}`, onFileClick)}
+            {renderInline(text, `h3-${i}`, onFileClick, isDarkMode)}
           </h3>,
         );
       }
@@ -262,9 +307,13 @@ export function MarkdownRenderer({ markdown, headings, onFileClick }: Props) {
       blocks.push(
         <blockquote
           key={`quote-${i}`}
-          className="my-4 rounded-xl border border-teal-200 bg-teal-50/70 px-4 py-3 text-sm leading-7 text-slate-700"
+          className={`my-4 rounded-xl border px-4 py-3 text-sm leading-7 ${
+            isDarkMode
+              ? 'border-teal-800/80 bg-teal-950/60 text-teal-200'
+              : 'border-teal-200 bg-teal-50/70 text-slate-700'
+          }`}
         >
-          {renderInline(quoteLines.join(' '), `quote-${i}`, onFileClick)}
+          {renderInline(quoteLines.join(' '), `quote-${i}`, onFileClick, isDarkMode)}
         </blockquote>,
       );
       continue;
@@ -280,10 +329,12 @@ export function MarkdownRenderer({ markdown, headings, onFileClick }: Props) {
       blocks.push(
         <ul
           key={`ul-${i}`}
-          className="my-4 space-y-2 pr-5 list-disc text-sm leading-7 text-slate-700"
+          className={`my-4 space-y-2 pr-5 list-disc text-sm leading-7 ${
+            isDarkMode ? 'text-slate-300' : 'text-slate-700'
+          }`}
         >
           {listItems.map((item, idx) => (
-            <li key={idx}>{renderInline(item, `li-${i}-${idx}`, onFileClick)}</li>
+            <li key={idx}>{renderInline(item, `li-${i}-${idx}`, onFileClick, isDarkMode)}</li>
           ))}
         </ul>,
       );
@@ -302,8 +353,13 @@ export function MarkdownRenderer({ markdown, headings, onFileClick }: Props) {
     }
     if (paraLines.length > 0) {
       blocks.push(
-        <p key={`p-${i}`} className="my-3 text-sm leading-8 text-slate-700">
-          {renderInline(paraLines.join(' '), `p-${i}`, onFileClick)}
+        <p
+          key={`p-${i}`}
+          className={`my-3 text-sm leading-8 ${
+            isDarkMode ? 'text-slate-300' : 'text-slate-700'
+          }`}
+        >
+          {renderInline(paraLines.join(' '), `p-${i}`, onFileClick, isDarkMode)}
         </p>,
       );
     } else {
