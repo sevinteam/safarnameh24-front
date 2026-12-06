@@ -16,6 +16,7 @@ import {
 
 import StickyArea from '@/components/landing/shared/StickyArea';
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from '@/lib/seo';
+import { HOTEL_FAQS } from '@/components/landing/modules/home/faq/constants';
 import { RecommendedHotels } from '@/components/landing/shared/hotel-card/recommended-hotels';
 
 export const metadata: Metadata = {
@@ -66,8 +67,27 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
+  const faqJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    '@id': `${SITE_URL}/#faq`,
+    mainEntity: HOTEL_FAQS.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.answer,
+      },
+    })),
+  };
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+      />
+
       <h1 className="sr-only">
         رزرو آنلاین هتل تهران، مشهد، شیراز، اصفهان، کیش و سراسر ایران با بهترین
         قیمت در زروان تریپ

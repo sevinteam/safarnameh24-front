@@ -195,9 +195,7 @@ export function HotelList() {
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-300" />
           </span>
           <span>
-            {isFetchingNextPage
-              ? 'در حال بارگذاری هتل‌های بیشتر...'
-              : 'در حال نمایش نتایج بیشتر'}
+            {isFetchingNextPage ? 'نمایش هتل‌های بیشتر...' : 'ادامه فهرست هتل‌ها'}
           </span>
         </div>
       )}

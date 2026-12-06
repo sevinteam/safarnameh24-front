@@ -62,18 +62,28 @@ export function HotelGroups() {
               ))
           : visibleItems?.map((hotel, index) => {
               const citySlug = hotel?.city_slug || 'tehran';
+              const hotelSlug =
+                typeof hotel?.hotel_slug === 'string'
+                  ? hotel.hotel_slug.trim()
+                  : '';
+              const hotelHref = hotelSlug
+                ? `/hotel/${encodeURIComponent(citySlug)}/${encodeURIComponent(hotelSlug)}`
+                : '/hotel';
+              const logoAlt = hotelSlug
+                ? `لوگوی رزرو هتل ${hotelSlug.replace(/-/g, ' ')}`
+                : 'لوگوی رزرو هتل در زروان تریپ';
 
               return (
                 <Link
                   className="p-10 sm:p-12"
-                  key={hotel?.hotel_slug || index}
-                  href={`/hotel/${encodeURIComponent(citySlug)}/${hotel.hotel_slug}`}
+                  key={hotelSlug || index}
+                  href={hotelHref}
                 >
                   <div className="relative aspect-square">
                     {hotel?.image_logo_hotel && (
                       <Image
                         fill
-                        alt="hotel-logo"
+                        alt={logoAlt}
                         src={hotel.image_logo_hotel}
                         referrerPolicy="no-referrer"
                         className="full-size object-contain"

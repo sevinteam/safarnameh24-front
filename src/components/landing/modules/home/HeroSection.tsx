@@ -14,7 +14,7 @@ export function HeroSection() {
           fill
           priority
           src={heroImage}
-          alt="Hero Section"
+          alt="زروان تریپ - رزرو آنلاین هتل در سراسر ایران با بهترین قیمت"
           className="z-10 object-cover"
         />
       </div>
