@@ -66,12 +66,12 @@ export default function HotelCardTypeA(props: Props) {
         className,
       )}
     >
-      <div className="relative h-44 overflow-hidden rounded-xl">
+      <div className="relative h-40 overflow-hidden rounded-xl">
         {/* Image-Placeholders */}
         <div className="absolute inset-3 z-20">
           {formattedInfo.discountExists && (
             <div className="flex-center w-fit gap-1 rounded-lg bg-red-500 px-2 py-1 text-white">
-              <Percent className="stroke-4 size-3.5" />
+              <Percent className="size-3.5 stroke-[3]" />
               <span className="text-xs font-semibold">تخفیف</span>
             </div>
           )}
@@ -90,16 +90,16 @@ export default function HotelCardTypeA(props: Props) {
         {/* Hotel-Name */}
         <p
           title={`${formattedInfo.name} | ${stars} ستاره`}
-          className="line-clamp-1 text-cs95 font-bold"
+          className="line-clamp-1 text-cs09 font-bold lg:text-cs95"
         >
           {formattedInfo.name}
         </p>
 
-        <div className="flex-between items-center gap-2 text-cs85 font-semibold">
+        <div className="flex items-center gap-2 text-cs85 font-semibold">
           {/* Icon-Text / Rating / Review-Count */}
           <div
             className={cn(
-              'flex items-center gap-1.5 rounded-lg px-2 py-0.5',
+              'flex items-center gap-1 rounded-md px-2 py-0.5',
               badgeClass,
             )}
           >
@@ -109,33 +109,36 @@ export default function HotelCardTypeA(props: Props) {
           </div>
 
           {reviewCount > 0 && (
-            <span className="ml-auto text-neutral-600">{`(${reviewCount} دیدگاه)`}</span>
+            <span className="ml-auto text-neutral-500">{`(${568} دیدگاه)`}</span>
           )}
 
           {/* Stars */}
           {stars && stars > 0 && (
-            <div className="flex items-center gap-0.5" title={`${stars} ستاره`}>
-              {Array.from({ length: stars }).map((_, i) => (
-                <Star
-                  key={i}
-                  className="size-3.5 fill-current text-amber-500"
-                />
-              ))}
-
-              {showStarsLabel && (
-                <span className="mr-1">{`${stars} ستاره`}</span>
-              )}
+            <div className="mr-auto flex items-center gap-1 text-amber-500">
+              <Star className="size-4 fill-current pb-0.5" />
+              <span>{`${stars} ستاره`}</span>
             </div>
           )}
         </div>
+        {/* <div
+            className="mr-auto flex items-center gap-0.5"
+            title={`${stars} ستاره`}
+          >
+            {Array.from({ length: stars }).map((_, i) => (
+              <Star
+                key={i}
+                className="size-3 fill-current text-amber-500"
+              />
+            ))}
+          </div> */}
 
         {/* Address */}
         <div
           title={formattedInfo.address}
-          className="flex items-center gap-1 text-neutral-600"
+          className="flex items-center gap-1 text-neutral-500"
         >
           {/* <MapPin className="size-4 shrink-0" /> */}
-          <p className="line-clamp-1 text-cs85 font-semibold">
+          <p className="line-clamp-1 text-cs08 font-semibold">
             {formattedInfo.address}
           </p>
         </div>

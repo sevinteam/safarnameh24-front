@@ -39,7 +39,7 @@ export function MostVisitedCities() {
   if (isEmptyOrInvalid({ data, status })) return null;
 
   return (
-    <div className="-ml-5 lg:ml-0">
+    <section>
       <TopBarConfig
         maxLength={6}
         arraylength={data?.data.length}
@@ -50,41 +50,47 @@ export function MostVisitedCities() {
         subtitle="پرطرفدارترین شهرهای گردشگری برای رزرو آنلاین هتل و اقامتگاه"
       />
 
-      {status === 'pending' ? (
-        <>
-          <Skeleton className="h-56 xl:hidden" />
-
-          <div className="hidden h-60 grid-cols-6 gap-5 xl:grid">
-            {Array(6)
-              .fill(null)
-              .map((_, index) => (
-                <div key={index} className="grid grid-rows-[13rem_2rem] gap-3">
-                  <Skeleton />
-                  <Skeleton />
-                </div>
-              ))}
-          </div>
-        </>
-      ) : (
-        <Swiper
-          spaceBetween={20}
-          breakpoints={{
-            0: { slidesPerView: 'auto', slidesOffsetAfter: 22 },
-            1280: { slidesPerView: 6, slidesOffsetAfter: 0 },
-          }}
-          modules={[Navigation]}
-          onSwiper={(swiper) => (swiperRef.current = swiper)}
-        >
-          {data?.data.map((city, index) => (
-            <SwiperSlide
+      <div className="-mx-5 flex gap-6 xl:mx-0">
+        {status === 'pending' ? (
+          Array.from({ length: 6 }).map((_, index) => (
+            <div
               key={index}
-              className="max-w-44 select-none xl:max-w-full"
+              className="grid w-44 gap-3 first:mr-5 xl:flex-1 xl:first:mr-0"
             >
-              <MostVisitedCity {...city} />
-            </SwiperSlide>
-          ))}
-        </Swiper>
-      )}
-    </div>
+              <Skeleton className="h-52 rounded-2xl" />
+              <Skeleton className="h-6 rounded-xl" />
+            </div>
+          ))
+        ) : (
+          <Swiper
+            className="w-full"
+            spaceBetween={20}
+            breakpoints={{
+              0: {
+                slidesPerView: 'auto',
+                slidesOffsetAfter: 20,
+                slidesOffsetBefore: 20,
+              },
+              1280: {
+                slidesPerView: 6,
+                slidesOffsetAfter: 0,
+                slidesOffsetBefore: 0,
+              },
+            }}
+            modules={[Navigation]}
+            onSwiper={(swiper) => (swiperRef.current = swiper)}
+          >
+            {data?.data.map((city, index) => (
+              <SwiperSlide
+                key={index}
+                className="max-w-44 select-none xl:max-w-full"
+              >
+                <MostVisitedCity {...city} />
+              </SwiperSlide>
+            ))}
+          </Swiper>
+        )}
+      </div>
+    </section>
   );
 }

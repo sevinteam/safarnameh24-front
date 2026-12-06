@@ -47,7 +47,7 @@ export default function LandingLayout(props: Props) {
 
         <BackendConnectionGate bottomBar={<BottomBar />} footer={<Footer />}>
           {/* برای بهتر شدن سئو، محتوا را داخل تگ main اصلی قرار دادیم */}
-          <section className="mx-4 mb-20">{props.children}</section>
+          <section className="mx-5 mb-20">{props.children}</section>
         </BackendConnectionGate>
       </div>
     </>

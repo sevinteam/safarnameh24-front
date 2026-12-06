@@ -16,7 +16,6 @@ import {
 
 import StickyArea from '@/components/landing/shared/StickyArea';
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from '@/lib/seo';
-import { RecommendedHotels } from '@/components/landing/shared/hotel-card/recommended-hotels';
 
 export const metadata: Metadata = {
   title: `${SITE_NAME} | رزرو آنلاین هتل تهران، مشهد و سراسر ایران با بهترین قیمت`,
@@ -89,10 +88,6 @@ export default async function Home() {
         <Features />
         <HotelGroups />
         <FAQ />
-
-        {/* <RecommendedHotels /> */}
-        {/* <BestSellingHotels /> */}
-        {/* <CustomerReviews /> */}
       </main>
     </>
   );

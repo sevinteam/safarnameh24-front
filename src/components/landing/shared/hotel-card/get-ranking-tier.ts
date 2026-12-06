@@ -3,6 +3,37 @@ export type RatingTier = {
   badgeClass: string;
 };
 
+// export function getRatingTier(rating: number): RatingTier {
+//   if (rating >= 4.5) {
+//     return {
+//       label: 'فوق‌العاده',
+//       badgeClass: 'text-emerald-500',
+//     };
+//   }
+//   if (rating >= 4.0) {
+//     return {
+//       label: 'عالی',
+//       badgeClass: 'text-green-500',
+//     };
+//   }
+//   if (rating >= 3.5) {
+//     return {
+//       label: 'خیلی خوب',
+//       badgeClass: 'text-teal-500',
+//     };
+//   }
+//   if (rating >= 3) {
+//     return {
+//       label: 'خوب',
+//       badgeClass: 'text-amber-500',
+//     };
+//   }
+//   return {
+//     label: 'معمولی',
+//     badgeClass: 'text-zinc-500',
+//   };
+// }
+
 export function getRatingTier(rating: number): RatingTier {
   if (rating >= 4.5) {
     return {
