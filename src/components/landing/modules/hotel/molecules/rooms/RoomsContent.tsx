@@ -12,8 +12,12 @@ type Props = {
   status: 'success' | 'pending' | 'error';
 };
 
-// تبدیل اعداد انگلیسی به فارسی
+// تبدیل اعداد انگلیسی به فارسی بدون صفر اضافی
 const toPersianDigits = (val: number | string) =>
+  String(val).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+
+// فرمت دو رقمی اختصاصی تایمر معکوس
+const formatTimerDigits = (val: number | string) =>
   String(val)
     .padStart(2, '0')
     .replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
@@ -40,7 +44,11 @@ export function RoomsContent(props: Props) {
       );
       const discountPct = Number(roomObj?.price?.discount_percentage || 0);
       const timerSec = Number(
-        roomObj?.last_minute_timer || roomObj?.price?.last_minute_timer || 0,
+        roomObj?.timer_seconds ??
+        roomObj?.price?.timer_seconds ??
+        roomObj?.last_minute_timer ??
+        roomObj?.price?.last_minute_timer ??
+        0,
       );
 
       if (isRoomLM && discountPct > 0 && timerSec > 0) {
@@ -94,8 +102,12 @@ export function RoomsContent(props: Props) {
           ...r,
           is_last_minute: false,
           last_minute_timer: 0,
+          timer_seconds: 0,
           price: {
             ...r.price,
+            is_last_minute: false,
+            last_minute_timer: 0,
+            timer_seconds: 0,
             total_price: r.price.total_price,
             total_price_discount: r.price.total_price,
             discount_percentage: null,
@@ -195,8 +207,12 @@ export function RoomsContent(props: Props) {
                   <span className="text-sm font-extrabold tracking-tight lg:text-base">
                     پیشنهاد لحظه آخری
                   </span>
-                  <span className="rounded-lg bg-white px-2.5 py-0.5 text-xs font-black text-[#e11d48] shadow-sm lg:text-sm">
-                    تا {toPersianDigits(lastMinuteInfo.maxDiscount)}٪ تخفیف ویژه
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-0.5 text-xs font-black text-[#e11d48] shadow-sm lg:text-sm">
+                    <span className="inline-flex items-center">
+                      <span>{toPersianDigits(lastMinuteInfo.maxDiscount)}</span>
+                      <span>٪</span>
+                    </span>
+                    <span>تخفیف ویژه</span>
                   </span>
                 </div>
               </div>
@@ -206,21 +222,21 @@ export function RoomsContent(props: Props) {
                 {days > 0 && (
                   <>
                     <div className="flex h-8 min-w-[36px] items-center justify-center rounded-lg bg-white px-2 text-xs font-extrabold text-zinc-800 shadow-sm lg:h-9 lg:min-w-[40px] lg:text-sm">
-                      {toPersianDigits(days)}
+                      {formatTimerDigits(days)}
                     </div>
                     <span className="text-sm font-black text-white/90">:</span>
                   </>
                 )}
                 <div className="flex h-8 min-w-[36px] items-center justify-center rounded-lg bg-white px-2 text-xs font-extrabold text-zinc-800 shadow-sm lg:h-9 lg:min-w-[40px] lg:text-sm">
-                  {toPersianDigits(hours)}
+                  {formatTimerDigits(hours)}
                 </div>
                 <span className="text-sm font-black text-white/90">:</span>
                 <div className="flex h-8 min-w-[36px] items-center justify-center rounded-lg bg-white px-2 text-xs font-extrabold text-zinc-800 shadow-sm lg:h-9 lg:min-w-[40px] lg:text-sm">
-                  {toPersianDigits(minutes)}
+                  {formatTimerDigits(minutes)}
                 </div>
                 <span className="text-sm font-black text-white/90">:</span>
                 <div className="flex h-8 min-w-[36px] items-center justify-center rounded-lg bg-white px-2 text-xs font-extrabold text-[#e11d48] shadow-sm lg:h-9 lg:min-w-[40px] lg:text-sm">
-                  {toPersianDigits(seconds)}
+                  {formatTimerDigits(seconds)}
                 </div>
               </div>
             </div>

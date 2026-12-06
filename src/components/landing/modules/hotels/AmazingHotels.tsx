@@ -43,7 +43,11 @@ export function AmazingHotels() {
     queryFn: () => axiosInstance('/hotel/hotels/amazing-hotels'),
   });
 
-  const amazingHotels = data?.data ?? [];
+  const amazingHotels = Array.isArray(data?.data)
+    ? data.data
+    : Array.isArray(data)
+      ? (data as Hotel[])
+      : [];
   if (!isActive) return null;
 
   return (

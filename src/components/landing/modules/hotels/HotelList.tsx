@@ -127,8 +127,10 @@ export function HotelList() {
 
   // یکپارچه‌سازی لیست همه صفحات لود شده زیر هم
   const hotels = useMemo(() => {
-    if (!data?.pages) return undefined;
-    return data.pages.flatMap((pageItem) => pageItem?.data?.results ?? []);
+    if (!data?.pages || !Array.isArray(data.pages)) return undefined;
+    return data.pages.flatMap((pageItem) =>
+      Array.isArray(pageItem?.data?.results) ? pageItem.data.results : []
+    );
   }, [data?.pages]);
 
   const isPending = status === 'pending';
@@ -193,9 +195,7 @@ export function HotelList() {
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-300" />
           </span>
           <span>
-            {isFetchingNextPage
-              ? 'در حال بارگذاری هتل‌های بیشتر...'
-              : 'در حال نمایش نتایج بیشتر'}
+            {isFetchingNextPage ? 'نمایش هتل‌های بیشتر...' : 'ادامه فهرست هتل‌ها'}
           </span>
         </div>
       )}

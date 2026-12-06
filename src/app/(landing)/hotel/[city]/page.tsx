@@ -20,6 +20,7 @@ import {
   fetchAllCitiesForSeo,
   fetchCityHotelsForSeo,
   fetchCitySeoFromBackend,
+  fetchHotelIntroductionBySlug,
   resolveCitySeoData,
   safeDecode,
   toHttpsUrl,
@@ -35,8 +36,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const cityInfo = await resolveCitySeoData(decodedCity);
 
   if (!cityInfo) {
+    const hotelMatch = await fetchHotelIntroductionBySlug(decodedCity);
+    if (hotelMatch?.name && hotelMatch?.city_slug) {
+      const hotelTitle = `رزرو هتل ${hotelMatch.name} در ${hotelMatch.city_name || 'ایران'} با بهترین قیمت | ${SITE_NAME}`;
+      const canonical = `${SITE_URL}/hotel/${encodeURIComponent(hotelMatch.city_slug)}/${encodeURIComponent(decodedCity)}`;
+      return {
+        title: hotelTitle,
+        alternates: { canonical },
+      };
+    }
+
     return {
       title: `رزرو هتل | ${SITE_NAME}`,
+      robots: {
+        index: false,
+        follow: false,
+      },
     };
   }
 
@@ -142,6 +157,12 @@ export default async function CityHotelsPage({ params }: Props) {
   const cityInfo = await resolveCitySeoData(decodedCity);
 
   if (!cityInfo) {
+    const hotelMatch = await fetchHotelIntroductionBySlug(decodedCity);
+    if (hotelMatch?.city_slug) {
+      permanentRedirect(
+        `/hotel/${encodeURIComponent(hotelMatch.city_slug)}/${encodeURIComponent(decodedCity)}`,
+      );
+    }
     notFound();
   }
 
@@ -309,7 +330,9 @@ export default async function CityHotelsPage({ params }: Props) {
             </span>
           </nav>
 
-          <h1 className="sr-only">{pageHeading}</h1>
+          <h1 className="mt-2 text-base font-extrabold text-zinc-900 lg:text-xl">
+            {pageHeading}
+          </h1>
         </div>
 
         <Setting />
@@ -320,7 +343,14 @@ export default async function CityHotelsPage({ params }: Props) {
           </aside>
 
           <div className="space-y-12 lg:space-y-16">
-            <Suspense fallback={<div>در حال بارگذاری هتل‌های {cityInfo.name}...</div>}>
+            <Suspense
+              fallback={
+                <div className="space-y-4">
+                  <div className="h-56 w-full animate-pulse rounded-2xl bg-zinc-200/70" />
+                  <div className="h-56 w-full animate-pulse rounded-2xl bg-zinc-200/70" />
+                </div>
+              }
+            >
               <SuggestedHotels />
               <AmazingHotels />
               <HotelList />
@@ -328,16 +358,14 @@ export default async function CityHotelsPage({ params }: Props) {
           </div>
         </div>
 
-        <div className="sr-only">
-          <CitySeoDirectory
-            cityName={cityInfo.name}
-            citySlug={cityInfo.slug}
-            seoMeta={cityInfo.seoMeta}
-            backendSeo={backendSeo}
-            hotels={cityHotels}
-            cities={allCities}
-          />
-        </div>
+        <CitySeoDirectory
+          cityName={cityInfo.name}
+          citySlug={cityInfo.slug}
+          seoMeta={cityInfo.seoMeta}
+          backendSeo={backendSeo}
+          hotels={cityHotels}
+          cities={allCities}
+        />
       </main>
     </>
   );

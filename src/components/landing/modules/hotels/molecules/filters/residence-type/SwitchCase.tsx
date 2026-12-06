@@ -15,20 +15,23 @@ export default function SwitchCase(props: Props) {
     parseAsArrayOf(parseAsInteger),
   );
 
-  const checked = residenceType?.includes(id) ?? false;
+  const checked = Array.isArray(residenceType) ? residenceType.includes(id) : false;
 
   const toggle = (value: boolean) => {
+    const current = Array.isArray(residenceType) ? residenceType : [];
     if (value) {
-      setResidenceType([...(residenceType ?? []), id]);
+      setResidenceType([...current, id]);
     } else {
-      setResidenceType(residenceType?.filter((item) => item !== id) ?? []);
+      setResidenceType(current.filter((item) => item !== id));
     }
   };
+
+  const inputId = `residence-type-${id}`;
 
   return (
     <div className="flex-between select-none cursor-pointer">
       <Label
-        htmlFor={id.toString()}
+        htmlFor={inputId}
         className="h-6 text-zinc-700 text-[0.8rem] font-bold flex-1 flex items-center cursor-pointer"
       >
         {title}
@@ -36,10 +39,11 @@ export default function SwitchCase(props: Props) {
 
       <Switch
         dir="ltr"
-        id={id.toString()}
+        id={inputId}
         checked={checked}
         onCheckedChange={toggle}
       />
     </div>
   );
 }
+

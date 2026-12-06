@@ -89,12 +89,18 @@ export function PriceRange() {
   const latestRangeRef = useRef<[number, number]>(localRange);
   latestRangeRef.current = localRange;
 
-  const apiMin = data?.data?.min_price ?? 0;
-  const apiMax = data?.data?.max_price ?? 0;
+  const apiMin =
+    typeof data?.data?.min_price === 'number' ? data.data.min_price : 0;
+  const apiMax =
+    typeof data?.data?.max_price === 'number' ? data.data.max_price : 0;
   const safeMax = apiMax > apiMin ? apiMax : apiMin + PRICE_STEP;
 
+  const hasValidPriceData =
+    typeof data?.data?.min_price === 'number' &&
+    typeof data?.data?.max_price === 'number';
+
   useEffect(() => {
-    if (!data?.data) return;
+    if (!hasValidPriceData) return;
 
     const nextMin =
       minPrice > 0 ? Math.max(apiMin, Math.min(minPrice, apiMax)) : apiMin;
@@ -102,7 +108,7 @@ export function PriceRange() {
       maxPrice > 0 ? Math.min(apiMax, Math.max(maxPrice, nextMin)) : apiMax;
 
     setLocalRange([nextMin, nextMax]);
-  }, [data, apiMin, apiMax, minPrice, maxPrice]);
+  }, [hasValidPriceData, apiMin, apiMax, minPrice, maxPrice]);
 
   const getValueFromClientX = useCallback(
     (clientX: number) => {
@@ -216,7 +222,7 @@ export function PriceRange() {
       </AccordionTrigger>
 
       <AccordionContent className="pt-10 pb-5">
-        {data?.data ? (
+        {hasValidPriceData ? (
           <>
             <div className="px-2.5">
               <div
