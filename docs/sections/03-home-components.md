@@ -24,6 +24,7 @@ summary: شرح فایل‌به‌فایل کامپوننت‌های home، صف
 | `src/components/landing/modules/home/hotel-groups.tsx` | شبکه لوگوهای برترین هتل‌ها و گروه‌های هتلداری از `/hotel/hotels/` همراه با دکمه «مشاهده بیشتر». باگ `null.replace` در این فایل برطرف شده و `alt` لوگوها به فارسی اصلاح شده است. | همیشه قبل از صدا زدن `.replace` یا `.trim` روی فیلدهای اسلاگ بک‌اند نوع رشته را بررسی کنید. |
 | `src/components/landing/modules/home/features/features.tsx` | نمایش کارت‌های مزایای زروان تریپ با داده‌های `src/components/landing/modules/home/features/constants.ts`. | محتوای کارت‌ها در فایل ثابت‌ها قابل ویرایش است. |
 | `src/components/landing/modules/home/faq/faq.tsx` | آکاردئون ۲۲ پرسش متداول رزرو هتل. داده‌های `src/components/landing/modules/home/faq/constants.ts` هم‌زمان برای اسکیما `FAQPage` در `src/app/(landing)/page.tsx` استفاده می‌شوند. | تغییر متن سوالات در `constants.ts` خودکار اسکیما گوگل صفحه اصلی را هم به‌روزرسانی می‌کند. |
+| `src/components/landing/modules/home/seo-guide/HomeSeoGuide.tsx` | کامپوننت تب‌بندی‌شده راهنمای جامع رزرو آنلاین هتل در ۶ تب با متون اختصاصی زروان تریپ، ارتفاع ثابت با اسکرول داخلی `.custom-scrollbar` و فاصله مناسب از متن (`pl-5 sm:pl-6`)، بازگشت خودکار اسکرول با تغییر تب، مخفی‌بودن دکمه «بخش قبلی» در استپ اول و رندر کامل SSR تمام پنل‌ها در DOM. | داده‌های متنی و جداول در `src/components/landing/modules/home/seo-guide/constants.ts` نگهداری می‌شوند تا بدون کش‌آمدن صفحه اصلی، لینک‌سازی داخلی و سئو گوگل تقویت شود. |
 
 ## ۲. لایه اشتراکی لندینگ (`src/components/landing/shared/`)
 

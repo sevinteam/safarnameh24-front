@@ -10,4 +10,5 @@ export * from './InterestingBlogs';
 export * from './CustomerReviews';
 export * from './hotel-groups';
 export * from './faq/faq';
+export * from './seo-guide/HomeSeoGuide';
 export * from './HomeConnectionFallback';
