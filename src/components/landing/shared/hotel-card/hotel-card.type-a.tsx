@@ -23,35 +23,58 @@ type Props = {
 
 export default function HotelCardTypeA(props: Props) {
   const {
-    info: {
-      address,
-      city,
-      city_slug,
-      country_slug,
-      hotel_slug,
-      originalPrice,
-      image,
-      name,
-      rating,
-      reviewCount,
-      stars,
-      discountPercentage,
-      price,
-    },
+    info,
     showTags,
     className,
     showAmenities,
     showStarsLabel,
   } = props;
 
+  const raw = (info || {}) as any;
+  const rawCity = raw.city;
+  const cityName =
+    typeof rawCity === 'string'
+      ? rawCity
+      : typeof rawCity?.name === 'string'
+        ? rawCity.name
+        : '';
+  const citySlug =
+    raw.city_slug ||
+    rawCity?.slug ||
+    'tehran';
+  const hotelSlug = raw.hotel_slug || raw.slug || '';
+  const hotelPrice = raw.price ?? raw.total_price ?? raw.price_info?.total_price ?? raw.min_price ?? 0;
+  const hotelOriginalPrice =
+    raw.originalPrice ??
+    raw.original_total_price ??
+    raw.price_info?.original_total_price ??
+    hotelPrice;
+  const hotelDiscount =
+    raw.discountPercentage ??
+    raw.discount_percentage ??
+    raw.price_info?.discount_percentage ??
+    0;
+  const hotelImage = raw.image || raw.main_image || '';
+  const stars = Number(raw.stars ?? 0);
+  const rating = Number(raw.rating ?? raw.average_score ?? 4.5);
+  const reviewCount = Number(
+    raw.reviewCount ?? raw.comment_count ?? raw.comments_count ?? 0,
+  );
+  const rawAddress = raw.address || '';
+
+  const cleanName = (raw.name || '').trim();
+  const displayName = cleanName.startsWith('هتل')
+    ? cleanName
+    : `هتل ${cleanName}${cityName ? ` ${cityName}` : ''}`;
+
   const formattedInfo = {
-    name: `هتل ${name} ${city}`,
-    // address: `${city}, ${address}`,
-    address: `${address}`,
-    price: formatNumber(price),
-    originalPrice: formatNumber(originalPrice),
-    discountExists: discountPercentage && discountPercentage > 0,
-    hotelLink: `/hotel/${city_slug}/${hotel_slug}`,
+    name: displayName,
+    address: rawAddress,
+    price: formatNumber(hotelPrice),
+    originalPrice: formatNumber(hotelOriginalPrice),
+    discountExists: Boolean(hotelDiscount && hotelDiscount > 0),
+    discountPercentage: hotelDiscount,
+    hotelLink: `/hotel/${encodeURIComponent(citySlug)}/${hotelSlug}`,
   };
 
   const nightsCount = 3;
@@ -66,7 +89,7 @@ export default function HotelCardTypeA(props: Props) {
         className,
       )}
     >
-      <div className="relative h-40 overflow-hidden rounded-xl">
+      <div className="relative h-40 overflow-hidden rounded-xl bg-zinc-100">
         {/* Image-Placeholders */}
         <div className="absolute inset-3 z-20">
           {formattedInfo.discountExists && (
@@ -78,12 +101,18 @@ export default function HotelCardTypeA(props: Props) {
         </div>
 
         {/* Hotel-Image */}
-        <Image
-          fill
-          src={image}
-          alt={formattedInfo.name}
-          className="z-10 object-cover"
-        />
+        {hotelImage ? (
+          <Image
+            fill
+            src={hotelImage}
+            alt={formattedInfo.name}
+            className="z-10 object-cover"
+          />
+        ) : (
+          <div className="z-10 flex h-full w-full items-center justify-center bg-zinc-100 text-xs text-zinc-400">
+            تصویر موجود نیست
+          </div>
+        )}
       </div>
 
       <div className="mt-3 flex flex-1 flex-col gap-3.5 p-1.5">
@@ -109,11 +138,11 @@ export default function HotelCardTypeA(props: Props) {
           </div>
 
           {reviewCount > 0 && (
-            <span className="ml-auto text-neutral-500">{`(${568} دیدگاه)`}</span>
+            <span className="ml-auto text-neutral-500">{`(${formatNumber(reviewCount)} دیدگاه)`}</span>
           )}
 
           {/* Stars */}
-          {stars && stars > 0 && (
+          {stars > 0 && (
             <div className="mr-auto flex items-center gap-1 text-amber-500">
               <Star className="size-4 fill-current pb-0.5" />
               <span>{`${stars} ستاره`}</span>
@@ -181,7 +210,7 @@ export default function HotelCardTypeA(props: Props) {
                 </span>
 
                 <span className="rounded-md bg-red-500 px-2 py-0.5 text-xs text-white">
-                  %{discountPercentage}
+                  %{formattedInfo.discountPercentage}
                 </span>
               </div>
             )}

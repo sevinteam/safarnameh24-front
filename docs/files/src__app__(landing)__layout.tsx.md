@@ -30,8 +30,8 @@ summary: توضیح کامل متادیتای پیش‌فرض بخش عمومی 
 4. **`<BackendConnectionGate bottomBar={<BottomBar />} footer={<Footer />}>`**:
    - این کامپوننت از `src/components/landing/shared/BackendConnectionGate.tsx` می‌آید و به‌صورت زنده وضعیت سلامت بک‌اند را از `src/utils/backendStatus.ts` رصد می‌کند.
    - اگر بک‌اند از دسترس خارج شود، `BottomBar` موبایل و `Footer` را مدیریت/پنهان می‌کند تا کاربر با فوتر شکسته یا لینک‌های خطادار مواجه نشود و در حالت عادی `<Footer />` و `<BottomBar />` را رندر می‌کند.
-5. **محتوای اصلی صفحه (`<section className="mx-4 mb-20">{props.children}</section>`)**:
-   - فاصله افقی `mx-4` در موبایل و فاصله پایین `mb-20` برای جلوگیری از قرار گرفتن محتوای انتهای صفحه زیر نوار پایین موبایل (`BottomBar`).
+5. **محتوای اصلی صفحه (`<section className="mx-5 mb-20">{props.children}</section>`)**:
+   - فاصله افقی `mx-5` و فاصله پایین `mb-20` برای جلوگیری از چسبیدن محتوا به لبه‌ها و قرار نگرفتن انتهای صفحه زیر نوار پایین موبایل (`BottomBar`).
 
 ## نکات مهم برای توسعه‌دهنده فرانت‌اند
 

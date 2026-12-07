@@ -135,7 +135,7 @@ export function RoomsContent(props: Props) {
       };
     };
 
-    return data.map((item: any) => {
+    const mapped = data.map((item: any) => {
       if (item?.pack_rooms && Array.isArray(item.pack_rooms)) {
         return {
           ...item,
@@ -144,6 +144,34 @@ export function RoomsContent(props: Props) {
       }
       return processRoom(item);
     });
+
+    const getRoomPriorityRank = (item: any): number => {
+      const rooms =
+        item?.pack_rooms && Array.isArray(item.pack_rooms)
+          ? item.pack_rooms
+          : [item];
+
+      const isAvailable = rooms.every(
+        (r: any) =>
+          r?.can_book !== false &&
+          r?.is_available !== false &&
+          r?.availability_status !== 'close',
+      );
+
+      if (!isAvailable) return 2;
+
+      const isLastMinute = rooms.some((r: any) =>
+        Boolean(r?.is_last_minute || r?.price?.is_last_minute),
+      );
+
+      if (isLastMinute) return 0;
+
+      return 1;
+    };
+
+    return [...mapped].sort(
+      (a, b) => getRoomPriorityRank(a) - getRoomPriorityRank(b),
+    );
   }, [data, isLastMinuteCurrentlyValid]);
 
   const days = Math.floor(secondsLeft / 86400);
