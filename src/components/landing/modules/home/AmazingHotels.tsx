@@ -49,7 +49,7 @@ export function AmazingHotels() {
     keepPreviousData: true,
   } as any);
 
-  console.log('queryData', queryData);
+  // console.log('queryData', queryData);
 
   useEffect(() => {
     const rawData = queryData?.data ?? queryData;

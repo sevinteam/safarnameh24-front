@@ -52,7 +52,7 @@ export default function MobileHeader() {
       <div className="flex items-center gap-3">
         <Link
           href={'/'}
-          className="flex-center size-16 p-1 overflow-hidden rounded-lg"
+          className="flex-center size-16 overflow-hidden rounded-lg p-1"
         >
           <Image
             src={logo}
