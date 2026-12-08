@@ -7,7 +7,7 @@
 @tailwind utilities;
 
 :root {
-  --clr-main-light: #f8f8f8;
+  --clr-main-light: #fafafa;
 }
 
 html {
@@ -97,4 +97,3 @@ html {
     font-size: 16px !important;
   }
 }
-

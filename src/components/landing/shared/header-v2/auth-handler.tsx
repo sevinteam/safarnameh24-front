@@ -13,15 +13,17 @@ import { LoginTrigger } from './login-trigger';
 
 export default function AuthHandler() {
   const { isAuthenticated, loading: authLoading } = useCheckAuth();
-
+  
   const { isLoading: profileLoading, data: personalData } =
-    useQuery<GETPersonalProfile>({
-      enabled: isAuthenticated && !authLoading,
-      retry: false,
-      queryKey: ['natural-profiles'],
-      queryFn: () =>
-        axiosInstance('/natural-profiles/').then((data) => data.data),
-    });
+  useQuery<GETPersonalProfile>({
+    enabled: isAuthenticated && !authLoading,
+    retry: false,
+    queryKey: ['natural-profiles'],
+    queryFn: () =>
+      axiosInstance('/natural-profiles/').then((data) => data.data),
+  });
+
+  console.log('personal-data',personalData);
 
   if (authLoading || profileLoading) {
     return (
