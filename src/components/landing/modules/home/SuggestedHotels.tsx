@@ -14,7 +14,7 @@ import { axiosInstance } from '@/utils/axios';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TopBarConfig } from '../../shared';
 import HotelCardTypeA from '../../shared/hotel-card/hotel-card.type-a';
-import { HotelCard } from '../../shared/hotel-card/config';
+import { HotelCard, MOCK_HOTELS } from '../../shared/hotel-card/config';
 
 type CityItem = {
   id: number;
@@ -35,7 +35,9 @@ export function SuggestedHotels() {
     queryKey: ['suggested-hotels-by-city', selectedCity],
     queryFn: async () => {
       try {
-        const url = `/hotels/recommended-hotels/?type=special_offer&city=${encodeURIComponent(selectedCity) || 'tehran'}`;
+        const url = `/hotels/recommended-hotels/?type=special_offer${
+          selectedCity ? `&city=${encodeURIComponent(selectedCity)}` : ''
+        }`;
         const res = await axiosInstance(url);
         return res.data;
       } catch (err) {
@@ -97,86 +99,85 @@ export function SuggestedHotels() {
     }
   }, [queryData, selectedCity]);
 
-  if (status === 'success' && hotelsList.length === 0 && cities.length === 0)
-    return null;
+  const finalHotels =
+    hotelsList.length > 0
+      ? hotelsList
+      : status === 'success' || status === 'error'
+        ? MOCK_HOTELS.slice(2, 8)
+        : [];
+
+  const isLoading = finalHotels.length === 0 && status === 'pending';
 
   return (
     <section>
       <TopBarConfig
-        arraylength={hotelsList.length}
+        arraylength={finalHotels.length}
         className="mb-2 lg:mb-5"
         title={{ type: 'single', text: 'هتل های پیشنهادی' }}
         subtitle="بهترین اقامتگاه‌های هر شهر بر اساس امتیاز و نظرات مسافران"
-        // viewAllHref="/hotel?suggested-hotels=show"
-        // prevClickFunc={() => swiperRef.current?.slidePrev()}
-        // nextClickFunc={() => swiperRef.current?.slideNext()}
       />
 
       {/* City Tabs */}
-      <div className="-mx-5 mb-6 flex h-9 gap-3 overflow-hidden xl:mx-0">
-        {hotelsList.length === 0 && status !== 'success'
-          ? Array.from({ length: 6 }).map((_, index) => (
-              <Skeleton
-                key={index}
-                className="w-20 shrink-0 rounded-[11px] first:mr-5 xl:first:mr-0"
-              />
-            ))
-          : cities.length > 0 && (
-              <Swiper
-                className="w-full"
-                spaceBetween={12}
-                breakpoints={{
-                  0: {
-                    slidesPerView: 'auto',
-                    slidesOffsetAfter: 20,
-                    slidesOffsetBefore: 20,
-                  },
-                  1280: {
-                    slidesPerView: 4,
-                    slidesOffsetAfter: 0,
-                    slidesOffsetBefore: 0,
-                    allowTouchMove: false,
-                  },
-                }}
-              >
-                {cities.map((city) => {
-                  const isActive = activeCity
-                    ? activeCity.slug === city.slug ||
-                      activeCity.name === city.name
-                    : selectedCity === city.slug;
+      {cities.length > 0 && (
+        <div className="-mx-5 mb-6 flex h-9 gap-3 overflow-hidden xl:mx-0">
+          <Swiper
+            className="w-full"
+            spaceBetween={12}
+            breakpoints={{
+              0: {
+                slidesPerView: 'auto',
+                slidesOffsetAfter: 20,
+                slidesOffsetBefore: 20,
+              },
+              1280: {
+                slidesPerView: 4,
+                slidesOffsetAfter: 0,
+                slidesOffsetBefore: 0,
+                allowTouchMove: false,
+              },
+            }}
+          >
+            {cities.map((city) => {
+              const isActive = activeCity
+                ? activeCity.slug === city.slug ||
+                  activeCity.name === city.name
+                : selectedCity === city.slug;
 
-                  return (
-                    <SwiperSlide
-                      key={city.slug || city.id}
-                      className="max-w-fit select-none"
-                    >
-                      <button
-                        onClick={() => setSelectedCity(city.slug)}
-                        className={`flex h-full items-center gap-2 rounded-[11px] px-4 text-sm font-semibold transition-colors duration-200 ${
-                          isActive
-                            ? 'bg-zinc-900 text-white shadow-sm'
-                            : 'bg-zinc-200/50 text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-900'
-                        }`}
-                      >
-                        <span>{city.name}</span>
-                        {city.hotels_count !== undefined &&
-                          city.hotels_count > 0 && (
-                            <span
-                              className={`text-xs leading-none ${isActive ? 'text-zinc-300' : 'text-zinc-400'}`}
-                            >
-                              ({city.hotels_count})
-                            </span>
-                          )}
-                      </button>
-                    </SwiperSlide>
-                  );
-                })}
-              </Swiper>
-            )}
-      </div>
+              return (
+                <SwiperSlide
+                  key={city.slug || city.id}
+                  className="max-w-fit select-none"
+                >
+                  <button
+                    onClick={() => {
+                      setSelectedCity(city.slug);
+                      setActiveCity(city);
+                    }}
+                    className={`flex h-full items-center gap-2 rounded-[11px] px-4 text-sm font-semibold transition-colors duration-200 ${
+                      isActive
+                        ? 'bg-zinc-900 text-white shadow-sm'
+                        : 'bg-zinc-200/50 text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-900'
+                    }`}
+                  >
+                    <span>{city.name}</span>
+                    {city.hotels_count !== undefined &&
+                      city.hotels_count > 0 && (
+                        <span
+                          className={`text-xs leading-none ${isActive ? 'text-zinc-300' : 'text-zinc-400'}`}
+                        >
+                          ({city.hotels_count})
+                        </span>
+                      )}
+                  </button>
+                </SwiperSlide>
+              );
+            })}
+          </Swiper>
+        </div>
+      )}
 
       <div className="-mx-5 flex gap-6 xl:mx-0">
-        {hotelsList.length === 0 && status !== 'success' ? (
+        {isLoading ? (
           Array.from({ length: 4 }).map((_, index) => (
             <Skeleton
               key={index}
@@ -200,7 +201,7 @@ export function SuggestedHotels() {
             }}
             speed={600}
             autoplay={
-              hotelsList.length && hotelsList.length > 4
+              finalHotels.length > 4
                 ? {
                     delay: 8000,
                     pauseOnMouseEnter: true,
@@ -210,9 +211,9 @@ export function SuggestedHotels() {
             modules={[Navigation, Autoplay]}
             onSwiper={(swiper) => (swiperRef.current = swiper)}
           >
-            {hotelsList.map((hotel, index) => (
+            {finalHotels.map((hotel, index) => (
               <SwiperSlide
-                key={index}
+                key={`${hotel.id}-${index}`}
                 className="max-w-72 select-none xl:max-w-full"
               >
                 <HotelCardTypeA info={hotel} />

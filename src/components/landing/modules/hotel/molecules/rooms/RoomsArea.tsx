@@ -67,12 +67,16 @@ export default function RoomsArea(props: Props) {
         .map((room, index: number) =>
           'room_count' in room && 'pack_rooms' in room ? (
             <PackedRoom
-              key={index}
+              key={`pack-${index}`}
               packData={room}
               checkAuth={handleCheckAuth}
             />
           ) : (
-            <NormalRoom key={index} room={room as Room} checkAuth={handleCheckAuth} />
+            <NormalRoom
+              key={(room as Room).id ?? `room-${index}`}
+              room={room as Room}
+              checkAuth={handleCheckAuth}
+            />
           ),
         )}
 

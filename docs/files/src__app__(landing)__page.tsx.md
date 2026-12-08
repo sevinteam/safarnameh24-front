@@ -37,6 +37,7 @@ summary: توضیح کامل متادیتای صفحه اصلی، تولید ا�
 6. `SuggestedHotels` (`src/components/landing/modules/home/SuggestedHotels.tsx`) — هتل‌های پیشنهادی.
 7. `Features` (`src/components/landing/modules/home/features/features.tsx`) — کارت‌های مزیت رقابتی.
 8. `HotelGroups` (`src/components/landing/modules/home/hotel-groups.tsx`) — لوگوهای هتل‌ها و گروه‌های هتلداری با لینک به صفحه هر هتل.
-9. `FAQ` (`src/components/landing/modules/home/faq/faq.tsx`) — آکاردئون ۲۲ سوال متداول.
+9. `HomeSeoGuide` (`src/components/landing/modules/home/seo-guide/HomeSeoGuide.tsx`) — راهنمای جامع و تب‌بندی‌شده رزرو آنلاین هتل در ۶ تب برای تقویت سئو بدون افزایش اسکرول.
+10. `FAQ` (`src/components/landing/modules/home/faq/faq.tsx`) — آکاردئون ۲۲ سوال متداول.
 
 - سه ماژول `RecommendedHotels`، `BestSellingHotels` و `CustomerReviews` به صورت کامنت‌شده نگه داشته شده‌اند تا در صورت نیاز به‌سرعت دوباره فعال شوند.

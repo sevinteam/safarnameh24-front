@@ -33,7 +33,7 @@ summary: مستندسازی کامل فایل‌به‌فایل ماژول src/c
 
 - `src/components/landing/modules/hotel/organisms/Pictures.tsx` — دریافت تصاویر از `['hotel-pictures', hotelSlug]` و رندر نمای دسکتاپ (`src/components/landing/modules/hotel/molecules/pictures/LSPictures.tsx`) و موبایل (`src/components/landing/modules/hotel/molecules/pictures/SSPictures.tsx`) + مودال گالری (`src/components/landing/modules/hotel/molecules/pictures-gallery/LSPicturesGallery.tsx`).
 - `src/components/landing/modules/hotel/Rooms.tsx` — کانتینر بخش اتاق‌ها با همگام‌سازی تاریخ شمسی با URL و ارسال درخواست دریافت اتاق‌ها.
-- `src/components/landing/modules/hotel/molecules/rooms/RoomsContent.tsx` و `src/components/landing/modules/hotel/molecules/rooms/RoomsArea.tsx` — مدیریت تب اتاق عادی (`NormalRoom.tsx`) و پکیج (`PackedRoom.tsx`) و تقویم نرخ (`src/components/landing/modules/hotel/molecules/rooms/price-calendar/PriceCalendar.tsx`).
+- `src/components/landing/modules/hotel/molecules/rooms/RoomsContent.tsx` و `src/components/landing/modules/hotel/molecules/rooms/RoomsArea.tsx` — مرتب‌سازی اولویت‌دار اتاق‌ها (`getRoomPriorityRank`: ابتدا اتاق‌های تخفیف لحظه‌آخری قابل رزرو، سپس اتاق‌های عادی قابل رزرو و در انتها ظرفیت تکمیل)، مدیریت تب اتاق عادی (`NormalRoom.tsx`) و پکیج (`PackedRoom.tsx`) با کلید پایدار `room.id` و تقویم نرخ (`src/components/landing/modules/hotel/molecules/rooms/price-calendar/PriceCalendar.tsx`).
 
 ## ۳. دیدگاه مسافران، علاقه‌مندی و اشتراک‌گذاری
 

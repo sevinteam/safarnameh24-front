@@ -743,12 +743,20 @@ export function DocsPortal({ initialNeedsSetup, envConfigured }: Props) {
               }`}
             >
               {/* Top Back Bar & Actions */}
-              <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+              <div
+                className={`mb-6 flex flex-wrap items-center justify-between gap-3 border-b pb-4 ${
+                  isDarkMode ? 'border-slate-800' : 'border-slate-200'
+                }`}
+              >
                 <div className="flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
                     onClick={handleBackFromFile}
-                    className="flex h-9 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border border-teal-200 bg-teal-50 px-3 text-xs font-bold text-teal-800 transition-colors hover:bg-teal-100"
+                    className={`flex h-9 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border px-3 text-xs font-bold transition-colors ${
+                      isDarkMode
+                        ? 'border-teal-800 bg-teal-950/60 text-white hover:bg-teal-900/60'
+                        : 'border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100'
+                    }`}
                   >
                     <ArrowRight className="size-4" />
                     <span>
@@ -758,7 +766,11 @@ export function DocsPortal({ initialNeedsSetup, envConfigured }: Props) {
                     </span>
                   </button>
 
-                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                  <div
+                    className={`flex flex-wrap items-center gap-1.5 text-xs ${
+                      isDarkMode ? 'text-white' : 'text-slate-500'
+                    }`}
+                  >
                     <span>مستندات</span>
                     {activeSection && (
                       <>
@@ -766,7 +778,11 @@ export function DocsPortal({ initialNeedsSetup, envConfigured }: Props) {
                         <button
                           type="button"
                           onClick={() => handleSelectSection(activeSection.slug)}
-                          className="hover:text-teal-700 transition-colors"
+                          className={`transition-colors ${
+                            isDarkMode
+                              ? 'text-white hover:text-teal-300'
+                              : 'hover:text-teal-700'
+                          }`}
                         >
                           {activeSection.title}
                         </button>
@@ -775,7 +791,9 @@ export function DocsPortal({ initialNeedsSetup, envConfigured }: Props) {
                     <span>/</span>
                     <span
                       dir="ltr"
-                      className="font-mono font-bold text-slate-800"
+                      className={`font-mono font-bold ${
+                        isDarkMode ? 'text-white' : 'text-slate-800'
+                      }`}
                     >
                       {selectedFilePath}
                     </span>
@@ -787,7 +805,11 @@ export function DocsPortal({ initialNeedsSetup, envConfigured }: Props) {
                     <button
                       type="button"
                       onClick={handleStartFileEdit}
-                      className="flex h-9 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 transition-colors hover:border-teal-600/40 hover:bg-teal-50 hover:text-teal-800"
+                      className={`flex h-9 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border px-3 text-xs font-bold transition-colors ${
+                        isDarkMode
+                          ? 'border-slate-700 bg-slate-800 text-white hover:border-teal-500/50 hover:bg-slate-700 hover:text-teal-300'
+                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-teal-600/40 hover:bg-teal-50 hover:text-teal-800'
+                      }`}
                     >
                       <Edit3 className="size-3.5" />
                       <span>
@@ -801,7 +823,11 @@ export function DocsPortal({ initialNeedsSetup, envConfigured }: Props) {
                       <button
                         type="button"
                         onClick={() => setIsEditingFile(false)}
-                        className="h-9 rounded-lg border border-slate-200 px-3 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                        className={`h-9 rounded-lg border px-3 text-xs font-bold ${
+                          isDarkMode
+                            ? 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+                            : 'border-slate-200 hover:bg-slate-50 text-slate-600'
+                        }`}
                       >
                         انصراف
                       </button>
@@ -821,7 +847,13 @@ export function DocsPortal({ initialNeedsSetup, envConfigured }: Props) {
               </div>
 
               {saveFileMessage && (
-                <div className="mb-4 rounded-xl border border-teal-200 bg-teal-50 px-4 py-2.5 text-xs font-semibold text-teal-800">
+                <div
+                  className={`mb-4 rounded-xl border px-4 py-2.5 text-xs font-semibold ${
+                    isDarkMode
+                      ? 'border-teal-800/80 bg-teal-950/60 text-white'
+                      : 'border-teal-200 bg-teal-50 text-teal-800'
+                  }`}
+                >
                   {saveFileMessage}
                 </div>
               )}
@@ -992,21 +1024,47 @@ export function DocsPortal({ initialNeedsSetup, envConfigured }: Props) {
               }`}
             >
               {/* Breadcrumb & Section File Meta */}
-              <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
-                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+              <div
+                className={`mb-6 flex flex-wrap items-center justify-between gap-3 border-b pb-4 ${
+                  isDarkMode ? 'border-slate-800' : 'border-slate-200'
+                }`}
+              >
+                <div
+                  className={`flex flex-wrap items-center gap-2 text-xs ${
+                    isDarkMode ? 'text-white' : 'text-slate-500'
+                  }`}
+                >
                   <span>مستندات</span>
                   <span>/</span>
-                  <span>{activeSection.category}</span>
+                  <span className={isDarkMode ? 'text-white' : undefined}>
+                    {activeSection.category}
+                  </span>
                   <span>/</span>
-                  <span className="font-bold text-slate-800">
+                  <span
+                    className={`font-bold ${
+                      isDarkMode ? 'text-white' : 'text-slate-800'
+                    }`}
+                  >
                     {activeSection.title}
                   </span>
-                  <span className="mx-1 text-slate-300">·</span>
+                  <span
+                    className={`mx-1 ${
+                      isDarkMode ? 'text-slate-400' : 'text-slate-300'
+                    }`}
+                  >
+                    ·
+                  </span>
                   <span
                     dir="ltr"
-                    className="inline-flex items-center gap-1 font-mono text-xs text-teal-800"
+                    className={`inline-flex items-center gap-1 font-mono text-xs ${
+                      isDarkMode ? 'text-white' : 'text-teal-800'
+                    }`}
                   >
-                    <FileText className="size-3.5" />
+                    <FileText
+                      className={`size-3.5 ${
+                        isDarkMode ? 'text-teal-400' : 'text-teal-800'
+                      }`}
+                    />
                     {activeSection.filePath}
                   </span>
                 </div>
@@ -1015,7 +1073,11 @@ export function DocsPortal({ initialNeedsSetup, envConfigured }: Props) {
                   <button
                     type="button"
                     onClick={handleStartEdit}
-                    className="flex h-9 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 transition-colors hover:border-teal-600/40 hover:bg-teal-50 hover:text-teal-800"
+                    className={`flex h-9 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border px-3 text-xs font-bold transition-colors ${
+                      isDarkMode
+                        ? 'border-slate-700 bg-slate-800 text-white hover:border-teal-500/50 hover:bg-slate-700 hover:text-teal-300'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-teal-600/40 hover:bg-teal-50 hover:text-teal-800'
+                    }`}
                   >
                     <Edit3 className="size-3.5" />
                     <span>ویرایش این بخش</span>
@@ -1043,19 +1105,35 @@ export function DocsPortal({ initialNeedsSetup, envConfigured }: Props) {
               </div>
 
               {saveMessage && (
-                <div className="mb-4 rounded-xl border border-teal-200 bg-teal-50 px-4 py-2.5 text-xs font-semibold text-teal-800">
+                <div
+                  className={`mb-4 rounded-xl border px-4 py-2.5 text-xs font-semibold ${
+                    isDarkMode
+                      ? 'border-teal-800/80 bg-teal-950/60 text-white'
+                      : 'border-teal-200 bg-teal-50 text-teal-800'
+                  }`}
+                >
                   {saveMessage}
                 </div>
               )}
 
               {!isEditing && (
-                <div className="mb-4 rounded-xl border border-teal-200/70 bg-teal-50/50 px-4 py-2.5 text-xs text-teal-900">
+                <div
+                  className={`mb-4 rounded-xl border px-4 py-2.5 text-xs transition-colors ${
+                    isDarkMode
+                      ? 'border-teal-800/60 bg-teal-950/40 text-white'
+                      : 'border-teal-200/70 bg-teal-50/50 text-teal-900'
+                  }`}
+                >
                   نکته: با کلیک روی نام هر فایل (مثل{' '}
                   <button
                     type="button"
                     dir="ltr"
                     onClick={() => handleOpenFile('src/app/(landing)/layout.tsx')}
-                    className="font-mono font-bold underline decoration-teal-500/60 hover:text-teal-700"
+                    className={`font-mono font-bold underline ${
+                      isDarkMode
+                        ? 'text-white decoration-teal-400 hover:text-teal-200'
+                        : 'text-teal-900 decoration-teal-500/60 hover:text-teal-700'
+                    }`}
                   >
                     src/app/(landing)/layout.tsx
                   </button>
@@ -1065,9 +1143,9 @@ export function DocsPortal({ initialNeedsSetup, envConfigured }: Props) {
 
               {isEditing ? (
                 <div className="space-y-3">
-                  <p className="text-xs text-slate-500">
+                  <p className={`text-xs ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
                     ویرایش مستقیم فایل{' '}
-                    <code dir="ltr" className="font-mono text-teal-800">
+                    <code dir="ltr" className={`font-mono ${isDarkMode ? 'text-teal-300' : 'text-teal-800'}`}>
                       {activeSection.filePath}
                     </code>
                   </p>
@@ -1076,7 +1154,11 @@ export function DocsPortal({ initialNeedsSetup, envConfigured }: Props) {
                     rows={22}
                     value={draftMarkdown}
                     onChange={(e) => setDraftMarkdown(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-slate-50 p-4 font-mono text-xs leading-7 text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+                    className={`w-full rounded-xl border p-4 font-mono text-xs leading-7 outline-none ${
+                      isDarkMode
+                        ? 'border-slate-700 bg-slate-800 text-slate-100 focus:border-teal-500 focus:bg-slate-900'
+                        : 'border-slate-300 bg-slate-50 text-slate-900 focus:border-teal-600 focus:bg-white'
+                    }`}
                   />
                 </div>
               ) : (
@@ -1089,16 +1171,34 @@ export function DocsPortal({ initialNeedsSetup, envConfigured }: Props) {
               )}
 
               {/* Prev / Next Section Navigation */}
-              <div className="mt-10 grid gap-3 border-t border-slate-200 pt-6 sm:grid-cols-2">
+              <div
+                className={`mt-10 grid gap-3 border-t pt-6 sm:grid-cols-2 ${
+                  isDarkMode ? 'border-slate-800' : 'border-slate-200'
+                }`}
+              >
                 {prevSection ? (
                   <button
                     type="button"
                     onClick={() => handleSelectSection(prevSection.slug)}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-right transition-colors hover:border-teal-500/50 hover:bg-teal-50/50"
+                    className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-right transition-colors ${
+                      isDarkMode
+                        ? 'border-slate-800 bg-slate-800/60 hover:border-teal-500/50 hover:bg-slate-800'
+                        : 'border-slate-200 bg-slate-50/70 hover:border-teal-500/50 hover:bg-teal-50/50'
+                    }`}
                   >
                     <div>
-                      <div className="text-xs text-slate-500">بخش قبلی</div>
-                      <div className="mt-0.5 text-sm font-bold text-slate-800">
+                      <div
+                        className={`text-xs ${
+                          isDarkMode ? 'text-slate-400' : 'text-slate-500'
+                        }`}
+                      >
+                        بخش قبلی
+                      </div>
+                      <div
+                        className={`mt-0.5 text-sm font-bold ${
+                          isDarkMode ? 'text-white' : 'text-slate-800'
+                        }`}
+                      >
                         {prevSection.title}
                       </div>
                     </div>
@@ -1112,12 +1212,26 @@ export function DocsPortal({ initialNeedsSetup, envConfigured }: Props) {
                   <button
                     type="button"
                     onClick={() => handleSelectSection(nextSection.slug)}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-right transition-colors hover:border-teal-500/50 hover:bg-teal-50/50"
+                    className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-right transition-colors ${
+                      isDarkMode
+                        ? 'border-slate-800 bg-slate-800/60 hover:border-teal-500/50 hover:bg-slate-800'
+                        : 'border-slate-200 bg-slate-50/70 hover:border-teal-500/50 hover:bg-teal-50/50'
+                    }`}
                   >
                     <ChevronLeft className="size-4 shrink-0 text-slate-400" />
                     <div className="text-left">
-                      <div className="text-xs text-slate-500">بخش بعدی</div>
-                      <div className="mt-0.5 text-sm font-bold text-slate-800">
+                      <div
+                        className={`text-xs ${
+                          isDarkMode ? 'text-slate-400' : 'text-slate-500'
+                        }`}
+                      >
+                        بخش بعدی
+                      </div>
+                      <div
+                        className={`mt-0.5 text-sm font-bold ${
+                          isDarkMode ? 'text-white' : 'text-slate-800'
+                        }`}
+                      >
                         {nextSection.title}
                       </div>
                     </div>

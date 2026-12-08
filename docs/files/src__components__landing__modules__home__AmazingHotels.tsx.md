@@ -1,22 +1,24 @@
 ---
 title: تشریح خط‌به‌خط کد src/components/landing/modules/home/AmazingHotels.tsx
-summary: توضیح کامل کاروسل هتل‌های شگفت‌انگیز، انتخاب شهر، کوئری React Query و ساختار Swiper.
+summary: توضیح کامل کاروسل هتل‌های شگفت‌انگیز، استخراج اتاق دارای بیشترین تخفیف، حذف هتل‌های بدون تخفیف و ساختار RTL Swiper.
 ---
 
 # تشریح خط‌به‌خط فایل `src/components/landing/modules/home/AmazingHotels.tsx`
 
-این کامپوننت کاروسل هتل‌های دارای تخفیف شگفت‌انگیز (Flash Sale) را در صفحه اصلی نمایش می‌دهد.
+این کامپوننت بخش **هتل‌های شگفت‌انگیز** (`Flash Sale`) صفحه اصلی را رندر می‌کند و فقط هتل‌هایی را نمایش می‌دهد که حداقل یک اتاق تخفیف‌دار فعال داشته باشند.
 
 ## بررسی خط‌به‌خط و ساختار کد
 
-- **ایمپورت‌ها و استایل‌ها:**
-  - استایل‌های Swiper (`swiper/css` و `swiper/css/pagination`) برای اسلایدر لمسی و واکنش‌گرا ایمپورت شده‌اند.
-  - از `useQuery` از TanStack React Query برای دریافت داده‌ها با کش ۵ دقیقه‌ای (`staleTime`) استفاده شده است.
-- **منطق دریافت داده (`useQuery`):**
-  - در کوئری `amazing-hotels-by-city`: ابتدا تلاش می‌کند آدرس `/hotels/recommended-hotels/?type=flash_sale&city=...` را فراخوانی کند؛ اگر این اندپوینت خطایی بدهد (Catch)، به عنوان Fallback به `/hotel/hotels/amazing-hotels/` متصل می‌شود تا هیچ‌وقت کاروسل خالی یا خراب نشود.
-- **کنترل ناوبری و اسلایدر:**
-  - `swiperRef` برای کنترل دستی حرکت اسلایدر به جلو و عقب در دسکتاپ تعبیه شده است.
-  - ماژول‌های `Navigation` و `Autoplay` برای چرخش خودکار و کلیدهای کنترل فعال هستند.
-- **نمایش کارت‌ها:**
-  - در حالت `status === 'pending'` (در حال لود)، کارت‌های اسکِلِتون (`Skeleton`) جایگزین می‌شوند تا از پرش چیدمان (CLS) جلوگیری شود.
-  - در حالت موفق، کارت‌ها با `HotelCardTypeA` و پیکربندی `HotelCard` رندر می‌شوند.
+- **نرمال‌سازی داده‌ها (`normalizeHotelToCard`):**
+  - فیلدهای دریافتی از بک‌اند جدید و قدیمی (`price`, `originalPrice`, `discountPercentage`, `reviewCount`, `stars`, `city`, `hotel_slug`) را به ساختار یکدست `HotelCard` تبدیل می‌کند.
+  - تعداد دیدگاه‌ها از `reviewCount ?? comment_count ?? comments_count ?? 0` خوانده می‌شود.
+- **منطق دریافت داده (`useQuery` با کلید `['amazing-hotels-by-city', selectedCity]`):**
+  1. ابتدا از اندپوینت `/hotels/recommended-hotels/?type=flash_sale` (و در صورت انتخاب شهر با `&city=...`) داده می‌گیرد.
+  2. اگر اندپوینت اول خالی باشد یا خطا بدهد، به `/hotel/hotels/amazing-hotels/` سوییچ کرده و با تابع `enrichHotelsWithMaxDiscountRoom` از اندپوینت `/hotel/hotels/{slug}/rooms` (برای تاریخ امروز و فردا) اتاق قابل رزروی که **بیشترین درصد تخفیف** را دارد استخراج می‌کند.
+  3. هتل‌هایی که هیچ اتاق تخفیف‌دار فعالی ندارند حذف می‌شوند تا کارد بدون تخفیف در لیست شگفت‌انگیز نمایش داده نشود.
+- **محاسبه هم‌زمان با `useMemo` و کنترل نمایش:**
+  - `cities`، `activeCity` و `hotelsList` مستقیماً از `queryData` و با فیلتر `discountPercentage > 0` ساخته می‌شوند تا پرش اولیه کارت‌های آزمایشی (`MOCK_HOTELS`) رخ ندهد.
+  - اگر درخواست موفق باشد و هیچ هتل تخفیف‌داری وجود نداشته باشد، کل بخش `null` برمی‌گرداند.
+- **ساختار RTL Swiper و هم‌ارتفاعی کارت‌ها:**
+  - از `-ml-5 xl:ml-0`، `watchOverflow`، `observer`، `observeParents` و کلید پویا روی `<Swiper>` استفاده شده است تا در چیدمان راست‌به‌چپ تراز اسلایدها دقیق بماند.
+  - روی `SwiperSlide` کلاس‌های `!flex !h-auto max-w-72 flex-col xl:max-w-full` و روی `HotelCardTypeA` کلاس `w-full flex-1` قرار گرفته تا تمام کارت‌های ردیف هم‌ارتفاع باشند.
