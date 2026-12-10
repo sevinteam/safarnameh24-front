@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
   },
   // غیرفعال کردن پریفچ یا رندر استاتیک اجباری برای جلوگیری از خطای پره‌رندر هنگام قطع بودن اتصال بیلد به بک‌اندهای داینامیک
   experimental: {
+    reactDebugChannel: false,
     optimizePackageImports: [
       'iconsax-react',
       'lucide-react',

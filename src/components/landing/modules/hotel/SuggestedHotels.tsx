@@ -3,10 +3,10 @@
 import 'swiper/css';
 import 'swiper/css/pagination';
 
-import { useRef } from 'react';
+import { useRef, useMemo } from 'react';
 import { Hotel } from '@/types';
 import { axiosInstance } from '@/utils/axios';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Swiper as SwiperType } from 'swiper/types';
@@ -15,10 +15,14 @@ import { Navigation, Autoplay } from 'swiper/modules';
 import { Section } from './molecules/Section';
 import { Skeleton } from '@/components/ui/skeleton';
 import { isEmptyOrInvalid } from '@/utils/services';
-import { SuggestedHotel, TopBarConfig } from '../../shared';
+import { TopBarConfig } from '../../shared';
+import HotelCardTypeA from '../../shared/hotel-card/hotel-card.type-a';
+import {
+  fetchFlashSaleHotelSlugs,
+  filterSuggestedHotels,
+} from '../../shared/hotel-card/filterSuggestedHotels';
 
 type Props = { hotelSlug: string };
-type ApiResponse = { data: Array<Hotel> };
 
 function hasLastMinuteDiscount(hotel: Hotel): boolean {
   const h = hotel as any;
@@ -39,19 +43,44 @@ function hasLastMinuteDiscount(hotel: Hotel): boolean {
 export function SuggestedHotels(props: Props) {
   const { hotelSlug } = props;
   const swiperRef = useRef<SwiperType>(null);
+  const queryClient = useQueryClient();
 
-  const { data, status } = useQuery<ApiResponse>({
+  const { data, status } = useQuery<{
+    hotels: Hotel[];
+    excludedSlugs: string[];
+  }>({
     staleTime: 1000 * 60 * 5,
     enabled: Boolean(hotelSlug),
     queryKey: ['suggested-hotels-by-slug', hotelSlug],
-    queryFn: () => axiosInstance(`/hotel/hotels/by-hotel-slug/${hotelSlug}`),
+    queryFn: async () => {
+      const [res, excludedSlugs] = await Promise.all([
+        axiosInstance(`/hotel/hotels/by-hotel-slug/${hotelSlug}`),
+        queryClient
+          .fetchQuery({
+            queryKey: ['flash-sale-excluded-slugs'],
+            queryFn: fetchFlashSaleHotelSlugs,
+            staleTime: 1000 * 60 * 5,
+          })
+          .catch(() => [] as string[]),
+      ]);
+      const payload = res?.data?.data ?? res?.data;
+      return {
+        hotels: Array.isArray(payload) ? payload : [],
+        excludedSlugs,
+      };
+    },
   });
 
-  if (isEmptyOrInvalid({ data, status })) return null;
+  const cleanHotels = useMemo(() => {
+    return filterSuggestedHotels(data?.hotels || [], data?.excludedSlugs || []);
+  }, [data]);
 
-  const city = data?.data?.[0]?.city?.name;
-  const citySlug = (data?.data?.[0]?.city as { slug?: string } | undefined)?.slug;
-  const province = data?.data?.[0]?.city?.province;
+  if (isEmptyOrInvalid({ data: { data: cleanHotels }, status })) return null;
+
+  const city = cleanHotels[0]?.city?.name;
+  const citySlug = (cleanHotels[0]?.city as { slug?: string } | undefined)
+    ?.slug;
+  const province = cleanHotels[0]?.city?.province;
 
   const topBarConfigTitle = city
     ? `هتل های پیشنهادی شهر ${city}`
@@ -64,7 +93,7 @@ export function SuggestedHotels(props: Props) {
   return (
     <Section sectionID="suggested-hotels" className="-ml-5 xl:ml-0">
       <TopBarConfig
-        arraylength={data?.data?.length}
+        arraylength={cleanHotels.length}
         subtitle="هتل های پیشنهادی زروان تریپ رو از دست نده !"
         title={{ type: 'single', text: topBarConfigTitle }}
         prevClickFunc={() => swiperRef.current?.slidePrev()}
@@ -95,7 +124,7 @@ export function SuggestedHotels(props: Props) {
           }}
           speed={600}
           autoplay={
-            data?.data && data?.data?.length > 4
+            cleanHotels && cleanHotels.length > 4
               ? {
                   delay: 4000,
                   pauseOnMouseEnter: true,
@@ -106,12 +135,12 @@ export function SuggestedHotels(props: Props) {
           className="suggestedHotels-swiper"
           onSwiper={(swiper) => (swiperRef.current = swiper)}
         >
-          {data?.data?.map((hotel, index) => (
+          {cleanHotels.map((hotel, index) => (
             <SwiperSlide
               key={index}
-              className="max-w-72 select-none pb-4 xl:max-w-full"
+              className="!flex !h-auto max-w-72 flex-col select-none pb-4 xl:max-w-full"
             >
-              <div className="relative">
+              <div className="relative flex w-full flex-1 flex-col">
                 {hasLastMinuteDiscount(hotel) && (
                   <span className="pointer-events-none absolute right-5 top-5 z-10 inline-flex animate-pulse items-center gap-1.5 rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-extrabold text-white shadow-md shadow-rose-600/40">
                     <span className="relative flex size-2">
@@ -122,7 +151,7 @@ export function SuggestedHotels(props: Props) {
                   </span>
                 )}
 
-                <SuggestedHotel hotel={hotel} />
+                <HotelCardTypeA info={hotel as any} className="w-full flex-1" />
               </div>
             </SwiperSlide>
           ))}

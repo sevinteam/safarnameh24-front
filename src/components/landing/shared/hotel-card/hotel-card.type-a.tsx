@@ -17,6 +17,7 @@ type Props = {
   info: HotelCardProps;
   showAmenities?: boolean;
   showStarsLabel?: boolean;
+  showLastMinuteBadge?: boolean;
 };
 
 // ------------------------------
@@ -28,6 +29,7 @@ export default function HotelCardTypeA(props: Props) {
     className,
     showAmenities,
     showStarsLabel,
+    showLastMinuteBadge = true,
   } = props;
 
   const raw = (info || {}) as any;
@@ -81,6 +83,13 @@ export default function HotelCardTypeA(props: Props) {
   const { label, badgeClass } = getRatingTier(rating);
   const tags = ['هتل لوکس', 'مرکز شهر', 'کنسلی بدون جریمه'];
 
+  const isLastMinute = Boolean(
+    raw.is_last_minute ||
+      raw.has_last_minute ||
+      raw.is_last_minute_active ||
+      raw.price_info?.is_last_minute,
+  );
+
   return (
     <Link
       href={formattedInfo.hotelLink}
@@ -91,11 +100,21 @@ export default function HotelCardTypeA(props: Props) {
     >
       <div className="relative h-40 overflow-hidden rounded-xl bg-zinc-100">
         {/* Image-Placeholders */}
-        <div className="absolute inset-3 z-20">
+        <div className="absolute inset-x-3 top-3 z-20 flex items-start justify-between">
           {formattedInfo.discountExists && (
             <div className="flex-center w-fit gap-1 rounded-lg bg-red-500 px-2 py-1 text-white">
               <Percent className="size-3.5 stroke-[3]" />
               <span className="text-xs font-semibold">تخفیف</span>
+            </div>
+          )}
+
+          {showLastMinuteBadge && isLastMinute && (
+            <div className="mr-auto inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-rose-600 to-red-600 px-2.5 py-1 text-xs font-black text-white shadow-md">
+              <span className="relative flex size-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-80" />
+                <span className="relative inline-flex size-2 rounded-full bg-white" />
+              </span>
+              <span>لحظه آخری</span>
             </div>
           )}
         </div>

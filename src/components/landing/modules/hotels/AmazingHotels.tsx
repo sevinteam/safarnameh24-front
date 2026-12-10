@@ -6,7 +6,8 @@ import { useQueryState, parseAsStringEnum } from 'nuqs';
 
 import { Hotel } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { SuggestedHotel, TopBarConfig } from '../../shared';
+import { TopBarConfig } from '../../shared';
+import HotelCardTypeA from '../../shared/hotel-card/hotel-card.type-a';
 import { axiosInstance } from '@/utils/axios';
 
 const parseAsShowToggle = parseAsStringEnum(['show', 'hide']).withDefault(
@@ -83,7 +84,7 @@ export function AmazingHotels() {
                   </span>
                 )}
 
-                <SuggestedHotel hotel={hotel} bestType="amazing" />
+                <HotelCardTypeA info={hotel as any} />
               </div>
             ))}
       </div>

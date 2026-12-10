@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ArrowUpDown, LayoutGrid, LayoutList } from 'lucide-react';
 import { Pagination } from './Pagination';
-import { SuggestedHotel, TopBarConfig } from '../../shared';
+import { TopBarConfig } from '../../shared';
+import HotelCardTypeA from '../../shared/hotel-card/hotel-card.type-a';
 import { ConnectionFallbackCard } from '../home/HomeConnectionFallback';
 
 import { Skeleton } from '@/components/ui/skeleton';
@@ -266,19 +267,15 @@ export function HotelListContent(props: Props) {
                   className="relative h-full"
                 >
                   {viewMode === 'grid' ? (
-                    <SuggestedHotel
-                      hotel={hotel as any}
-                      href={detailHref}
-                      showTimer={false}
+                    <HotelCardTypeA
+                      info={hotel as any}
+                      showLastMinuteBadge={false}
                     />
                   ) : (
-                    <>
-                      <LastMinuteBadge hotel={hotel} />
-                      <DHotelCard
-                        {...hotel}
-                        index={index} // فعال‌سازی لود با اولویت تصویر برای ۲ کارت اول
-                      />
-                    </>
+                    <DHotelCard
+                      {...hotel}
+                      index={index} // فعال‌سازی لود با اولویت تصویر برای ۲ کارت اول
+                    />
                   )}
                 </div>
               );

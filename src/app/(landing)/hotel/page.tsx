@@ -372,9 +372,7 @@ export default async function BestHotels({ searchParams }: Props) {
             )}
           </nav>
 
-          <h1 className="mt-2 text-base font-extrabold text-zinc-900 lg:text-xl">
-            {pageHeading}
-          </h1>
+          <h1 className="sr-only">{pageHeading}</h1>
         </div>
 
         <Setting />

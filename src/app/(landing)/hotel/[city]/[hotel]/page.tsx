@@ -677,7 +677,7 @@ export default async function Hotel({ params }: Props) {
           </StickyArea>
 
           <div className="relative mt-5 flex flex-col gap-14 lg:mt-8 lg:gap-20">
-            <div className="-mb-10 flex flex-col gap-2 lg:-mb-14">
+            <div className="sr-only -mb-10 flex flex-col gap-2 lg:-mb-14">
               <nav
                 aria-label="مسیر صفحه"
                 className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-zinc-500"

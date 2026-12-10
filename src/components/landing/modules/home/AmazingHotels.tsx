@@ -317,18 +317,12 @@ export function AmazingHotels() {
   }, [queryData, selectedCity]);
 
   const finalHotels = useMemo(() => {
-    if (hotelsList.length > 0) return hotelsList;
-    if (status === 'error') {
-      return MOCK_HOTELS.filter(
-        (h) => Number(h.discountPercentage ?? 0) > 0,
-      ).slice(0, 5);
-    }
-    return [];
-  }, [hotelsList, status]);
+    return hotelsList;
+  }, [hotelsList]);
 
   const isLoading = finalHotels.length === 0 && status === 'pending';
 
-  if (status === 'success' && finalHotels.length === 0) return null;
+  if ((status === 'success' || status === 'error') && finalHotels.length === 0) return null;
 
   return (
     <section>

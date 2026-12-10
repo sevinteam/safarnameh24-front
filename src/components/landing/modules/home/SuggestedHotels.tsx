@@ -3,18 +3,24 @@
 import 'swiper/css';
 import 'swiper/css/pagination';
 
-import { useState, useRef, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useState, useRef, useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Swiper as SwiperType } from 'swiper/types';
 import { Navigation, Autoplay } from 'swiper/modules';
 
 import { axiosInstance } from '@/utils/axios';
+import { generalInstance } from '@/utils/services';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TopBarConfig } from '../../shared';
 import HotelCardTypeA from '../../shared/hotel-card/hotel-card.type-a';
-import { HotelCard, MOCK_HOTELS } from '../../shared/hotel-card/config';
+import { HotelCard } from '../../shared/hotel-card/config';
+import {
+  fetchFlashSaleHotelSlugs,
+  filterSuggestedHotels,
+  normalizeHotelToCard,
+} from '../../shared/hotel-card/filterSuggestedHotels';
 
 type CityItem = {
   id: number;
@@ -24,136 +30,228 @@ type CityItem = {
 };
 
 export function SuggestedHotels() {
-  const swiperRef = useRef<SwiperType>(null);
+  const swiperRef = useRef<SwiperType | null>(null);
+  const queryClient = useQueryClient();
   const [selectedCity, setSelectedCity] = useState<string>('');
-  const [cities, setCities] = useState<CityItem[]>([]);
-  const [activeCity, setActiveCity] = useState<CityItem | undefined>(undefined);
-  const [hotelsList, setHotelsList] = useState<HotelCard[]>([]);
 
   const { data: queryData, status } = useQuery<any>({
     staleTime: 1000 * 60 * 5,
     queryKey: ['suggested-hotels-by-city', selectedCity],
     queryFn: async () => {
-      try {
-        const url = `/hotels/recommended-hotels/?type=special_offer${
-          selectedCity ? `&city=${encodeURIComponent(selectedCity)}` : ''
-        }`;
-        const res = await axiosInstance(url);
-        return res.data;
-      } catch (err) {
-        const fallbackRes = await axiosInstance(
-          '/hotel/hotels/suggested-hotels',
-        );
-        return fallbackRes.data;
-      }
+      // لیست اسلاگ‌های هتل‌هایی که تمام اتاق‌هایشان تخفیف‌دار/شگفت‌انگیز است
+      const excludedSlugsPromise = queryClient
+        .fetchQuery({
+          queryKey: ['flash-sale-excluded-slugs'],
+          queryFn: fetchFlashSaleHotelSlugs,
+          staleTime: 1000 * 60 * 5,
+        })
+        .catch(() => [] as string[]);
+
+      // ۱. اندپوینت جامع کارت هتل‌ها (بخش پیشنهادی / special_offer)
+      const fetchRecommended = async () => {
+        try {
+          const url = `/hotels/recommended-hotels/?type=special_offer${
+            selectedCity ? `&city=${encodeURIComponent(selectedCity)}` : ''
+          }`;
+          const res = await axiosInstance(url);
+          const resData = res?.data?.data ?? res?.data;
+          if (
+            resData &&
+            Array.isArray(resData.hotels) &&
+            resData.hotels.length > 0
+          ) {
+            return resData;
+          }
+        } catch {
+          // ادامه به فال‌بک
+        }
+
+        try {
+          const directRes = await axiosInstance(
+            '/hotel/hotels/suggested-hotels/',
+          );
+          const data = directRes?.data?.data ?? directRes?.data;
+          if (Array.isArray(data) && data.length > 0) {
+            return data;
+          }
+        } catch {
+          // ادامه
+        }
+
+        try {
+          const fallbackRes = await generalInstance(
+            '/hotel/hotels/suggested-hotels/',
+          );
+          const fbData = fallbackRes?.data?.data ?? fallbackRes?.data;
+          if (Array.isArray(fbData) && fbData.length > 0) {
+            return fbData;
+          }
+        } catch {
+          // ادامه
+        }
+
+        return null;
+      };
+
+      const [resData, excludedSlugs] = await Promise.all([
+        fetchRecommended(),
+        excludedSlugsPromise,
+      ]);
+
+      return {
+        data: resData,
+        excludedSlugs,
+      };
     },
     keepPreviousData: true,
   } as any);
 
-  useEffect(() => {
-    const rawData = queryData?.data ?? queryData;
-    if (rawData) {
-      if (Array.isArray(rawData)) {
-        const list = rawData;
-        const map = new Map<string, CityItem>();
-        list.forEach((h: any) => {
-          const cName = h.city?.name || h.city_name || 'سایر';
-          const cSlug = h.city?.slug || cName;
-          if (!map.has(cSlug)) {
-            map.set(cSlug, {
-              id: h.city?.id || Math.random(),
-              name: cName,
-              slug: cSlug,
-              hotels_count: 0,
-            });
-          }
-          const item = map.get(cSlug)!;
-          item.hotels_count = (item.hotels_count || 0) + 1;
-        });
-        const cArr = Array.from(map.values()).slice(0, 10);
-        setCities(cArr);
-        const aCity = cArr.find((c) => c.slug === selectedCity) || cArr[0];
-        setActiveCity(aCity);
-        if (selectedCity && aCity) {
-          setHotelsList(
-            list.filter(
-              (h: any) =>
-                (h.city?.slug || h.city?.name) === aCity?.slug ||
-                h.city?.name === aCity?.name,
-            ),
-          );
-        } else {
-          setHotelsList(list);
-        }
-      } else if (typeof rawData === 'object' && rawData !== null) {
-        if (rawData.cities && Array.isArray(rawData.cities)) {
-          setCities(rawData.cities);
-        }
-        if (rawData.active_city) {
-          setActiveCity(rawData.active_city);
-        }
-        if (rawData.hotels && Array.isArray(rawData.hotels)) {
-          setHotelsList(rawData.hotels);
-        }
-      }
+  const { cities, activeCity, hotelsList } = useMemo(() => {
+    const rawData = queryData?.data;
+    const excludedSlugs: string[] = Array.isArray(queryData?.excludedSlugs)
+      ? queryData.excludedSlugs
+      : [];
+
+    if (!rawData) {
+      return {
+        cities: [] as CityItem[],
+        activeCity: undefined as CityItem | undefined,
+        hotelsList: [] as HotelCard[],
+      };
     }
+
+    // ساختار اصلی اندپوینت جامع HotelCardsCollectionAPIView: { cities, active_city, hotels }
+    if (typeof rawData === 'object' && !Array.isArray(rawData)) {
+      const rawHotels = Array.isArray(rawData.hotels) ? rawData.hotels : [];
+      // فیلتر هتل‌هایی که کل اتاق‌هایشان تخفیف/لحظه آخری گرفته و در شگفت‌انگیز هستند
+      const cleanHotels: HotelCard[] = filterSuggestedHotels(
+        rawHotels,
+        excludedSlugs,
+      ).map(normalizeHotelToCard);
+
+      const rawCities: CityItem[] = Array.isArray(rawData.cities)
+        ? rawData.cities
+        : [];
+      const aCity: CityItem | undefined =
+        rawData.active_city ||
+        rawCities.find((c) => c.slug === selectedCity) ||
+        rawCities[0];
+
+      // تصحیح تعداد هتل‌های شهر در صورت خروج هتل‌های تخفیف‌دار به شگفت‌انگیز
+      const adjustedCities = rawCities.map((c) => {
+        const isCurrentCity =
+          aCity && (c.slug === aCity.slug || c.name === aCity.name);
+        return isCurrentCity
+          ? { ...c, hotels_count: cleanHotels.length }
+          : c;
+      });
+
+      return {
+        cities: adjustedCities,
+        activeCity: aCity,
+        hotelsList: cleanHotels,
+      };
+    }
+
+    // در حالت آرایه (فال‌بک به اندپوینت قبلی)
+    if (Array.isArray(rawData)) {
+      const cleanAll: HotelCard[] = filterSuggestedHotels(
+        rawData,
+        excludedSlugs,
+      ).map(normalizeHotelToCard);
+      const map = new Map<string, CityItem>();
+
+      cleanAll.forEach((h, idx) => {
+        const cName = h.city || 'تهران';
+        const cSlug = h.city_slug || 'tehran';
+        if (!map.has(cSlug)) {
+          map.set(cSlug, {
+            id: idx + 1,
+            name: cName,
+            slug: cSlug,
+            hotels_count: 0,
+          });
+        }
+        const item = map.get(cSlug)!;
+        item.hotels_count = (item.hotels_count || 0) + 1;
+      });
+
+      const cArr = Array.from(map.values()).slice(0, 10);
+      const aCity = cArr.find((c) => c.slug === selectedCity) || cArr[0];
+      const filtered =
+        selectedCity && aCity
+          ? cleanAll.filter(
+              (h) => h.city_slug === aCity.slug || h.city === aCity.name,
+            )
+          : cleanAll;
+
+      return {
+        cities: cArr,
+        activeCity: aCity,
+        hotelsList: filtered,
+      };
+    }
+
+    return {
+      cities: [] as CityItem[],
+      activeCity: undefined as CityItem | undefined,
+      hotelsList: [] as HotelCard[],
+    };
   }, [queryData, selectedCity]);
 
-  const finalHotels =
-    hotelsList.length > 0
-      ? hotelsList
-      : status === 'success' || status === 'error'
-        ? MOCK_HOTELS.slice(2, 8)
-        : [];
-
+  const finalHotels = hotelsList;
   const isLoading = finalHotels.length === 0 && status === 'pending';
+
+  if ((status === 'success' || status === 'error') && finalHotels.length === 0)
+    return null;
 
   return (
     <section>
       <TopBarConfig
-        arraylength={finalHotels.length}
         className="mb-2 lg:mb-5"
+        arraylength={finalHotels.length}
+        viewAllHref={
+          activeCity?.slug
+            ? `/hotel/${encodeURIComponent(activeCity.slug)}`
+            : '/hotel'
+        }
+        prevClickFunc={() => swiperRef.current?.slidePrev()}
+        nextClickFunc={() => swiperRef.current?.slideNext()}
         title={{ type: 'single', text: 'هتل های پیشنهادی' }}
         subtitle="بهترین اقامتگاه‌های هر شهر بر اساس امتیاز و نظرات مسافران"
       />
 
-      {/* City Tabs */}
-      {cities.length > 0 && (
-        <div className="-mx-5 mb-6 flex h-9 gap-3 overflow-hidden xl:mx-0">
+      {/* تب‌های تفکیک شهر مستقیم خروجی اندپوینت جامع (بدون تب متفرقه) */}
+      {cities.length > 1 && (
+        <div className="-ml-5 mb-6 h-9 overflow-hidden xl:ml-0">
           <Swiper
             className="w-full"
             spaceBetween={12}
+            watchOverflow
             breakpoints={{
               0: {
                 slidesPerView: 'auto',
                 slidesOffsetAfter: 20,
-                slidesOffsetBefore: 20,
               },
               1280: {
-                slidesPerView: 4,
+                slidesPerView: 'auto',
                 slidesOffsetAfter: 0,
-                slidesOffsetBefore: 0,
-                allowTouchMove: false,
               },
             }}
           >
             {cities.map((city) => {
               const isActive = activeCity
-                ? activeCity.slug === city.slug ||
-                  activeCity.name === city.name
+                ? activeCity.slug === city.slug || activeCity.name === city.name
                 : selectedCity === city.slug;
 
               return (
                 <SwiperSlide
                   key={city.slug || city.id}
-                  className="max-w-fit select-none"
+                  className="!w-fit select-none"
                 >
                   <button
-                    onClick={() => {
-                      setSelectedCity(city.slug);
-                      setActiveCity(city);
-                    }}
-                    className={`flex h-full items-center gap-2 rounded-[11px] px-4 text-sm font-semibold transition-colors duration-200 ${
+                    onClick={() => setSelectedCity(city.slug)}
+                    className={`flex h-9 items-center gap-2 rounded-[11px] px-4 text-sm font-semibold transition-colors duration-200 ${
                       isActive
                         ? 'bg-zinc-900 text-white shadow-sm'
                         : 'bg-zinc-200/50 text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-900'
@@ -176,27 +274,32 @@ export function SuggestedHotels() {
         </div>
       )}
 
-      <div className="-mx-5 flex gap-6 xl:mx-0">
-        {isLoading ? (
-          Array.from({ length: 4 }).map((_, index) => (
+      {isLoading ? (
+        <div className="-ml-5 flex gap-5 overflow-hidden xl:ml-0">
+          {Array.from({ length: 4 }).map((_, index) => (
             <Skeleton
               key={index}
-              className="h-[23rem] w-72 shrink-0 rounded-2xl first:mr-5 xl:flex-1 xl:first:mr-0"
+              className="h-[23rem] w-72 shrink-0 rounded-2xl xl:flex-1"
             />
-          ))
-        ) : (
+          ))}
+        </div>
+      ) : (
+        <div className="-ml-5 xl:ml-0">
           <Swiper
+            key={`suggested-${finalHotels.length}-${activeCity?.slug || selectedCity || 'all'}`}
+            className="w-full"
             spaceBetween={20}
+            watchOverflow
+            observer
+            observeParents
             breakpoints={{
               0: {
                 slidesPerView: 'auto',
-                slidesOffsetAfter: 20,
-                slidesOffsetBefore: 20,
+                slidesOffsetAfter: finalHotels.length > 1 ? 20 : 0,
               },
               1280: {
                 slidesPerView: 4,
                 slidesOffsetAfter: 0,
-                slidesOffsetBefore: 0,
               },
             }}
             speed={600}
@@ -213,15 +316,15 @@ export function SuggestedHotels() {
           >
             {finalHotels.map((hotel, index) => (
               <SwiperSlide
-                key={`${hotel.id}-${index}`}
-                className="max-w-72 select-none xl:max-w-full"
+                key={`${hotel.hotel_slug || hotel.id || index}`}
+                className="!flex !h-auto max-w-72 flex-col select-none xl:max-w-full"
               >
-                <HotelCardTypeA info={hotel} />
+                <HotelCardTypeA info={hotel} className="w-full flex-1" />
               </SwiperSlide>
             ))}
           </Swiper>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   );
 }

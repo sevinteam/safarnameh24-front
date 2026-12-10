@@ -114,6 +114,7 @@ const interFont = localFont({
     },
   ],
   variable: '--font-inter',
+  preload: false,
 });
 
 const iranSansFont = localFont({

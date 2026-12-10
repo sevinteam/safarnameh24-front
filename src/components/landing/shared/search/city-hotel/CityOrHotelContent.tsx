@@ -11,10 +11,11 @@ import { CityOrHotelList } from './CityOrHotelList';
 import logo from '@/assets';
 import Image from 'next/image';
 import { IoClose } from 'react-icons/io5';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, SearchStatus } from 'iconsax-react';
+import { POPULAR_IRANIAN_CITIES } from '@/lib/seo-cities';
 
 type Props = {
   isOpen: boolean;
@@ -35,7 +36,7 @@ export default function CityOrHotelContent(props: Props) {
 
   const pathname = usePathname();
   const { inputValue, value } = useHotelOrCityContext();
-  const debouncedInputValue = useDebounce(inputValue, 500);
+  const debouncedInputValue = useDebounce(inputValue, 400);
 
   const [error, setError] = useState(false);
   const dispatch = useHotelOrCityDispatch();
@@ -44,9 +45,49 @@ export default function CityOrHotelContent(props: Props) {
     queryKey: ['search-hotel-city', debouncedInputValue],
     queryFn: () =>
       generalInstance(
-        `/hotel/hotels/search/hotel-city/?query=${debouncedInputValue}`,
+        `/hotel/hotels/search/hotel-city/?query=${encodeURIComponent(debouncedInputValue.trim())}`,
       ),
   });
+
+  const combinedCities = useMemo(() => {
+    const backendCities = Array.isArray(data?.data?.cities)
+      ? data.data.cities
+      : [];
+    const query = debouncedInputValue.trim().toLowerCase();
+
+    const seenSlugs = new Set(
+      backendCities.map((c: any) =>
+        String(c?.slug || c?.name || '').toLowerCase(),
+      ),
+    );
+    const merged = [...backendCities];
+
+    // اگر کاربر در حال جستجو است یا نتایج بک‌اند کم است، شهرهای متناظر از لیست جامع را اضافه کن
+    POPULAR_IRANIAN_CITIES.forEach((item) => {
+      const matchName = query ? item.name.toLowerCase().includes(query) : true;
+      const matchSlug = query ? item.slug.toLowerCase().includes(query) : false;
+      const matchProvince = query
+        ? item.province.toLowerCase().includes(query)
+        : false;
+
+      const key = item.slug.toLowerCase();
+      const nameKey = item.name.toLowerCase();
+
+      if ((matchName || matchSlug || matchProvince) && !seenSlugs.has(key) && !seenSlugs.has(nameKey)) {
+        seenSlugs.add(key);
+        seenSlugs.add(nameKey);
+        merged.push({
+          id: (item as any).id || merged.length + 100,
+          name: item.name,
+          slug: item.slug,
+          province: { name: item.province } as any,
+          hotels_number: 0,
+        } as any);
+      }
+    });
+
+    return merged;
+  }, [data?.data?.cities, debouncedInputValue]);
 
   function handleSubmit() {
     const stopCondition = !value.city;
@@ -117,7 +158,7 @@ export default function CityOrHotelContent(props: Props) {
 
       <CityOrHotelList
         handleClose={handleClose}
-        cities={data?.data.cities}
+        cities={combinedCities}
         hotels={data?.data.hotels}
         isPending={status === 'pending'}
       />

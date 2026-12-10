@@ -71,7 +71,7 @@ export const MHotelCard = memo(function MHotelCard(props: Props) {
             priority={index < 2} // کارت‌های اول بلافاصله و با اولویت در موبایل لود شوند
             loading={index < 2 ? undefined : 'lazy'}
             sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
-            className="object-cover transition-transform duration-500 hover:scale-105"
+            className="object-cover"
           />
         ) : (
           <div className="full-size flex-center bg-zinc-100 text-xs text-zinc-400">

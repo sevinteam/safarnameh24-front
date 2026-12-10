@@ -141,7 +141,7 @@ export function CitySeoDirectory({
       : cities.slice(0, 20);
 
   return (
-    <section className="mt-8 space-y-6 rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-light lg:p-8">
+    <section className="sr-only mt-8 space-y-6 rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-light lg:p-8">
       {/* City SEO Intro & Highlights */}
       <div className="space-y-3">
         <h2 className="text-base font-extrabold text-zinc-900 lg:text-lg">
