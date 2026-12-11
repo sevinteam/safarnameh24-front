@@ -34,7 +34,17 @@ export default function MImageGallery(props: Props) {
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [categoryIndex, setCategoryIndex] = useState(0);
+  const [categoryResetCount, setCategoryResetCount] = useState(0);
   const isDesktop = useMediaQuery('(min-width: 768px)');
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      setActiveIndex(0);
+      setCategoryIndex(0);
+      setCategoryResetCount(0);
+    }
+    setOpen(nextOpen);
+  };
 
   const { data: gallery } = useQuery<TGalleryResponse>({
     queryKey: ['hotel-gallery', hotelSlug],
@@ -60,15 +70,18 @@ export default function MImageGallery(props: Props) {
   const handleSetActiveIndex = (index: number) => setActiveIndex(index);
   const handleSetCategoryIndex = (index: number) => {
     setCategoryIndex(index);
-    swiperRef.current?.slideTo(0);
+    setActiveIndex(0);
+    setCategoryResetCount((prev) => prev + 1);
   };
 
   useEffect(() => {
     if (isDesktop) setOpen(false);
   }, [isDesktop]);
 
+  const currentPictures = formattedGallery?.[categoryIndex]?.images ?? [];
+
   return (
-    <Sheet open={isOpen} onOpenChange={setOpen}>
+    <Sheet open={isOpen} onOpenChange={handleOpenChange}>
       <SheetTrigger className="rounded-cs-10 bg-zinc-100 text-cs08 font-bold text-zinc-800 md:hidden">
         تصاویر هتل
       </SheetTrigger>
@@ -82,18 +95,19 @@ export default function MImageGallery(props: Props) {
 
         <TopBar
           activeIndex={activeIndex}
-          categoryLength={formattedGallery?.[categoryIndex].images.length ?? 1}
+          categoryLength={currentPictures.length || 1}
         />
 
         <div className="-mx-6 flex flex-col items-center gap-6 overflow-hidden">
           <span className="w-fit rounded-lg bg-[#181818] px-6 py-3 text-[clamp(0.8rem,2vw,0.85rem)] font-medium">
-            {formattedGallery?.[categoryIndex].title}
+            {formattedGallery?.[categoryIndex]?.title}
           </span>
 
           <Pictures
+            key={`${categoryIndex}-${currentPictures.length}-${categoryResetCount}`}
             ref={swiperRef}
             setActiveIndex={handleSetActiveIndex}
-            pictures={formattedGallery?.[categoryIndex].images ?? []}
+            pictures={currentPictures}
           />
         </div>
 

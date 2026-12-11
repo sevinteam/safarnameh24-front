@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "rm -f .next/dev/lock && next dev -p 3000 -H 0.0.0.0",
-    "build": "next build",
+    "dev": "rm -f .next/dev/lock && NODE_OPTIONS='--max-old-space-size=2048' NEXT_TELEMETRY_DISABLED=1 next dev -p 3000 -H 0.0.0.0",
+    "build": "NODE_ENV=production NODE_OPTIONS='--max-old-space-size=2048' next build",
     "start": "if [ -f .next/standalone/server.js ]; then rm -rf .next/standalone/.next/static .next/standalone/public && cp -r .next/static .next/standalone/.next/static && cp -r public .next/standalone/public && PORT=${PORT:-3000} HOSTNAME=0.0.0.0 node .next/standalone/server.js; else next start -p ${PORT:-3000} -H 0.0.0.0; fi",
     "lint": "eslint src"
   },

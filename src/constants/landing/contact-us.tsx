@@ -6,7 +6,7 @@ export const contactUs = {
   contactUsWays: [
     {
       icon: 'CallCalling' as IconsName,
-      title: 'آدرس آزانس 1',
+      title: 'آدرس آژانس 1',
       subtitle: 'اگر سوالی داشتید با شماره زیر تماس بگیرید !',
       detail: '021 - 7745653',
       href: '',
@@ -14,7 +14,7 @@ export const contactUs = {
     },
     {
       icon: 'CallCalling' as IconsName,
-      title: 'آدرس آزانس 2',
+      title: 'آدرس آژانس 2',
       subtitle: 'اگر سوالی داشتید با شماره زیر تماس بگیرید !',
       detail: '021 - 7745653',
       href: '',
@@ -30,7 +30,7 @@ export const contactUs = {
     },
     {
       icon: 'Location' as IconsName,
-      title: 'آدرس آزانس',
+      title: 'آدرس آژانس',
       subtitle: 'برای نمایش روی لینک زیر کلیک کنید',
       detail: 'view on google map',
       href: '/',
