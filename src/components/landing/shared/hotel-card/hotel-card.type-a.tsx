@@ -143,7 +143,7 @@ export default function HotelCardTypeA(props: Props) {
       <div className="mt-3 flex flex-1 flex-col gap-3.5 p-1.5">
         {/* Hotel-Name */}
         <p
-          title={`${formattedInfo.name} | ${stars} ستاره`}
+          title={stars > 0 ? `${formattedInfo.name} | ${stars} ستاره` : formattedInfo.name}
           className="line-clamp-1 text-cs09 font-bold lg:text-cs95"
         >
           {formattedInfo.name}

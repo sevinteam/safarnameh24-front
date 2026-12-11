@@ -14,6 +14,7 @@ type THotelOrCity = {
   citySlug: string;
   province: string;
   hotelSlug: string;
+  residenceType?: string;
 };
 
 type HotelOrCity = {
@@ -38,6 +39,7 @@ type HotelOrCityAction =
         hotel: string;
         hotelSlug: string;
         citySlug?: string;
+        residenceType?: string;
       };
     }
   | { type: 'input-value'; payload: string }
@@ -62,6 +64,7 @@ const hotelOrCityState: THotelOrCity = {
   citySlug: '',
   province: '',
   hotelSlug: '',
+  residenceType: '',
 };
 
 const initialState: HotelOrCity = {
@@ -85,6 +88,7 @@ const HotelOrCityReducer = (
         value: {
           hotel: '',
           hotelSlug: '',
+          residenceType: '',
           city: payload.city,
           citySlug: payload.citySlug || '',
           province: payload.province,
@@ -100,6 +104,7 @@ const HotelOrCityReducer = (
           hotel: payload.hotel,
           hotelSlug: payload.hotelSlug,
           citySlug: payload.citySlug || '',
+          residenceType: payload.residenceType || '',
         },
       };
 
@@ -118,6 +123,7 @@ const HotelOrCityReducer = (
         value: {
           hotel: '',
           hotelSlug: '',
+          residenceType: '',
           city: payload.city,
           citySlug: payload.citySlug || '',
           province: payload.province,
@@ -125,6 +131,7 @@ const HotelOrCityReducer = (
         confirmedValue: {
           hotel: '',
           hotelSlug: '',
+          residenceType: '',
           city: payload.city,
           citySlug: payload.citySlug || '',
           province: payload.province,

@@ -63,7 +63,11 @@ export function ReservationDetails() {
           title="هتل"
           icon="Buliding"
           isLoading={isLoading}
-          value={`${detail?.hotel_name} - ${detail?.hotel_star} ستاره`}
+          value={
+            Number(detail?.hotel_star) > 0
+              ? `${detail?.hotel_name} - ${detail?.hotel_star} ستاره`
+              : `${detail?.hotel_name ?? ''}`
+          }
           isError={status === 'error'}
         />
 

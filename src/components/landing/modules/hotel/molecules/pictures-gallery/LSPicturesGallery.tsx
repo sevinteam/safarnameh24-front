@@ -41,20 +41,19 @@ export default function DImageGallery(props: Props) {
   const swiperRef = useRef<SwiperType>(null);
 
   const [userNavigated, setUserNavigated] = useState(false);
+  const [categoryChanged, setCategoryChanged] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [categoryIndex, setCategoryIndex] = useState(0);
+  const [categoryResetCount, setCategoryResetCount] = useState(0);
   const isDesktop = useMediaQuery('(min-width: 768px)');
-
-  const displayedCategory = userNavigated ? categoryIndex : 0;
-  const displayedIndex = userNavigated
-    ? activeIndex
-    : (initialSlide ?? activeIndex);
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
       setUserNavigated(false);
+      setCategoryChanged(false);
       setActiveIndex(0);
       setCategoryIndex(0);
+      setCategoryResetCount(0);
     }
     if (onOpenChange) {
       onOpenChange(nextOpen);
@@ -85,16 +84,34 @@ export default function DImageGallery(props: Props) {
     ...(gallery ?? []),
   ];
 
+  const displayedCategory = userNavigated ? categoryIndex : 0;
+  const displayedIndex = userNavigated
+    ? activeIndex
+    : (initialSlide ?? activeIndex);
+  const currentPictures = formattedGallery?.[displayedCategory]?.images ?? [];
+  const slideInitialIndex = categoryChanged ? 0 : (initialSlide ?? 0);
+
   const handleSetActiveIndex = (index: number) => {
     setUserNavigated(true);
     setActiveIndex(index);
   };
   const handleSetCategoryIndex = (index: number) => {
     setUserNavigated(true);
+    setCategoryChanged(true);
     setCategoryIndex(index);
     setActiveIndex(0);
-    swiperRef.current?.slideTo(0);
+    setCategoryResetCount((prev) => prev + 1);
   };
+
+  useEffect(() => {
+    if (!isOpen) {
+      setUserNavigated(false);
+      setCategoryChanged(false);
+      setActiveIndex(0);
+      setCategoryIndex(0);
+      setCategoryResetCount(0);
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isDesktop && isOpen) {
@@ -123,16 +140,15 @@ export default function DImageGallery(props: Props) {
         <div className="relative overflow-hidden rounded-2xl">
           <TopBar
             activeIndex={displayedIndex}
-            categoryLength={
-              formattedGallery?.[displayedCategory]?.images.length ?? 1
-            }
+            categoryLength={currentPictures.length || 1}
           />
 
           <Pictures
+            key={`${displayedCategory}-${currentPictures.length}-${categoryResetCount}`}
             ref={swiperRef}
-            initialSlide={displayedIndex}
+            initialSlide={slideInitialIndex}
             setActiveIndex={handleSetActiveIndex}
-            pictures={formattedGallery?.[displayedCategory]?.images ?? []}
+            pictures={currentPictures}
           />
         </div>
 

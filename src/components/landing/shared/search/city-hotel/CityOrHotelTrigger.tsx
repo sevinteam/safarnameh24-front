@@ -3,6 +3,7 @@ import { useScrollPosition } from '@/hooks';
 import { usePathname } from 'next/navigation';
 import { useHotelOrCityContext } from '@/context';
 import { DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { getResidenceTitle } from './format-residence-label';
 
 type CommonProps = {
   isOpen: boolean;
@@ -71,12 +72,20 @@ export default function CityOrHotelTrigger(props: Props) {
             {confirmedValue.city ? (
               <div className="flex items-center gap-1 text-cs08 font-semibold text-zinc-500">
                 {confirmedValue.hotel ? (
-                  <>
-                    <span>هتل</span>
-                    <span>{confirmedValue.hotel}</span>
-                    <span>-</span>
-                    <span>{confirmedValue.city}</span>
-                  </>
+                  (() => {
+                    const { prefix, label } = getResidenceTitle(
+                      confirmedValue.hotel,
+                      confirmedValue.residenceType,
+                    );
+                    return (
+                      <>
+                        {prefix && <span>{prefix}</span>}
+                        <span>{label}</span>
+                        <span>-</span>
+                        <span>{confirmedValue.city}</span>
+                      </>
+                    );
+                  })()
                 ) : (
                   <>
                     <span>{confirmedValue.city}</span>
@@ -104,12 +113,20 @@ export default function CityOrHotelTrigger(props: Props) {
               {confirmedValue.city ? (
                 <div className="flex items-center gap-1 text-zinc-700">
                   {confirmedValue.hotel ? (
-                    <>
-                      <span>هتل</span>
-                      <span>{confirmedValue.hotel}</span>
-                      <span>-</span>
-                      <span>{confirmedValue.city}</span>
-                    </>
+                    (() => {
+                      const { prefix, label } = getResidenceTitle(
+                        confirmedValue.hotel,
+                        confirmedValue.residenceType,
+                      );
+                      return (
+                        <>
+                          {prefix && <span>{prefix}</span>}
+                          <span>{label}</span>
+                          <span>-</span>
+                          <span>{confirmedValue.city}</span>
+                        </>
+                      );
+                    })()
                   ) : (
                     <>
                       <span>{confirmedValue.city}</span>

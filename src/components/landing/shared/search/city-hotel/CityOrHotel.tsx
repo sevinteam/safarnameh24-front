@@ -17,6 +17,7 @@ import { usePathname } from 'next/navigation';
 import logo from '@/assets';
 import CityOrHotelContent from './CityOrHotelContent';
 import CityOrHotelTrigger from './CityOrHotelTrigger';
+import { getResidenceTitle } from './format-residence-label';
 
 import { useHotelOrCityContext, useHotelOrCityDispatch } from '@/context';
 
@@ -65,12 +66,20 @@ export default function CityOrHotel(props: Props) {
             {confirmedValue.city ? (
               <div className="flex items-center gap-1">
                 {confirmedValue.hotel ? (
-                  <>
-                    <span>هتل</span>
-                    <span>{confirmedValue.hotel}</span>
-                    <span>-</span>
-                    <span>{confirmedValue.city}</span>
-                  </>
+                  (() => {
+                    const { prefix, label } = getResidenceTitle(
+                      confirmedValue.hotel,
+                      confirmedValue.residenceType,
+                    );
+                    return (
+                      <>
+                        {prefix && <span>{prefix}</span>}
+                        <span>{label}</span>
+                        <span>-</span>
+                        <span>{confirmedValue.city}</span>
+                      </>
+                    );
+                  })()
                 ) : (
                   <>
                     <span>{confirmedValue.city}</span>

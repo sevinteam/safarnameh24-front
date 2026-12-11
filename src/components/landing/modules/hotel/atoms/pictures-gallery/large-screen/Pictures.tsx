@@ -1,8 +1,8 @@
 import 'swiper/css';
-// import './swiper.css';
 import 'swiper/css/pagination';
 import 'swiper/css/navigation';
 import '@/styles/swiper-pagination.css';
+import '@/styles/swiper.css';
 
 import Image from 'next/image';
 import { Swiper, SwiperSlide } from 'swiper/react';
@@ -38,7 +38,7 @@ export default function Pictures(props: Props) {
         className="swiper-pagination-dynamic-custom DHotelGallery-swiper"
         onSwiper={(swiper) => {
           ref.current = swiper;
-          if (initialSlide > 0 && swiper.activeIndex !== initialSlide) {
+          if (swiper.activeIndex !== initialSlide) {
             swiper.slideTo(initialSlide, 0);
           }
         }}
@@ -54,6 +54,7 @@ export default function Pictures(props: Props) {
                 <Image
                   fill
                   src={image}
+                  sizes="(max-width: 1024px) 70vw, 704px"
                   alt="hotel-picture"
                   className="object-cover"
                 />

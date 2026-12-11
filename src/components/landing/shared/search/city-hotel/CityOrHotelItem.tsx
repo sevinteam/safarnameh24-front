@@ -6,6 +6,7 @@ import {
 import { useEffect } from 'react';
 import { useMediaQuery } from '@/hooks';
 import { Location } from 'iconsax-react';
+import { getResidenceTitle } from './format-residence-label';
 
 type Hotel = {
   slug: string;
@@ -13,6 +14,7 @@ type Hotel = {
   city: string;
   hotel: string;
   citySlug?: string;
+  residenceType?: string;
 };
 
 type City = {
@@ -46,6 +48,7 @@ export default function CityOrHotelItem(props: Props) {
           citySlug: props.info.citySlug || '',
           hotel: props.info.hotel,
           hotelSlug: props.info.slug,
+          residenceType: props.info.residenceType || '',
         },
       });
     } else {
@@ -79,12 +82,20 @@ export default function CityOrHotelItem(props: Props) {
 
       <div className="flex-center gap-1">
         {props.type === 'hotel' ? (
-          <>
-            <span>هتل</span>
-            <span>{props.info.hotel}</span>
-            <span>-</span>
-            <span>{props.info.city}</span>
-          </>
+          (() => {
+            const { prefix, label } = getResidenceTitle(
+              props.info.hotel,
+              props.info.residenceType,
+            );
+            return (
+              <>
+                {prefix && <span>{prefix}</span>}
+                <span>{label}</span>
+                <span>-</span>
+                <span>{props.info.city}</span>
+              </>
+            );
+          })()
         ) : (
           <>
             <span>{props.info.province}</span>
@@ -96,10 +107,12 @@ export default function CityOrHotelItem(props: Props) {
 
       <div className="mr-auto flex-center gap-1">
         {props.type === 'hotel' ? (
-          <>
-            <span>{props.info.star}</span>
-            <span>ستاره</span>
-          </>
+          Number(props.info.star) > 0 ? (
+            <>
+              <span>{props.info.star}</span>
+              <span>ستاره</span>
+            </>
+          ) : null
         ) : (
           <>
             <span>{props.info.residence}</span>

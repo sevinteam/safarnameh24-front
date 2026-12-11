@@ -2,6 +2,7 @@ import { City, Hotel } from '@/types/landing';
 import { usePathname } from 'next/navigation';
 import CityOrHotelItem from './CityOrHotelItem';
 import { Skeleton } from '@/components/ui/skeleton';
+import { extractResidenceTypeName } from './format-residence-label';
 
 type Props = {
   isPending: boolean;
@@ -80,6 +81,9 @@ export function CityOrHotelList(props: Props) {
                       (hotel.city as { slug?: string } | undefined)?.slug ||
                       (hotel as any)?.city_slug ||
                       '',
+                    residenceType: extractResidenceTypeName(
+                      hotel.residence_type,
+                    ),
                   }}
                   handleClose={handleClose}
                 />
