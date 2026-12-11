@@ -39,6 +39,10 @@ export interface GETPersonalProfile {
   level_name: null | string;
   phone_number: string;
   total_purchase_formatted?: string;
+  wallet?: {
+    balance: number;
+    balance_formatted: string;
+  };
   card_numbers: {
     id: number;
     card_number: string;

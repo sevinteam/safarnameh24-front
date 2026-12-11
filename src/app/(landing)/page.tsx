@@ -1,12 +1,12 @@
 import { Metadata } from 'next';
 import {
   Features,
-  BestHotels,
   HeroSection,
   AmazingHotels,
   SuggestedHotels,
-  CustomerReviews,
-  BestSellingHotels,
+  HotelGroups,
+  FAQ,
+  HomeSeoGuide,
   MostVisitedCities,
   AdvertisingBanners,
   HomeConnectionFallback,
@@ -14,6 +14,7 @@ import {
 
 import StickyArea from '@/components/landing/shared/StickyArea';
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from '@/lib/seo';
+import { HOTEL_FAQS } from '@/components/landing/modules/home/faq/constants';
 
 export const metadata: Metadata = {
   title: `${SITE_NAME} | رزرو آنلاین هتل تهران، مشهد و سراسر ایران با بهترین قیمت`,
@@ -63,8 +64,27 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
+  const faqJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    '@id': `${SITE_URL}/#faq`,
+    mainEntity: HOTEL_FAQS.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.answer,
+      },
+    })),
+  };
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+      />
+
       <h1 className="sr-only">
         رزرو آنلاین هتل تهران، مشهد، شیراز، اصفهان، کیش و سراسر ایران با بهترین
         قیمت در زروان تریپ
@@ -76,17 +96,17 @@ export default async function Home() {
         searchbarStatus={{ static: true, fixed: true }}
       />
 
-      <main className="mt-5 flex flex-col gap-14 lg:mt-0 lg:gap-20">
+      <main className="mt-5 flex flex-col gap-16 lg:mt-0 lg:gap-20">
         <HeroSection />
         <HomeConnectionFallback />
         <AdvertisingBanners />
-        <SuggestedHotels />
-        <MostVisitedCities />
         <AmazingHotels />
+        <MostVisitedCities />
+        <SuggestedHotels />
         <Features />
-        <BestSellingHotels />
-        <BestHotels />
-        {/* <CustomerReviews /> */}
+        <HotelGroups />
+        <HomeSeoGuide />
+        <FAQ />
       </main>
     </>
   );

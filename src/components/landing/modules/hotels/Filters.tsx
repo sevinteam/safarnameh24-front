@@ -103,7 +103,7 @@ export function Filters() {
                   <div className="loader-dots-blue" />
                 ) : totalLength ? (
                   <>
-                    <span>{totalLength}</span>
+                    <span key={totalLength} className="inline-block transition-all duration-300 ease-in-out animate-in fade-in zoom-in-95">{totalLength}</span>
                     <span>هتل یافت شد</span>
                   </>
                 ) : (
@@ -120,7 +120,7 @@ export function Filters() {
 
           <div className="flex-center text-cs75 gap-1 pt-0.5 font-bold text-zinc-600">
             <span>نتایج :</span>
-            <span>{totalLength}</span>
+            <span key={totalLength} className="inline-block transition-all duration-300 ease-in-out animate-in fade-in zoom-in-95">{totalLength}</span>
             <span>هتل</span>
           </div>
         </div>
@@ -151,7 +151,7 @@ export function Filters() {
             ) : totalLength ? (
               <>
                 <span>نتایج :</span>
-                <span className="mr-1">{totalLength}</span>
+                <span key={totalLength} className="mr-1 inline-block transition-all duration-300 ease-in-out animate-in fade-in zoom-in-95">{totalLength}</span>
                 <span>هتل</span>
               </>
             ) : (

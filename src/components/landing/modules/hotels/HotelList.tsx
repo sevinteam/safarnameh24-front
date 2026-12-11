@@ -9,13 +9,21 @@ import {
 
 import {
   getDates,
+  dateInfo,
   ApiResponse,
+  HotelSortOption,
+  parseAsHotelSort,
   parseAsShowToggle,
 } from './helpers/hotel-list';
+import {
+  fetchMaxDiscountRoomForHotel,
+  MaxDiscountRoom,
+} from './helpers/max-discount-room';
 
+import { DateObject } from 'react-multi-date-picker';
 import { HotelListContent } from './HotelListContent';
 import { axiosInstance } from '@/utils/axios';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueries } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef } from 'react';
 import { useQueryState, parseAsArrayOf, parseAsInteger } from 'nuqs';
 
@@ -33,6 +41,7 @@ export function HotelList() {
   const [residenceType] = useQueryState('residence-type', parseAsArrayOf(parseAsInteger));
   const [hotelFacilities] = useQueryState('hotel-facilities', parseAsArrayOf(parseAsInteger));
   const [roomFacilities] = useQueryState('room-facilities', parseAsArrayOf(parseAsInteger));
+  const [sort, setSort] = useQueryState('sort', parseAsHotelSort);
 
   // کانتکست‌ها
   const { confirmedValue: dates } = useDatePickerContext();
@@ -71,6 +80,7 @@ export function HotelList() {
     if (amazingHotels === 'show') params.set('amazing-hotels', 'show');
     if (suggestedHotels === 'show') params.set('suggested-hotels', 'show');
     if (lastMinute === 'show') params.set('last-minute', 'show');
+    if (sort) params.set('sort', sort);
 
     return params.toString();
   }, [
@@ -88,6 +98,7 @@ export function HotelList() {
     amazingHotels,
     suggestedHotels,
     lastMinute,
+    sort,
   ]);
 
   // ۲. فراخوانی API به صورت صفحه‌بندی پشت‌صحنه (Infinite Scroll)
@@ -103,6 +114,8 @@ export function HotelList() {
   } = useInfiniteQuery<ApiResponse>({
     queryKey: ['hotel-list', queryStringWithoutPage],
     initialPageParam: 1,
+    staleTime: 1000 * 60 * 5,
+    gcTime: 1000 * 60 * 10,
     retry: 2,
     retryDelay: (attempt) => Math.min(1000 * (attempt + 1), 3000),
     queryFn: ({ pageParam }) => {
@@ -120,15 +133,120 @@ export function HotelList() {
 
   // یکپارچه‌سازی لیست همه صفحات لود شده زیر هم
   const hotels = useMemo(() => {
-    if (!data?.pages) return undefined;
-    return data.pages.flatMap((pageItem) => pageItem?.data?.results ?? []);
+    if (!data?.pages || !Array.isArray(data.pages)) return undefined;
+    return data.pages.flatMap((pageItem) =>
+      Array.isArray(pageItem?.data?.results) ? pageItem.data.results : [],
+    );
   }, [data?.pages]);
 
+  const effectiveStartDate = useMemo(
+    () =>
+      startDate && startDate !== 'undefined'
+        ? startDate
+        : new DateObject(dateInfo).format('YYYY-MM-DD'),
+    [startDate],
+  );
+
+  const effectiveEndDate = useMemo(
+    () =>
+      endDate && endDate !== 'undefined'
+        ? endDate
+        : new DateObject(dateInfo).add(1, 'days').format('YYYY-MM-DD'),
+    [endDate],
+  );
+
+  const discountedHotelSlugs = useMemo(() => {
+    if (!hotels || hotels.length === 0) return [];
+    const seen = new Set<string>();
+    const slugs: string[] = [];
+
+    for (const h of hotels) {
+      const raw = h as any;
+      const slug = String(raw?.slug || raw?.hotel_slug || '').trim();
+      const hasAnyDiscount =
+        Number(raw?.discount_percentage || 0) > 0 ||
+        Number(raw?.last_minute_discount_percent || 0) > 0 ||
+        Boolean(
+          raw?.is_last_minute ||
+            raw?.is_last_minute_active ||
+            raw?.has_last_minute ||
+            raw?.price_info?.is_last_minute,
+        );
+
+      if (slug && hasAnyDiscount && !seen.has(slug)) {
+        seen.add(slug);
+        slugs.push(slug);
+      }
+    }
+
+    return slugs;
+  }, [hotels]);
+
+  const maxDiscountQueries = useQueries({
+    queries: discountedHotelSlugs.map((slug) => ({
+      queryKey: [
+        'hotel-max-discount-room',
+        slug,
+        effectiveStartDate,
+        effectiveEndDate,
+        queryPassengers,
+      ],
+      queryFn: () =>
+        fetchMaxDiscountRoomForHotel(
+          slug,
+          effectiveStartDate,
+          effectiveEndDate,
+          queryPassengers,
+        ),
+      staleTime: 1000 * 60 * 5,
+      gcTime: 1000 * 60 * 10,
+      retry: 1,
+    })),
+  });
+
+  const maxDiscountSignature = maxDiscountQueries
+    .map((q, i) =>
+      q.data
+        ? `${discountedHotelSlugs[i]}:${q.data.discountPct}:${q.data.finalPrice}:${q.data.originalPrice}:${q.data.roomName}`
+        : '',
+    )
+    .join('|');
+
+  const enrichedHotels = useMemo(() => {
+    if (!hotels) return undefined;
+
+    const bySlug = new Map<string, MaxDiscountRoom>();
+    discountedHotelSlugs.forEach((slug, i) => {
+      const bestRoom = maxDiscountQueries[i]?.data;
+      if (bestRoom) {
+        bySlug.set(slug, bestRoom);
+      }
+    });
+
+    if (bySlug.size === 0) return hotels;
+
+    return hotels.map((h) => {
+      const raw = h as any;
+      const slug = String(raw?.slug || raw?.hotel_slug || '').trim();
+      const bestRoom = slug ? bySlug.get(slug) : undefined;
+      if (!bestRoom) return h;
+
+      return {
+        ...h,
+        price: bestRoom.originalPrice,
+        price_after_discount: bestRoom.finalPrice,
+        discount_percentage: bestRoom.discountPct,
+        total_price: bestRoom.finalPrice,
+        original_total_price: bestRoom.originalPrice,
+        is_last_minute: bestRoom.isLastMinute ?? raw?.is_last_minute,
+        best_discount_room_name: bestRoom.roomName,
+      };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hotels, discountedHotelSlugs, maxDiscountSignature]);
+
   const isPending = status === 'pending';
-  const totalCount =
-    (data?.pages?.[0]?.data as { count?: number } | undefined)?.count ??
-    hotels?.length ??
-    null;
+  const totalCount = enrichedHotels?.length ?? null;
 
   // ۳. آپدیت کانتکست
   useEffect(() => {
@@ -164,9 +282,13 @@ export function HotelList() {
       <HotelListContent
         status={status}
         city={city}
+        sort={sort}
+        onSortChange={(nextSort: HotelSortOption) => {
+          setSort(nextSort);
+        }}
         // هنگام لود صفحه بعدی لیست قبلی پرش نداشته باشد
         isFetching={isFetching && !isFetchingNextPage}
-        data={hotels}
+        data={enrichedHotels}
         // صفر گذاشته شد تا دکمه‌های شماره‌صفحه داخل HotelListContent مخفی شوند
         totalPages={0}
         onRetry={() => {
@@ -185,9 +307,7 @@ export function HotelList() {
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-300" />
           </span>
           <span>
-            {isFetchingNextPage
-              ? 'در حال بارگذاری هتل‌های بیشتر...'
-              : 'در حال نمایش نتایج بیشتر'}
+            {isFetchingNextPage ? 'نمایش هتل‌های بیشتر...' : 'ادامه فهرست هتل‌ها'}
           </span>
         </div>
       )}

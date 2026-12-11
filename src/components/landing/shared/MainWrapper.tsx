@@ -13,7 +13,6 @@ import { Suspense, useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import AuthHandler from './AuthHandler';
-import { Toaster } from '@/components/ui/sooner';
 import { generalInstance } from '@/utils/services';
 
 import { ServerError } from './ServerError';

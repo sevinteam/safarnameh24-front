@@ -54,10 +54,12 @@ export default function NumberOfNights(props: Props) {
               </span>
             </div>
           ) : (
-            <div className="space-y-3">
-              <span>مدت شب اقامت</span>
+            <div className="flex flex-col items-start gap-y-3 text-cs08">
+              <span className="text-cs08 font-extrabold text-zinc-800">
+                مدت شب اقامت
+              </span>
 
-              <div className="bg-zinc-200/50 text-zinc-600 font-semibold h-12 px-4 flex items-center gap-1 rounded-lg">
+              <div className="flex h-12 w-full items-center gap-1 rounded-lg bg-zinc-200/50 px-4 font-semibold text-zinc-600">
                 <span>{numberOfNights > 0 ? numberOfNights : '-'}</span>
                 <span>شب</span>
               </div>

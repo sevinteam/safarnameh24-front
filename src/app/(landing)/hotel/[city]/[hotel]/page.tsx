@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { cache, Suspense } from 'react';
 import {
   dehydrate,
@@ -43,6 +43,7 @@ import Sharing from '@/components/landing/modules/hotel/molecules/sharing/Sharin
 import { FavoriteButton } from '@/components/landing/modules/hotel/molecules/favorite-button';
 import MImageGallery from '@/components/landing/modules/hotel/molecules/pictures-gallery/MImageGallery';
 import DImageGallery from '@/components/landing/modules/hotel/molecules/pictures-gallery/LSPicturesGallery';
+import { ConnectionFallbackCard } from '@/components/landing/modules/home/HomeConnectionFallback';
 
 type Props = {
   params: Promise<{
@@ -206,23 +207,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     getHotelTags(hotelSlug),
   ]);
 
-  const decodedSlug = safeDecode(hotelSlug).replace(/-/g, ' ');
   const citySlug = hotelData?.city_slug || city;
   const canonicalUrl =
     seo?.canonical_url || `${SITE_URL}/hotel/${citySlug}/${hotelSlug}`;
 
   const hotelDisplayName = hotelData?.name
     ? `هتل ${hotelData.stars ? `${hotelData.stars} ستاره ` : ''}${hotelData.name}${hotelData.city_name ? ` ${hotelData.city_name}` : ''}`
-    : `هتل ${decodedSlug}`;
+    : 'هتل';
 
   const fallbackTitle = hotelData?.name
     ? `رزرو هتل ${hotelData.name} در ${hotelData.city_name || 'ایران'} با بهترین قیمت | ${SITE_NAME}`
-    : `رزرو ${hotelDisplayName} با بهترین قیمت | ${SITE_NAME}`;
+    : `رزرو آنلاین هتل | ${SITE_NAME}`;
   const rawDesc =
     descriptionData?.description?.replace(/\s+/g, ' ').trim() || '';
   const fallbackDescription = hotelData?.name
     ? `رزرو آنلاین هتل ${hotelData.name} در ${hotelData.city_name || ''} (${hotelDisplayName}) با تضمین بهترین قیمت، مشاهده عکس‌ها، امکانات، نظرات مسافران و صدور آنی واچر در ${SITE_NAME}.${rawDesc ? ` ${rawDesc.slice(0, 70)}` : ''}`
-    : `رزرو آنلاین هتل ${decodedSlug} با بهترین قیمت و پشتیبانی ۲۴ ساعته در ${SITE_NAME}.`;
+    : `رزرو آنلاین هتل‌های ایران و جهان با تضمین بهترین قیمت و پشتیبانی ۲۴ ساعته در ${SITE_NAME}.`;
 
   const title = seo?.title_tag?.trim() || fallbackTitle;
   const description = seo?.description?.trim() || fallbackDescription;
@@ -240,7 +240,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     hotelData?.name,
     hotelData?.city_name,
   );
-  const shouldIndex = !seo?.no_index;
+  const shouldIndex = Boolean(hotelData?.name) && !seo?.no_index;
 
   return {
     title,
@@ -343,6 +343,10 @@ export default async function Hotel({ params }: Props) {
   ];
 
   if (!hotelData) {
+    const mainConfig = await fetchBackendJson('/config/main', 0, 2500);
+    if (!mainConfig) {
+      return <ConnectionFallbackCard />;
+    }
     notFound();
   }
 
@@ -351,7 +355,9 @@ export default async function Hotel({ params }: Props) {
     safeDecode(city).trim().toLowerCase() !==
       String(hotelData.city_slug).trim().toLowerCase()
   ) {
-    notFound();
+    permanentRedirect(
+      `/hotel/${encodeURIComponent(hotelData.city_slug)}/${encodeURIComponent(hotelSlug)}`,
+    );
   }
 
   const citySlug = hotelData.city_slug || city;
@@ -671,7 +677,7 @@ export default async function Hotel({ params }: Props) {
           </StickyArea>
 
           <div className="relative mt-5 flex flex-col gap-14 lg:mt-8 lg:gap-20">
-            <div className="-mb-10 flex flex-col gap-2 lg:-mb-14">
+            <div className="sr-only -mb-10 flex flex-col gap-2 lg:-mb-14">
               <nav
                 aria-label="مسیر صفحه"
                 className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-zinc-500"
@@ -703,14 +709,13 @@ export default async function Hotel({ params }: Props) {
                 </span>
               </nav>
 
-              <div className="sr-only">
-                <h1>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-base font-extrabold text-zinc-900 sm:text-lg lg:text-xl">
                   رزرو {hotelFullName}
-                  {hotelData.stars ? ` (${hotelData.stars} ستاره)` : ''}
                 </h1>
-                {hotelData.city_name && (
-                  <span>
-                    رزرو آنلاین هتل {hotelData.name} در {hotelData.city_name}
+                {Number(hotelData.stars) > 0 && (
+                  <span className="rounded-lg bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-700 border border-amber-200/80">
+                    {hotelData.stars} ستاره
                   </span>
                 )}
               </div>

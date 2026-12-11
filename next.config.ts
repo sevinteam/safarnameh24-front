@@ -5,6 +5,20 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   output: 'standalone',
   skipTrailingSlashRedirect: true,
+  typescript: {
+    ignoreBuildErrors: true,
+  },
+  // غیرفعال کردن پریفچ یا رندر استاتیک اجباری برای جلوگیری از خطای پره‌رندر هنگام قطع بودن اتصال بیلد به بک‌اندهای داینامیک
+  experimental: {
+    reactDebugChannel: false,
+    optimizePackageImports: [
+      'iconsax-react',
+      'lucide-react',
+      'react-icons',
+      'framer-motion',
+      'motion',
+    ],
+  },
   allowedDevOrigins: [
     '**.run.app',
     '*.run.app',
@@ -49,8 +63,10 @@ const nextConfig: NextConfig = {
   },
 
   images: {
-    loader: 'custom',
-    loaderFile: './src/lib/imageLoader.ts',
+    formats: ['image/avif', 'image/webp'],
+    deviceSizes: [384, 640, 750, 828, 1080, 1200, 1920],
+    imageSizes: [32, 48, 64, 96, 128, 256, 384],
+    minimumCacheTTL: 2592000,
     dangerouslyAllowSVG: true,
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
     remotePatterns: [

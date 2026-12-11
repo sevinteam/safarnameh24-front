@@ -7,7 +7,6 @@ import { useCheckAuth } from '@/hooks';
 
 import AuthGuardReaction from './AuthGuardReaction';
 import { usePathname, useRouter } from 'next/navigation';
-import IconsaxIcons from '@/components/icons/iconsaxIcons';
 
 // --------------------------------------------
 
@@ -31,9 +30,8 @@ export default function UserFavorites() {
         className="flex flex-col items-center gap-1 overflow-hidden lg:hidden"
         onClick={handleClick}
       >
-        <IconsaxIcons
+        <Heart
           size={18}
-          name={'Heart'}
           variant={isActive ? 'Bold' : 'Outline'}
           color={isActive ? '#27272a' : '#71717a'}
         />

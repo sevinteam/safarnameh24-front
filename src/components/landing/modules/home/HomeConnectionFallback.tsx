@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   WifiOff,
@@ -12,95 +12,44 @@ import {
   Headset,
 } from 'lucide-react';
 import { clearProxyUnreachable } from '@/utils/proxyFallback';
+import { resetBackendDownStatus } from '@/utils/backendStatus';
+import { generalInstance } from '@/utils/services';
 
-const CORE_HOME_QUERY_KEYS = [
-  'main-configs',
-  'config-slides',
-  'config-advantages',
-  'suggested-hotels',
-  'most-visited-cities',
-  'best-hotels',
-] as const;
+type ConnectionFallbackCardProps = {
+  onRetry?: () => Promise<void> | void;
+};
 
-function hasArrayItems(data: any): boolean {
-  if (Array.isArray(data)) return data.length > 0;
-  if (Array.isArray(data?.data)) return data.data.length > 0;
-  return false;
-}
-
-export function HomeConnectionFallback() {
+export function ConnectionFallbackCard({
+  onRetry,
+}: ConnectionFallbackCardProps = {}) {
   const queryClient = useQueryClient();
-  const [showFallback, setShowFallback] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
-
-  useEffect(() => {
-    const evaluate = () => {
-      const cache = queryClient.getQueryCache();
-      let errorCount = 0;
-      let slidesErrored = false;
-      let hasAnyContent = false;
-      let pendingCount = 0;
-
-      for (const key of CORE_HOME_QUERY_KEYS) {
-        const query = cache.find({ queryKey: [key] });
-        if (!query) continue;
-
-        const { status, fetchStatus, data } = query.state;
-        if (status === 'pending' && fetchStatus === 'fetching') {
-          pendingCount += 1;
-        }
-        if (status === 'error') {
-          errorCount += 1;
-          if (key === 'config-slides') {
-            slidesErrored = true;
-          }
-        }
-        if (
-          status === 'success' &&
-          key !== 'main-configs' &&
-          hasArrayItems(data)
-        ) {
-          hasAnyContent = true;
-        }
-      }
-
-      const shouldShow =
-        !hasAnyContent &&
-        (slidesErrored ||
-          errorCount >= 2 ||
-          (errorCount > 0 && pendingCount === 0));
-
-      setShowFallback(shouldShow);
-      if (pendingCount === 0) {
-        setIsRetrying(false);
-      }
-    };
-
-    evaluate();
-    const unsubscribe = queryClient.getQueryCache().subscribe(() => {
-      evaluate();
-    });
-
-    return () => {
-      unsubscribe();
-    };
-  }, [queryClient]);
-
-  if (!showFallback) return null;
 
   const handleRetry = async () => {
     setIsRetrying(true);
     clearProxyUnreachable();
+    resetBackendDownStatus();
+
+    try {
+      await generalInstance('/config/main');
+    } catch {
+      // Backend failure interceptor will automatically restore fallback state
+    }
+
+    if (onRetry) {
+      await onRetry();
+    }
+
     await queryClient.invalidateQueries();
     await queryClient.refetchQueries({ type: 'active' });
-    setTimeout(() => setIsRetrying(false), 1200);
+    setTimeout(() => setIsRetrying(false), 1000);
   };
 
   return (
     <section
       dir="rtl"
       aria-live="polite"
-      className="mx-auto w-full rounded-2xl border border-zinc-200/80 bg-white p-6 shadow-[0_1rem_2.5rem_rgba(0,0,0,0.04)] sm:p-10 lg:mt-8"
+      className="mx-auto mt-6 w-full rounded-2xl border border-zinc-200/80 bg-white p-6 shadow-[0_1rem_2.5rem_rgba(0,0,0,0.04)] sm:p-10 lg:mt-10"
     >
       <div className="flex flex-col items-center text-center">
         <div className="mb-5 flex size-16 items-center justify-center rounded-2xl bg-cs-red/10 text-cs-red ring-1 ring-cs-red/20">
@@ -112,9 +61,9 @@ export function HomeConnectionFallback() {
         </h2>
 
         <p className="mt-3 max-w-xl text-sm font-medium leading-7 text-zinc-600 sm:text-base">
-          دریافت فهرست هتل‌ها و اطلاعات صفحه اصلی با اختلال یا کندی موقت مواجه
-          شده است. لطفاً اتصال اینترنت خود را بررسی کرده و چند لحظه دیگر دوباره
-          تلاش کنید.
+          دریافت فهرست هتل‌ها و اطلاعات سایت با اختلال یا کندی موقت مواجه شده
+          است. لطفاً اتصال اینترنت خود را بررسی کرده و چند لحظه دیگر دوباره تلاش
+          کنید.
         </p>
 
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
@@ -192,4 +141,9 @@ export function HomeConnectionFallback() {
       </div>
     </section>
   );
+}
+
+export function HomeConnectionFallback() {
+  // توسط BackendConnectionGate در لایوت اصلی مدیریت می‌شود تا هنگام قطع بک‌اند فقط همین کارت نمایش داده شود
+  return null;
 }

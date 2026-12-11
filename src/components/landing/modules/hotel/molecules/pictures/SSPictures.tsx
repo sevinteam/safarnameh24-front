@@ -53,12 +53,18 @@ export default function SSPictures(props: Props) {
                   <Image
                     fill
                     priority={index === 0}
-                    src={picture}
+                    loading={index === 0 ? undefined : 'lazy'}
+                    src={
+                      picture.startsWith('http://')
+                        ? picture.replace('http://', 'https://')
+                        : picture
+                    }
                     alt={
                       hotelName
                         ? `تصویر ${index + 1} ${hotelName}`
                         : `تصویر ${index + 1} هتل`
                     }
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     className="object-cover"
                   />
                 </SwiperSlide>

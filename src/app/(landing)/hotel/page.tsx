@@ -383,7 +383,14 @@ export default async function BestHotels({ searchParams }: Props) {
           </aside>
 
           <div className="space-y-12 lg:space-y-16">
-            <Suspense fallback={<div>در حال بارگذاری هتل‌ها...</div>}>
+            <Suspense
+              fallback={
+                <div className="space-y-4">
+                  <div className="h-56 w-full animate-pulse rounded-2xl bg-zinc-200/70" />
+                  <div className="h-56 w-full animate-pulse rounded-2xl bg-zinc-200/70" />
+                </div>
+              }
+            >
               <SuggestedHotels />
               <AmazingHotels />
               <HotelList />
@@ -391,16 +398,14 @@ export default async function BestHotels({ searchParams }: Props) {
           </div>
         </div>
 
-        <div className="sr-only">
-          <CitySeoDirectory
-            cityName={cityName || undefined}
-            citySlug={cityInfo?.slug}
-            seoMeta={cityInfo?.seoMeta}
-            backendSeo={backendSeo}
-            hotels={cityOrListHotels}
-            cities={allCities}
-          />
-        </div>
+        <CitySeoDirectory
+          cityName={cityName || undefined}
+          citySlug={cityInfo?.slug}
+          seoMeta={cityInfo?.seoMeta}
+          backendSeo={backendSeo}
+          hotels={cityOrListHotels}
+          cities={allCities}
+        />
       </main>
     </>
   );

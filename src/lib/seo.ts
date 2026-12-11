@@ -230,9 +230,9 @@ export const fetchAllHotelsForSitemap = cache(
     );
     if (firstPage?.results?.length) {
       collected.unshift(...firstPage.results);
-      const totalPages = Math.min(firstPage.total_pages || 1, 15);
-      for (let start = 2; start <= totalPages; start += 4) {
-        const group = [start, start + 1, start + 2, start + 3].filter(
+      const totalPages = Math.min(firstPage.total_pages || 1, 100);
+      for (let start = 2; start <= totalPages; start += 5) {
+        const group = [start, start + 1, start + 2, start + 3, start + 4].filter(
           (p) => p <= totalPages,
         );
         const resGroup = await Promise.allSettled(
@@ -361,6 +361,27 @@ export const fetchAllCitiesForSeo = cache(async () => {
   return Array.from(bySlug.values());
 });
 
+export type HotelIntroSummary = {
+  id?: number;
+  name?: string;
+  city_name?: string;
+  city_slug?: string;
+  stars?: number;
+  logo_preview?: string;
+};
+
+export const fetchHotelIntroductionBySlug = cache(
+  async (slug: string): Promise<HotelIntroSummary | null> => {
+    const clean = safeDecode(slug || '').trim();
+    if (!clean) return null;
+    return fetchBackendJson<HotelIntroSummary>(
+      `/hotel/hotels/${encodeURIComponent(clean)}/introduction/`,
+      3600,
+      3000,
+    );
+  },
+);
+
 export const resolveCitySeoData = cache(
   async (
     citySlugOrName: string,
@@ -377,9 +398,11 @@ export const resolveCitySeoData = cache(
 
     const allCities = await fetchAllCitiesForSeo();
     const lower = clean.toLowerCase();
+    const slugified = lower.replace(/\s+/g, '-');
     const matched = allCities.find(
       (c) =>
         c.slug.toLowerCase() === lower ||
+        c.slug.toLowerCase() === slugified ||
         normalizeCityInput(c.name) === clean ||
         c.name === clean,
     );
@@ -402,11 +425,40 @@ export const resolveCitySeoData = cache(
       };
     }
 
-    return {
-      slug: lower.replace(/\s+/g, '-'),
-      name: clean,
-      province: clean,
-    };
+    // Check backend hotels or SEO config for valid cities not in the static list
+    const [bestFilterCity, backendSeo] = await Promise.all([
+      fetchBackendJson<BestFilterResponse>(
+        `/hotel/hotels/best-filter/?page=1&city=${encodeURIComponent(clean)}`,
+        1800,
+        2500,
+      ),
+      fetchCitySeoFromBackend(slugified),
+    ]);
+
+    const firstHotelCity = bestFilterCity?.results?.[0]?.city;
+    if (firstHotelCity?.name && firstHotelCity?.slug) {
+      const provinceName =
+        typeof firstHotelCity.province === 'object' &&
+        firstHotelCity.province !== null
+          ? firstHotelCity.province.name || firstHotelCity.name
+          : firstHotelCity.province || firstHotelCity.name;
+      return {
+        slug: firstHotelCity.slug,
+        name: firstHotelCity.name,
+        province: provinceName,
+      };
+    }
+
+    if (backendSeo?.intro_title || backendSeo?.title_tag) {
+      return {
+        slug: slugified,
+        name: backendSeo.intro_title?.replace(/^رزرو\s*(آنلاین\s*)?هتل(‌های)?\s*/i, '').trim() || clean,
+        province: clean,
+      };
+    }
+
+    // Never fabricate a fake city from an unknown English slug (e.g. a hotel slug like espinas-palace)
+    return null;
   },
 );
 
@@ -495,6 +547,16 @@ type SocialMediaItem = {
 };
 
 export const fetchSiteGlobalSeoData = cache(async () => {
+  if (process.env.NODE_ENV === 'development') {
+    return {
+      mainConfig: null as MainConfig | null,
+      phone: '+982122347613',
+      email: 'zarvantrip@gmail.com',
+      address: 'تهران، خیابان سمیه، خیابان پورموسی، پلاک ۲۷، واحد ۴',
+      sameAs: [] as string[],
+    };
+  }
+
   const [mainConfig, contactInfo, socialMedia] = await Promise.all([
     fetchBackendJson<MainConfig>('/config/main/', 3600, 1500),
     fetchBackendJson<ContactItem[]>('/config/contact-info/', 3600, 1500),
@@ -580,4 +642,71 @@ export const fetchCitySeoFromBackend = cache(
     );
   },
 );
+
+export type SitemapXmlUrlEntry = {
+  loc: string;
+  lastmod?: string;
+  changefreq?: 'always' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'never';
+  priority?: number;
+  images?: Array<{
+    loc: string;
+    title?: string;
+  }>;
+};
+
+export function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+export function buildSitemapIndexXml(
+  sitemaps: Array<{ loc: string; lastmod?: string }>,
+): string {
+  const rows = sitemaps
+    .map(
+      (item) =>
+        `  <sitemap>\n    <loc>${escapeXml(item.loc)}</loc>${
+          item.lastmod ? `\n    <lastmod>${escapeXml(item.lastmod)}</lastmod>` : ''
+        }\n  </sitemap>`,
+    )
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows}\n</sitemapindex>\n`;
+}
+
+export function buildUrlSetXml(entries: SitemapXmlUrlEntry[]): string {
+  const rows = entries
+    .map((entry) => {
+      const imageTags = (entry.images ?? [])
+        .filter((img) => Boolean(img?.loc))
+        .map(
+          (img) =>
+            `\n    <image:image>\n      <image:loc>${escapeXml(img.loc)}</image:loc>${
+              img.title
+                ? `\n      <image:title>${escapeXml(img.title)}</image:title>`
+                : ''
+            }\n    </image:image>`,
+        )
+        .join('');
+
+      return `  <url>\n    <loc>${escapeXml(entry.loc)}</loc>${
+        entry.lastmod ? `\n    <lastmod>${escapeXml(entry.lastmod)}</lastmod>` : ''
+      }${
+        entry.changefreq
+          ? `\n    <changefreq>${entry.changefreq}</changefreq>`
+          : ''
+      }${
+        typeof entry.priority === 'number'
+          ? `\n    <priority>${entry.priority.toFixed(2)}</priority>`
+          : ''
+      }${imageTags}\n  </url>`;
+    })
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${rows}\n</urlset>\n`;
+}
 

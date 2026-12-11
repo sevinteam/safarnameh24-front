@@ -2,6 +2,8 @@ export * from './reaction';
 export * from './ServerError';
 export * from './header/Header';
 export * from './footer/Footer';
+export * from './brand';
+export * from './container';
 export * from './bottom-bar/BottomBar';
 export * from './topbar-config/TopBarConfig';
 export * from './suggested-hotel/SuggestedHotel';

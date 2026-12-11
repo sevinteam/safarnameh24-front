@@ -2,7 +2,6 @@
 
 import {
   useDatePickerContext,
-  usePassengersContext,
   useHotelOrCityContext,
 } from '@/context';
 
@@ -11,7 +10,6 @@ import { useEffect, useState } from 'react';
 import { dateInfo } from '@/helpers/date-picker';
 
 import NumberOfNights from '@/components/landing/shared/search/NumberOfNights';
-import Passengers from '@/components/landing/shared/search/passengers/Passengers';
 import CityOrHotel from '@/components/landing/shared/search/city-hotel/CityOrHotel';
 import { DDatePicker } from '@/components/landing/shared/search/date-picker/DDatePicker';
 
@@ -88,7 +86,7 @@ export default function SearchAndFilter() {
   }, [cityOrHotel, dates]);
 
   return (
-    <div className="absolute inset-x-6 bottom-6 z-10 flex h-28 items-center gap-6 rounded-3xl border bg-[--clr-main-light] px-12 shadow-2xl shadow-black/5 xl:inset-x-36 xl:-bottom-14 xl:gap-8">
+    <div className="absolute inset-x-6 bottom-6 z-10 flex h-28 items-center gap-6 rounded-3xl border bg-white px-12 shadow-2xl shadow-black/5 xl:inset-x-36 xl:-bottom-16 xl:gap-8">
       <CityOrHotel
         scrollBehavior
         sideOffset={50}

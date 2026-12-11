@@ -55,7 +55,14 @@ export default function BestSellingHotelA(props: Props) {
           <Image
             width={300}
             height={300}
-            src={main_image}
+            loading="lazy"
+            quality={75}
+            sizes="128px"
+            src={
+              main_image.startsWith('http://')
+                ? main_image.replace('http://', 'https://')
+                : main_image
+            }
             alt={'hotel-picture'}
             referrerPolicy="no-referrer"
             className="full-size object-cover"

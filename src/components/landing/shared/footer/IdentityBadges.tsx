@@ -73,9 +73,16 @@ export default function IdentityBadges() {
               className="bg-zinc-100 h-28 p-4 flex-center overflow-hidden rounded-cs-10"
             >
               <Image
-                width={200}
-                height={200}
-                src={badge.image}
+                width={128}
+                height={128}
+                loading="lazy"
+                quality={75}
+                sizes="128px"
+                src={
+                  badge.image.startsWith('http://')
+                    ? badge.image.replace('http://', 'https://')
+                    : badge.image
+                }
                 alt="identity-badge"
                 referrerPolicy="no-referrer"
                 className="full-size object-contain"

@@ -31,11 +31,14 @@ function BannerCard({
   sizes: string;
   priority?: boolean;
 }) {
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(priority);
 
-  const src = banner.image.startsWith('/media/')
+  const rawSrc = banner.image.startsWith('/media/')
     ? `https://cps.zarvantrip.com${banner.image}`
     : banner.image;
+  const src = rawSrc.startsWith('http://')
+    ? rawSrc.replace('http://', 'https://')
+    : rawSrc;
 
   const href =
     banner.link?.trim().replace(/^https?:\/\/(www\.)?zarvantrip\.com/i, '') ||
@@ -46,21 +49,24 @@ function BannerCard({
       href={href}
       target={href.startsWith('http') ? '_blank' : undefined}
       rel={href.startsWith('http') ? 'noopener noreferrer' : undefined}
-      className="relative block h-full w-full overflow-hidden rounded-2xl bg-zinc-200/70"
+      className="relative block h-full w-full overflow-hidden rounded-2xl bg-zinc-200/70 lg:rounded-3xl"
     >
       {!loaded && (
-        <Skeleton className="absolute inset-0 z-10 h-full w-full rounded-2xl" />
+        <Skeleton className="absolute inset-0 z-10 h-full w-full rounded-2xl lg:rounded-3xl" />
       )}
+
       <Image
         fill
         priority={priority}
+        loading={priority ? undefined : 'lazy'}
+        quality={75}
         src={src}
         alt={banner.title || 'پیشنهاد ویژه زروان تریپ'}
         sizes={sizes}
         referrerPolicy="no-referrer"
         onLoad={() => setLoaded(true)}
-        onError={() => setLoaded(false)}
-        className={`object-cover transition-opacity duration-300 ${
+        onError={() => setLoaded(true)}
+        className={`object-cover transition-opacity duration-200 ${
           loaded ? 'opacity-100' : 'opacity-0'
         }`}
       />
@@ -79,11 +85,11 @@ export function AdvertisingBanners() {
   if (status === 'pending') {
     return (
       <section aria-label="بنرهای تبلیغاتی" className="w-full">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2.1fr_1fr]">
-          <Skeleton className="aspect-[1240/453] w-full rounded-2xl lg:aspect-auto lg:h-[244px] xl:h-[304px]" />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1">
-            <Skeleton className="aspect-[1070/427] w-full rounded-2xl lg:aspect-auto lg:h-[114px] xl:h-[144px]" />
-            <Skeleton className="aspect-[1070/427] w-full rounded-2xl lg:aspect-auto lg:h-[114px] xl:h-[144px]" />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2.1fr_1fr] lg:gap-5">
+          <Skeleton className="aspect-[1240/453] w-full rounded-2xl lg:aspect-auto lg:h-[270px] lg:rounded-3xl xl:h-[330px]" />
+          <div className="hidden lg:grid lg:grid-cols-1 lg:gap-5">
+            <Skeleton className="aspect-[1070/427] w-full rounded-2xl lg:aspect-auto lg:h-[127px] lg:rounded-3xl xl:h-[157px]" />
+            <Skeleton className="aspect-[1070/427] w-full rounded-2xl lg:aspect-auto lg:h-[127px] lg:rounded-3xl xl:h-[157px]" />
           </div>
         </div>
       </section>
@@ -107,14 +113,14 @@ export function AdvertisingBanners() {
   return (
     <section aria-label="پیشنهادها و بنرهای ویژه" className="w-full">
       <div
-        className={`grid grid-cols-1 gap-4 ${
+        className={`grid grid-cols-1 gap-4 lg:gap-5 ${
           hasSide ? 'lg:grid-cols-[2.1fr_1fr]' : ''
         }`}
       >
         <div
           className={`relative w-full overflow-hidden rounded-2xl ${
             hasSide
-              ? 'aspect-[1240/453] lg:aspect-auto lg:h-[244px] xl:h-[304px]'
+              ? 'aspect-[1240/453] lg:aspect-auto lg:h-[270px] xl:h-[330px]'
               : 'aspect-[1240/453]'
           }`}
         >
@@ -127,7 +133,11 @@ export function AdvertisingBanners() {
             speed={900}
             autoplay={
               mainSlides.length > 1
-                ? { delay: 8000, pauseOnMouseEnter: true, disableOnInteraction: false }
+                ? {
+                    delay: 8000,
+                    pauseOnMouseEnter: true,
+                    disableOnInteraction: false,
+                  }
                 : false
             }
             modules={[Autoplay, EffectFade, Navigation]}
@@ -137,11 +147,18 @@ export function AdvertisingBanners() {
             className="h-full w-full"
           >
             {mainSlides.map((slide, idx) => (
-              <SwiperSlide key={`${slide.order}-${idx}`} className="relative h-full w-full">
+              <SwiperSlide
+                key={`${slide.order}-${idx}`}
+                className="relative h-full w-full"
+              >
                 <BannerCard
                   banner={slide}
                   priority={idx === 0}
-                  sizes={hasSide ? '(max-width: 1024px) 100vw, 66vw' : '100vw'}
+                  sizes={
+                    hasSide
+                      ? '(max-width: 1024px) calc(100vw - 40px), 820px'
+                      : '(max-width: 1024px) calc(100vw - 40px), 1240px'
+                  }
                 />
               </SwiperSlide>
             ))}
@@ -170,27 +187,19 @@ export function AdvertisingBanners() {
         </div>
 
         {hasSide && (
-          <div
-            className={`grid grid-cols-1 gap-4 lg:grid-cols-1 ${
-              singleSide ? '' : 'sm:grid-cols-2'
-            }`}
-          >
+          <div className="hidden lg:grid lg:grid-cols-1 lg:gap-5">
             {sideBanners.map((banner, idx) => (
               <div
                 key={`${banner.order}-${idx}`}
                 className={
                   singleSide
-                    ? 'aspect-[1070/427] w-full lg:aspect-auto lg:h-[244px] xl:h-[304px]'
-                    : 'aspect-[1070/427] w-full lg:aspect-auto lg:h-[114px] xl:h-[144px]'
+                    ? 'aspect-[1070/427] w-full lg:aspect-auto lg:h-[270px] xl:h-[330px]'
+                    : 'aspect-[1070/427] w-full lg:aspect-auto lg:h-[127px] xl:h-[157px]'
                 }
               >
                 <BannerCard
                   banner={banner}
-                  sizes={
-                    singleSide
-                      ? '(max-width: 1024px) 100vw, 33vw'
-                      : '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw'
-                  }
+                  sizes="(min-width: 1024px) 420px, 1px"
                 />
               </div>
             ))}
