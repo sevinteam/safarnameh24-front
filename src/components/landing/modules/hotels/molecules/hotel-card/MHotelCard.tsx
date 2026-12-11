@@ -64,15 +64,20 @@ export const MHotelCard = memo(function MHotelCard(props: Props) {
       {/* === Image | Discount-Percentage === */}
       <div className="relative m-2 h-44 shrink-0 overflow-hidden rounded-cs-10 bg-zinc-100">
         {main_image ? (
-          <Image
-            fill
-            src={main_image}
-            alt={`هتل ${name} در ${city?.name || ''}`}
-            priority={index < 2} // کارت‌های اول بلافاصله و با اولویت در موبایل لود شوند
-            loading={index < 2 ? undefined : 'lazy'}
-            sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
-            className="object-cover"
-          />
+            <Image
+              fill
+              src={
+                main_image.startsWith('http://')
+                  ? main_image.replace('http://', 'https://')
+                  : main_image
+              }
+              alt={`هتل ${name} در ${city?.name || ''}`}
+              priority={index < 2} // کارت‌های اول بلافاصله و با اولویت در موبایل لود شوند
+              loading={index < 2 ? undefined : 'lazy'}
+              quality={75}
+              sizes="(max-width: 767px) calc(100vw - 40px), 50vw"
+              className="object-cover"
+            />
         ) : (
           <div className="full-size flex-center bg-zinc-100 text-xs text-zinc-400">
             تصویر موجود نیست

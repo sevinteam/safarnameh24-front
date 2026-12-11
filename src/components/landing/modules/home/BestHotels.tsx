@@ -88,8 +88,15 @@ export function BestHotels() {
                     <Image
                       width={200}
                       height={200}
+                      loading="lazy"
+                      quality={75}
+                      sizes="(max-width: 640px) 128px, 160px"
                       alt="hotel-logo"
-                      src={hotel.image_logo_hotel}
+                      src={
+                        hotel.image_logo_hotel.startsWith('http://')
+                          ? hotel.image_logo_hotel.replace('http://', 'https://')
+                          : hotel.image_logo_hotel
+                      }
                       referrerPolicy="no-referrer"
                       className="full-size object-contain"
                     />

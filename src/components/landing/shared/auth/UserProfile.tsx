@@ -35,10 +35,15 @@ export default function UserProfile(props: Props) {
 
   const user = {
     phoneNumber: userInfo?.phone_number ?? '',
-    wallet: userInfo?.total_purchase_formatted ?? '',
-    name: userInfo
-      ? `${userInfo.first_name} ${userInfo.last_name}`
-      : 'حساب کاربری',
+    wallet:
+      userInfo?.wallet?.balance_formatted ??
+      (typeof userInfo?.wallet?.balance === 'number'
+        ? `${userInfo.wallet.balance.toLocaleString('fa-IR')} تومان`
+        : ''),
+    name:
+      userInfo && (userInfo.first_name || userInfo.last_name)
+        ? `${userInfo.first_name || ''} ${userInfo.last_name || ''}`.trim()
+        : 'حساب کاربری',
   };
 
   const image = userInfo?.image;

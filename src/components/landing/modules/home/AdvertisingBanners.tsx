@@ -31,11 +31,14 @@ function BannerCard({
   sizes: string;
   priority?: boolean;
 }) {
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(priority);
 
-  const src = banner.image.startsWith('/media/')
+  const rawSrc = banner.image.startsWith('/media/')
     ? `https://cps.zarvantrip.com${banner.image}`
     : banner.image;
+  const src = rawSrc.startsWith('http://')
+    ? rawSrc.replace('http://', 'https://')
+    : rawSrc;
 
   const href =
     banner.link?.trim().replace(/^https?:\/\/(www\.)?zarvantrip\.com/i, '') ||
@@ -55,13 +58,15 @@ function BannerCard({
       <Image
         fill
         priority={priority}
+        loading={priority ? undefined : 'lazy'}
+        quality={75}
         src={src}
         alt={banner.title || 'پیشنهاد ویژه زروان تریپ'}
         sizes={sizes}
         referrerPolicy="no-referrer"
         onLoad={() => setLoaded(true)}
-        onError={() => setLoaded(false)}
-        className={`object-cover transition-opacity duration-300 ${
+        onError={() => setLoaded(true)}
+        className={`object-cover transition-opacity duration-200 ${
           loaded ? 'opacity-100' : 'opacity-0'
         }`}
       />
@@ -82,7 +87,7 @@ export function AdvertisingBanners() {
       <section aria-label="بنرهای تبلیغاتی" className="w-full">
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2.1fr_1fr] lg:gap-5">
           <Skeleton className="aspect-[1240/453] w-full rounded-2xl lg:aspect-auto lg:h-[270px] lg:rounded-3xl xl:h-[330px]" />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:gap-5">
+          <div className="hidden lg:grid lg:grid-cols-1 lg:gap-5">
             <Skeleton className="aspect-[1070/427] w-full rounded-2xl lg:aspect-auto lg:h-[127px] lg:rounded-3xl xl:h-[157px]" />
             <Skeleton className="aspect-[1070/427] w-full rounded-2xl lg:aspect-auto lg:h-[127px] lg:rounded-3xl xl:h-[157px]" />
           </div>
@@ -149,7 +154,11 @@ export function AdvertisingBanners() {
                 <BannerCard
                   banner={slide}
                   priority={idx === 0}
-                  sizes={hasSide ? '(max-width: 1024px) 100vw, 66vw' : '100vw'}
+                  sizes={
+                    hasSide
+                      ? '(max-width: 1024px) calc(100vw - 40px), 820px'
+                      : '(max-width: 1024px) calc(100vw - 40px), 1240px'
+                  }
                 />
               </SwiperSlide>
             ))}
@@ -178,11 +187,7 @@ export function AdvertisingBanners() {
         </div>
 
         {hasSide && (
-          <div
-            className={`grid grid-cols-1 gap-4 lg:grid-cols-1 lg:gap-5 ${
-              singleSide ? '' : 'sm:grid-cols-2'
-            }`}
-          >
+          <div className="hidden lg:grid lg:grid-cols-1 lg:gap-5">
             {sideBanners.map((banner, idx) => (
               <div
                 key={`${banner.order}-${idx}`}
@@ -194,11 +199,7 @@ export function AdvertisingBanners() {
               >
                 <BannerCard
                   banner={banner}
-                  sizes={
-                    singleSide
-                      ? '(max-width: 1024px) 100vw, 33vw'
-                      : '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw'
-                  }
+                  sizes="(min-width: 1024px) 420px, 1px"
                 />
               </div>
             ))}

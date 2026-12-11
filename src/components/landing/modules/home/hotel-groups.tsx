@@ -83,8 +83,15 @@ export function HotelGroups() {
                     {hotel?.image_logo_hotel && (
                       <Image
                         fill
+                        loading="lazy"
+                        quality={75}
+                        sizes="(max-width: 640px) 110px, 140px"
                         alt={logoAlt}
-                        src={hotel.image_logo_hotel}
+                        src={
+                          hotel.image_logo_hotel.startsWith('http://')
+                            ? hotel.image_logo_hotel.replace('http://', 'https://')
+                            : hotel.image_logo_hotel
+                        }
                         referrerPolicy="no-referrer"
                         className="full-size object-contain"
                       />

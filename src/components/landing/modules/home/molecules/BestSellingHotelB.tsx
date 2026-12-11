@@ -50,9 +50,16 @@ export default function BestSellingHotelB(props: Props) {
       <div className="relative bg-zinc-100 h-[11.5rem] overflow-hidden rounded-xl">
         {main_image && (
           <Image
-            src={main_image}
+            src={
+              main_image.startsWith('http://')
+                ? main_image.replace('http://', 'https://')
+                : main_image
+            }
             width={400}
             height={200}
+            loading="lazy"
+            quality={75}
+            sizes="(max-width: 640px) 280px, 340px"
             alt={'hotel-picture'}
             referrerPolicy="no-referrer"
             className="full-size object-cover"

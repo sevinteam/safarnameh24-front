@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import heroImage from '@/assets/images/hero-section.svg';
+import heroImage from '@/assets/images/hero-section.webp';
 import SearchAndFilter from './molecules/SearchAndFilter';
 
 // ---------------------------
@@ -12,7 +12,9 @@ export function HeroSection() {
 
         <Image
           fill
-          priority
+          loading="lazy"
+          quality={75}
+          sizes="(min-width: 1024px) 1280px, 1px"
           src={heroImage}
           alt="زروان تریپ - رزرو آنلاین هتل در سراسر ایران با بهترین قیمت"
           className="z-10 object-cover"

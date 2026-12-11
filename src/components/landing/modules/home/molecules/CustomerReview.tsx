@@ -48,9 +48,16 @@ export default function CustomerReview(props: Props) {
         <div className="relative bg-zinc-100 w-12 overflow-hidden rounded-lg">
           {commenter_image && (
             <Image
-              width={100}
-              height={100}
-              src={commenter_image}
+              width={64}
+              height={64}
+              loading="lazy"
+              quality={75}
+              sizes="48px"
+              src={
+                commenter_image.startsWith('http://')
+                  ? commenter_image.replace('http://', 'https://')
+                  : commenter_image
+              }
               alt="customer-avatar"
               referrerPolicy="no-referrer"
               className="full-size object-cover"

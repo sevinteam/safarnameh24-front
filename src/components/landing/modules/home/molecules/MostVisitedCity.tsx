@@ -25,9 +25,16 @@ export default function MostVisitedCity(props: Props) {
         {image && (
           <Image
             alt={name}
-            src={image}
+            src={
+              image.startsWith('http://')
+                ? image.replace('http://', 'https://')
+                : image
+            }
             width={300}
             height={300}
+            loading="lazy"
+            quality={75}
+            sizes="(max-width: 640px) 176px, 240px"
             referrerPolicy="no-referrer"
             className="full-size object-cover"
           />

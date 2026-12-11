@@ -114,6 +114,7 @@ const interFont = localFont({
     },
   ],
   variable: '--font-inter',
+  display: 'swap',
   preload: false,
 });
 
@@ -139,6 +140,7 @@ const iranSansFont = localFont({
     { path: '../../public/font/woff2/IRANSansX-BlackD4.woff2', weight: '900' },
   ],
   variable: '--font-sans',
+  display: 'swap',
 });
 
 export const metadata: Metadata = {

@@ -13,17 +13,18 @@ import { LoginTrigger } from './login-trigger';
 
 export default function AuthHandler() {
   const { isAuthenticated, loading: authLoading } = useCheckAuth();
-  
-  const { isLoading: profileLoading, data: personalData } =
-  useQuery<GETPersonalProfile>({
-    enabled: isAuthenticated && !authLoading,
-    retry: false,
-    queryKey: ['natural-profiles'],
-    queryFn: () =>
-      axiosInstance('/natural-profiles/').then((data) => data.data),
-  });
 
-  console.log('personal-data',personalData);
+  const { isLoading: profileLoading, data: personalData } =
+    useQuery<GETPersonalProfile>({
+      enabled: isAuthenticated && !authLoading,
+      retry: false,
+      staleTime: 0,
+      refetchOnMount: 'always',
+      refetchOnWindowFocus: true,
+      queryKey: ['natural-profiles'],
+      queryFn: () =>
+        axiosInstance('/natural-profiles/').then((data) => data.data),
+    });
 
   if (authLoading || profileLoading) {
     return (
@@ -31,10 +32,6 @@ export default function AuthHandler() {
         <LoaderCircle className="size-5 animate-spin text-neutral-400" />
       </div>
     );
-  }
-
-  if (isAuthenticated && personalData) {
-    return <UserProfile userInfo={personalData} />;
   }
 
   if (isAuthenticated) {

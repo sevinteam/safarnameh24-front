@@ -104,11 +104,16 @@ export const DHotelCard = memo(function DHotelCard(props: Props) {
           {main_image ? (
             <Image
               fill
-              src={main_image}
+              src={
+                main_image.startsWith('http://')
+                  ? main_image.replace('http://', 'https://')
+                  : main_image
+              }
               alt={`هتل ${name} در ${city?.name || ''}`}
               priority={index < 2}
               loading={index < 2 ? undefined : 'lazy'}
-              sizes="248px"
+              quality={75}
+              sizes="208px"
               className="object-cover"
             />
           ) : (

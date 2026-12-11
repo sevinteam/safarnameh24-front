@@ -27,6 +27,8 @@ export function Brand(props: Props) {
     >
       <Image
         priority
+        quality={80}
+        sizes="56px"
         src={logo}
         alt={title}
         className={cn(

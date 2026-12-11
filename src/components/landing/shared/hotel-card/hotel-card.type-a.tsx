@@ -8,7 +8,6 @@ import { hotelAmenities } from './/config';
 import { getRatingTier } from './get-ranking-tier';
 import { formatNumber } from './format-number';
 import { HotelCard as HotelCardProps } from './config';
-import hotel_image from '@/assets/images/hero-section.svg';
 import { cn } from '@/utils/utils';
 
 type Props = {
@@ -123,8 +122,15 @@ export default function HotelCardTypeA(props: Props) {
         {hotelImage ? (
           <Image
             fill
-            src={hotelImage}
+            src={
+              hotelImage.startsWith('http://')
+                ? hotelImage.replace('http://', 'https://')
+                : hotelImage
+            }
             alt={formattedInfo.name}
+            loading="lazy"
+            quality={75}
+            sizes="(max-width: 640px) 288px, (max-width: 1024px) 50vw, 310px"
             className="z-10 object-cover"
           />
         ) : (

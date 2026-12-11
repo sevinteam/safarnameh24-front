@@ -1,12 +1,9 @@
 import { Metadata } from 'next';
 import {
   Features,
-  BestHotels,
   HeroSection,
   AmazingHotels,
   SuggestedHotels,
-  CustomerReviews,
-  BestSellingHotels,
   HotelGroups,
   FAQ,
   HomeSeoGuide,
@@ -18,7 +15,6 @@ import {
 import StickyArea from '@/components/landing/shared/StickyArea';
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from '@/lib/seo';
 import { HOTEL_FAQS } from '@/components/landing/modules/home/faq/constants';
-import { RecommendedHotels } from '@/components/landing/shared/hotel-card/recommended-hotels';
 
 export const metadata: Metadata = {
   title: `${SITE_NAME} | رزرو آنلاین هتل تهران، مشهد و سراسر ایران با بهترین قیمت`,
