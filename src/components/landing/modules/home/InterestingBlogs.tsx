@@ -19,7 +19,7 @@ export function InterestingBlogs() {
   return (
     <div className="-mb-4 -ml-5 lg:ml-0">
       <TopBarConfig
-        viewAllHref="/tourism-magazine"
+        viewAllHref="/blog"
         title={{ type: 'single', text: 'بلاگ های جذاب' }}
         prevClickFunc={() => swiperRef.current?.slidePrev()}
         nextClickFunc={() => swiperRef.current?.slideNext()}
@@ -52,6 +52,9 @@ export function InterestingBlogs() {
                   <Image
                     width={300}
                     height={300}
+                    loading="lazy"
+                    quality={75}
+                    sizes="(max-width: 640px) 268px, 300px"
                     alt="blog-post"
                     src={blog.image}
                     className="full-size object-cover"

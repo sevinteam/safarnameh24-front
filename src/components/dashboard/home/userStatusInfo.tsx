@@ -10,11 +10,14 @@ import { ICHoriz3Dots } from '@/components/icons/ICHoriz3Dots';
 import * as DropDown from '@/components/ui/dropdown-menu';
 import { UserInfoBarChart } from './userInfoBarCharts';
 import { ICChartDown } from '@/components/icons/ICChartDown';
+import { Skeleton } from '@/components/ui/skeleton';
 
 // Creating and eporting UserStatusInfo component as default
 export default function UserStatusInfo({
   className,
   data,
+  loading = false,
+  zeroLabel,
 }: UserStatusInfoComponentPropsType): ReactNode {
   // Defining states of component
   const [mode, setMode] = useState<string>('normal'); // values: normal, bar
@@ -44,9 +47,13 @@ export default function UserStatusInfo({
             {data.title}
           </span>
           <span className="lg:text-cs75 text-[10px] font-semibold text-black truncate block text-right">
-            {data.value.count !== 0
-              ? `${numberSeparation(data.value.count)} ${data.value.unit}`
-              : `${data.value.unit} نداشتید!`}
+            {loading ? (
+              <Skeleton className="h-[14px] w-24 rounded inline-block align-middle" />
+            ) : data.value.count !== 0 ? (
+              `${numberSeparation(data.value.count)} ${data.value.unit}`
+            ) : (
+              zeroLabel ?? `${data.value.unit} نداشتید!`
+            )}
           </span>
         </div>
       </div>
@@ -61,10 +68,13 @@ export default function UserStatusInfo({
               data.value.count === 0 ? 'flex items-center justify-end' : '',
             )}
           >
-            {data.value.count === 0 ? (
+            {data.barMode.value.length === 0 ? (
               <ICChartDown className="w-[40px] ml-2 aspect-square block" />
             ) : (
-              <UserInfoBarChart />
+              <UserInfoBarChart
+                data={data.barMode.value}
+                unit={data.barMode.unit}
+              />
             )}
           </div>
         ) : (

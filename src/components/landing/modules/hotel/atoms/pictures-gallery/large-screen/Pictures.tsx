@@ -1,8 +1,8 @@
 import 'swiper/css';
-// import './swiper.css';
 import 'swiper/css/pagination';
 import 'swiper/css/navigation';
 import '@/styles/swiper-pagination.css';
+import '@/styles/swiper.css';
 
 import Image from 'next/image';
 import { Swiper, SwiperSlide } from 'swiper/react';
@@ -13,17 +13,19 @@ type Props = {
   pictures: string[];
   ref: React.RefObject<SwiperType | null>;
   setActiveIndex: (index: number) => void;
+  initialSlide?: number;
 };
 
 // --------------------------------
 
 export default function Pictures(props: Props) {
-  const { pictures, ref, setActiveIndex } = props;
+  const { pictures, ref, setActiveIndex, initialSlide = 0 } = props;
 
   return (
     <div className="full-size">
       <Swiper
         slidesPerView={1}
+        initialSlide={initialSlide}
         pagination={{
           enabled: true,
           clickable: true,
@@ -34,7 +36,12 @@ export default function Pictures(props: Props) {
         }}
         modules={[Pagination, Navigation]}
         className="swiper-pagination-dynamic-custom DHotelGallery-swiper"
-        onSwiper={(swiper) => (ref.current = swiper)}
+        onSwiper={(swiper) => {
+          ref.current = swiper;
+          if (swiper.activeIndex !== initialSlide) {
+            swiper.slideTo(initialSlide, 0);
+          }
+        }}
         onSlideChange={(swiper) => setActiveIndex(swiper.activeIndex)}
       >
         {pictures?.map(
@@ -47,6 +54,7 @@ export default function Pictures(props: Props) {
                 <Image
                   fill
                   src={image}
+                  sizes="(max-width: 1024px) 70vw, 704px"
                   alt="hotel-picture"
                   className="object-cover"
                 />

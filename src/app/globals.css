@@ -7,7 +7,7 @@
 @tailwind utilities;
 
 :root {
-  --clr-main-light: #f8f8f8;
+  --clr-main-light: #fafafa;
 }
 
 html {
@@ -85,3 +85,15 @@ html {
   animation: strokeDraw 2.5s linear infinite;
 }
 
+/* Prevent auto-zoom on input focus on iOS / mobile / tablet */
+@media screen and (max-width: 1024px) {
+  input[type='text'],
+  input[type='number'],
+  input[type='email'],
+  input[type='tel'],
+  input[type='search'],
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}

@@ -2,6 +2,7 @@ import { City, Hotel } from '@/types/landing';
 import { usePathname } from 'next/navigation';
 import CityOrHotelItem from './CityOrHotelItem';
 import { Skeleton } from '@/components/ui/skeleton';
+import { extractResidenceTypeName } from './format-residence-label';
 
 type Props = {
   isPending: boolean;
@@ -44,9 +45,15 @@ export function CityOrHotelList(props: Props) {
                   type="city"
                   info={{
                     city: city.name,
-                    citySlug: (city as { slug?: string } | undefined)?.slug || '',
-                    province: city.province.name,
-                    residence: city.hotels_number,
+                    citySlug:
+                      (city as { slug?: string } | undefined)?.slug || '',
+                    province:
+                      typeof city.province === 'object' && city.province !== null
+                        ? (city.province as any)?.name || ''
+                        : typeof city.province === 'string'
+                          ? city.province
+                          : '',
+                    residence: city.hotels_number || 0,
                   }}
                   handleClose={handleClose}
                 />
@@ -74,6 +81,9 @@ export function CityOrHotelList(props: Props) {
                       (hotel.city as { slug?: string } | undefined)?.slug ||
                       (hotel as any)?.city_slug ||
                       '',
+                    residenceType: extractResidenceTypeName(
+                      hotel.residence_type,
+                    ),
                   }}
                   handleClose={handleClose}
                 />

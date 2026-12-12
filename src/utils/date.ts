@@ -50,13 +50,44 @@ export function isMinutesPassed(
   }
 }
 
+function parseDateTarget(iso?: string | null): moment.Moment | null {
+  if (!iso) return null;
+  const trimmed = String(iso).trim();
+  const hasTime = trimmed.includes('T') || /\d{2}:\d{2}/.test(trimmed);
+  if (/^(13|14)\d{2}[-/]/.test(trimmed)) {
+    const target = hasTime
+      ? moment(trimmed, ['jYYYY/jMM/jDD HH:mm:ss', 'jYYYY/jMM/jDD HH:mm', 'jYYYY-jMM-jDD HH:mm:ss', 'jYYYY-jMM-jDD HH:mm'])
+      : moment(trimmed, ['jYYYY/jMM/jDD', 'jYYYY-jMM-jDD']).endOf('day');
+    return target.isValid() ? target : null;
+  }
+  const target = hasTime
+    ? moment(trimmed)
+    : moment(trimmed, 'YYYY-MM-DD').endOf('day');
+  return target.isValid() ? target : null;
+}
+
+export function isExpiredISO(iso?: string | null): boolean {
+  const target = parseDateTarget(iso);
+  if (!target) return false;
+  return target.isBefore(moment());
+}
+
 export function isNearISO(
   iso: string,
   threshold: { value: number; unit: moment.unitOfTime.DurationConstructor } = { value: 7, unit: "day" }
 ) {
-  const t = moment(iso);
-  if (!t.isValid()) return false;
+  if (isExpiredISO(iso)) return false;
+  const t = parseDateTarget(iso);
+  if (!t) return false;
   const now = moment();
-  const diff = Math.abs(t.diff(now, threshold.unit));
-  return diff <= threshold.value;
+  const diff = t.diff(now, threshold.unit);
+  return diff >= 0 && diff <= threshold.value;
+}
+
+export function getRemainingDaysISO(iso?: string | null): number | null {
+  const target = parseDateTarget(iso);
+  if (!target) return null;
+  const todayStart = moment().startOf('day');
+  const targetStart = target.clone().startOf('day');
+  return targetStart.diff(todayStart, 'days');
 }

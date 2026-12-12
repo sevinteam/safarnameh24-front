@@ -2,7 +2,9 @@ import { Header } from '@/components/landing/shared/header/Header';
 import { Footer } from '@/components/landing/shared/footer/Footer';
 import UserAccount from '@/components/landing/shared/auth/UserAccount';
 import { BottomBar } from '@/components/landing/shared/bottom-bar/BottomBar';
+import { BackendConnectionGate } from '@/components/landing/shared/BackendConnectionGate';
 import { Metadata } from 'next';
+import { HeaderV2 } from '@/components/landing/shared/header-v2/header';
 
 // متا دیتای عمومی برای صفحات لندینگ
 export const metadata: Metadata = {
@@ -40,16 +42,16 @@ export default function LandingLayout(props: Props) {
   return (
     <>
       <UserAccount />
+      <HeaderV2 />
 
-      <main className="mx-auto max-w-screen-template">
-        <Header />
+      <div className="mx-auto max-w-screen-template">
+        {/* <Header /> */}
 
-        {/* برای بهتر شدن سئو، محتوا را داخل تگ main اصلی قرار دادیم */}
-        <section className="mx-5 mb-20">{props.children}</section>
-
-        <BottomBar />
-        <Footer />
-      </main>
+        <BackendConnectionGate footer={<Footer />}>
+          {/* برای بهتر شدن سئو، محتوا را داخل تگ main اصلی قرار دادیم */}
+          <section className="mx-5 mb-20">{props.children}</section>
+        </BackendConnectionGate>
+      </div>
     </>
   );
 }

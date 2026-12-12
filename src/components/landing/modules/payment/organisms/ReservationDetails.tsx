@@ -22,6 +22,7 @@ export function ReservationDetails() {
 
   const { data, status } = useQuery<Response>({
     queryKey: ['reservation-detail'],
+    enabled: Boolean(trackingCode),
     queryFn: () =>
       axiosInstance(`/hotel/reservation/reservation-detail/${trackingCode}/`),
   });
@@ -62,7 +63,11 @@ export function ReservationDetails() {
           title="هتل"
           icon="Buliding"
           isLoading={isLoading}
-          value={`${detail?.hotel_name} - ${detail?.hotel_star} ستاره`}
+          value={
+            Number(detail?.hotel_star) > 0
+              ? `${detail?.hotel_name} - ${detail?.hotel_star} ستاره`
+              : `${detail?.hotel_name ?? ''}`
+          }
           isError={status === 'error'}
         />
 

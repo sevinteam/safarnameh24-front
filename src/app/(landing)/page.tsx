@@ -1,30 +1,37 @@
 import { Metadata } from 'next';
 import {
-  Services,
-  BestHotels,
+  Features,
   HeroSection,
   AmazingHotels,
   SuggestedHotels,
-  CustomerReviews,
-  BestSellingHotels,
+  HotelGroups,
+  FAQ,
+  HomeSeoGuide,
   MostVisitedCities,
   AdvertisingBanners,
+  HomeConnectionFallback,
 } from '@/components/landing/modules/home';
 
 import StickyArea from '@/components/landing/shared/StickyArea';
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from '@/lib/seo';
+import { HOTEL_FAQS } from '@/components/landing/modules/home/faq/constants';
 
 export const metadata: Metadata = {
-  title: `${SITE_NAME} | رزرو آنلاین هتل با بهترین قیمت و تخفیف ویژه`,
+  title: `${SITE_NAME} | رزرو آنلاین هتل تهران، مشهد و سراسر ایران با بهترین قیمت`,
   description:
-    'در سفرنامه ۲۴ بهترین هتل‌های ایران و جهان را با تضمین ارزان‌ترین قیمت، تخفیف‌های شگفت‌انگیز، مشاهده عکس و نظرات مسافران و پشتیبانی ۲۴ ساعته رزرو کنید.',
+    'در سفرنامه ۲۴ بهترین هتل‌های تهران، مشهد، شیراز، اصفهان، کیش و سراسر ایران را با تضمین ارزان‌ترین قیمت، تخفیف ویژه، مشاهده عکس و نظرات مسافران و پشتیبانی ۲۴ ساعته رزرو کنید.',
   keywords: [
     'سفرنامه ۲۴',
-    'ZarvanTrip',
+    'Safarnameh24',
     'رزرو هتل',
     'رزرو آنلاین هتل',
     'رزرو هتل تهران',
     'رزرو هتل مشهد',
+    'رزرو هتل شیراز',
+    'رزرو هتل اصفهان',
+    'رزرو هتل کیش',
+    'رزرو هتل اسپیناس در تهران',
+    'رزرو هتل اسپیناس پالاس در تهران',
     'هتل تخفیف دار',
     'بهترین هتل ها',
     'رزرو هتل ارزان',
@@ -56,11 +63,31 @@ export const metadata: Metadata = {
   },
 };
 
-export default function Home() {
+export default async function Home() {
+  const faqJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    '@id': `${SITE_URL}/#faq`,
+    mainEntity: HOTEL_FAQS.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.answer,
+      },
+    })),
+  };
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+      />
+
       <h1 className="sr-only">
-        رزرو آنلاین هتل‌های داخلی و خارجی با بهترین قیمت در سفرنامه ۲۴
+        رزرو آنلاین هتل تهران، مشهد، شیراز، اصفهان، کیش و سراسر ایران با بهترین
+        قیمت در سفرنامه ۲۴
       </h1>
 
       <StickyArea
@@ -69,16 +96,17 @@ export default function Home() {
         searchbarStatus={{ static: true, fixed: true }}
       />
 
-      <main className="mt-5 flex flex-col gap-14 lg:mt-0 lg:gap-20">
+      <main className="mt-5 flex flex-col gap-16 lg:mt-0 lg:gap-20">
         <HeroSection />
-        <Services />
-        <SuggestedHotels />
-        <MostVisitedCities />
-        <AmazingHotels />
+        <HomeConnectionFallback />
         <AdvertisingBanners />
-        <BestSellingHotels />
-        <BestHotels />
-        <CustomerReviews />
+        <AmazingHotels />
+        <MostVisitedCities />
+        <SuggestedHotels />
+        <Features />
+        <HotelGroups />
+        <HomeSeoGuide />
+        <FAQ />
       </main>
     </>
   );

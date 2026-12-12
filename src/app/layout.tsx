@@ -1,5 +1,5 @@
 import './globals.css';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import Script from 'next/script';
 
@@ -114,6 +114,8 @@ const interFont = localFont({
     },
   ],
   variable: '--font-inter',
+  display: 'swap',
+  preload: false,
 });
 
 const iranSansFont = localFont({
@@ -138,6 +140,7 @@ const iranSansFont = localFont({
     { path: '../../public/font/woff2/IRANSansX-BlackD4.woff2', weight: '900' },
   ],
   variable: '--font-sans',
+  display: 'swap',
 });
 
 export const metadata: Metadata = {
@@ -184,6 +187,14 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: 'cover',
+};
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -209,7 +220,7 @@ export default async function RootLayout({
         },
         description:
           mainConfig?.footer_description?.replace(/\s+/g, ' ').trim() ||
-          'زروان‌تریپ، سامانه رزرو آنلاین هتل در ایران با پشتیبانی ۲۴ ساعته.',
+          'سفرنامه ۲۴، سامانه رزرو آنلاین هتل در ایران با پشتیبانی ۲۴ ساعته.',
         email,
         telephone: phone,
         address: {
@@ -249,20 +260,10 @@ export default async function RootLayout({
     ],
   };
 
+  const isProd = process.env.NODE_ENV === 'production';
+
   return (
     <html lang="fa" dir="rtl">
-      <head>
-        {/* Google Tag Manager */}
-        <Script id="google-tag-manager" strategy="afterInteractive">
-          {`
-            (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-            new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-            j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-            'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-            })(window,document,'script','dataLayer','${GTM_ID}');
-          `}
-        </Script>
-      </head>
       <body
         className={cn(
           interFont.variable,
@@ -271,15 +272,38 @@ export default async function RootLayout({
         )}
         suppressHydrationWarning
       >
-        {/* Google Tag Manager (noscript) */}
-        <noscript>
-          <iframe
-            src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`}
-            height="0"
-            width="0"
-            style={{ display: 'none', visibility: 'hidden' }}
-          />
-        </noscript>
+        {isProd && (
+          <>
+            {/* Google Tag Manager */}
+            <Script id="google-tag-manager" strategy="afterInteractive">
+              {`
+                (function(w,d,s,l,i){
+                  var h=w.location&&w.location.hostname;
+                  if(h!=='safarnameh24.com'&&h!=='www.safarnameh24.com'){return;}
+                  w[l]=w[l]||[];w[l].push({'gtm.start':
+                  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+                  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+                  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+                })(window,document,'script','dataLayer','${GTM_ID}');
+              `}
+            </Script>
+
+            {/* Google Tag Manager (noscript) */}
+            <noscript>
+              <iframe
+                src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`}
+                height="0"
+                width="0"
+                style={{ display: 'none', visibility: 'hidden' }}
+              />
+            </noscript>
+          </>
+        )}
+
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd) }}
+        />
 
         <script
           type="application/ld+json"

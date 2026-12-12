@@ -17,10 +17,10 @@ export default function Description() {
     queryFn: () => generalInstance('/config/main'),
   });
 
-  const title = data?.data.footer_title;
-  const desc = data?.data.footer_description;
-
-  if (status !== 'pending' && !title && !desc) return null;
+  const title = data?.data?.footer_title || 'سفرنامه ۲۴ | Safarnameh24';
+  const desc =
+    data?.data?.footer_description ||
+    'سفرنامه ۲۴، سامانه رزرو آنلاین هتل در ایران است. هتل‌ها و اقامتگاه‌های شهرهای مختلف را بررسی کنید، امکانات و قیمت‌ها را مقایسه کنید و متناسب با نیازتان با پشتیبانی ۲۴ ساعته رزرو انجام دهید.';
 
   return (
     <div className="w-full flex flex-col items-center">

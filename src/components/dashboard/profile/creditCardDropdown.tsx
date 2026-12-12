@@ -41,19 +41,31 @@ export default function CreditCardDropDown({
 
   // Using useEffect to set width of trigger
   useEffect(() => {
-    if (triggerRef.current) {
-      setOpened(false);
+    const updateWidth = () => {
+      if (triggerRef.current) {
+        setOpened(false);
+        setTriggerWidth(triggerRef.current.offsetWidth);
+      }
+    };
+
+    updateWidth();
+    window.addEventListener('resize', updateWidth);
+    return () => window.removeEventListener('resize', updateWidth);
+  }, []);
+
+  useEffect(() => {
+    if (isOpened && triggerRef.current) {
       setTriggerWidth(triggerRef.current.offsetWidth);
     }
-  }, [window.innerWidth]);
+  }, [isOpened]);
 
   // Defining a function to handle 4 by 4 sortings
   const seprateVal = (val: string | number): string =>
     numberSeparation(val.toString().replace(/\s+/g, ''), ' ', 4);
 
   // Defining variables
-  const dataToRender = useLegalInfo ? useLegalInfo : userInfo.card_numbers;
-  const filtredData = dataToRender;
+  const dataToRender = useLegalInfo ?? userInfo?.card_numbers;
+  const filtredData = Array.isArray(dataToRender) ? dataToRender : [];
 
   // Conditional rendering
   if (useSheba) {
@@ -200,37 +212,41 @@ export default function CreditCardDropDown({
                 </Link>
               </div>
             )}
-            {filtredData.map((item, index) => (
-              <DropdownMenuItem
-                key={index}
-                dir="rtl"
-                onClick={() => {
-                  onValueChange && onValueChange(item.card_number, item.iban, item.id);
-                }}
-                className={
-                  'transition-all duration-500 hover:bg-gray-100 !cursor-pointer p-3 w-full flex items-center justify-between gap-3'
-                }
-              >
-                <div className="flex items-center justify-star gap-3">
-                  <BankIcon
-                    className="size-7 shrink-0"
-                    name={
-                      getBankFromCard(item.card_number.slice(0, 6))?.type ||
-                      'unknown'
-                    }
-                  />
-                  <span className="text-cs65 font-semibold text-black truncate block text-right">
-                    {getBankFromCard(item.card_number)?.name || 'نامعلوم'}
-                  </span>
-                </div>
-                <span
-                  className="text-cs65 font-semibold text-black truncate block text-left"
-                  dir="ltr"
+            {filtredData.map((item, index) => {
+              const cardNumber = item?.card_number || '';
+              return (
+                <DropdownMenuItem
+                  key={item?.id ?? index}
+                  dir="rtl"
+                  onClick={() => {
+                    onValueChange &&
+                      onValueChange(cardNumber, item?.iban || '', item?.id);
+                  }}
+                  className={
+                    'transition-all duration-500 hover:bg-gray-100 !cursor-pointer p-3 w-full flex items-center justify-between gap-3'
+                  }
                 >
-                  {numberSeparation(item.card_number, ' - ', 4)}
-                </span>
-              </DropdownMenuItem>
-            ))}
+                  <div className="flex items-center justify-star gap-3">
+                    <BankIcon
+                      className="size-7 shrink-0"
+                      name={
+                        getBankFromCard(cardNumber.slice(0, 6))?.type ||
+                        'unknown'
+                      }
+                    />
+                    <span className="text-cs65 font-semibold text-black truncate block text-right">
+                      {getBankFromCard(cardNumber)?.name || 'نامعلوم'}
+                    </span>
+                  </div>
+                  <span
+                    className="text-cs65 font-semibold text-black truncate block text-left"
+                    dir="ltr"
+                  >
+                    {numberSeparation(cardNumber, ' - ', 4)}
+                  </span>
+                </DropdownMenuItem>
+              );
+            })}
             {side === 'bottom' && filtredData.length < 2 && !hideCreate && (
               <div className="p-3">
                 <Link

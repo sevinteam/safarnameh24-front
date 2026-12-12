@@ -19,6 +19,7 @@ async function forwardWalletCallback(req: NextRequest, method: 'GET' | 'POST') {
       headers,
       body,
       redirect: 'manual',
+      signal: AbortSignal.timeout(8000),
     });
 
     const location = backendRes.headers.get('location');

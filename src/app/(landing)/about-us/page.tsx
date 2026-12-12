@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   keywords: [
     'درباره سفرنامه ۲۴',
     'سفرنامه ۲۴',
-    'ZarvanTrip',
+    'Safarnameh24',
     'رزرو هتل',
     'رزرو آنلاین هتل',
     'بهترین هتل‌ها',

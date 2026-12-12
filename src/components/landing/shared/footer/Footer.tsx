@@ -63,7 +63,7 @@ export function Footer() {
           mt-auto
           hidden
           grid-cols-[2fr_1fr]
-          grid-rows-[112px_278px]
+          grid-rows-[minmax(112px,auto)_278px]
           gap-6
           xl:grid
         "

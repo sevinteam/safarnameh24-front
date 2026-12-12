@@ -16,6 +16,7 @@ import { phoneNumberValidator } from '@persian-tools/persian-tools';
 import useUserInfo from '@/hooks/dashboard/useUserInfo';
 import toast from '../../ui/customSonner/toast';
 import useApiMutation from '@/hooks/dashboard/useApiMutation';
+import { useQueryClient } from '@tanstack/react-query';
 
 // Defining form schema
 const formSchema = z.object({
@@ -54,9 +55,10 @@ type formType = z.infer<typeof formSchema>;
 
 // Creating and exporting BuySubscriptionDialog component as default
 export default function BuySubscriptionDialog({
-  open, onOpenChange, id
+  open, onOpenChange, id, title
 }: BuySubscriptionDialogPropsType): JSX.Element {
   // Defining hooks
+  const queryClient = useQueryClient();
   const userInfo = useUserInfo();
   const form = useForm<formType>({
     resolver: zodResolver(formSchema),
@@ -73,6 +75,9 @@ export default function BuySubscriptionDialog({
     isFormData: true,
     options: {
       onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
+        queryClient.invalidateQueries({ queryKey: ["current-subscription"] });
+        queryClient.invalidateQueries({ queryKey: ["subscription-chart"] });
         toast({
           title: "خرید اشتراک موفقیت امیز بود!",
           description: "مشتری عزیز, پس از تایید ما اشتراک جدید شما فعال میشود.",
@@ -104,9 +109,13 @@ export default function BuySubscriptionDialog({
   // Using useEffect to reset values
   useEffect(() => {
     if (!open) {
-      form.reset();
+      form.reset({
+        name: `${userInfo.first_name || ''} ${userInfo.last_name || ''}`.trim(),
+        nationalCode: userInfo.national_code || '',
+        phoneNumber: userInfo.phone_number || '',
+      });
     }
-  }, [open])
+  }, [open, userInfo.first_name, userInfo.last_name, userInfo.national_code, userInfo.phone_number, form])
 
   // Returning JSX
   return (
@@ -115,7 +124,7 @@ export default function BuySubscriptionDialog({
         <DialogContent className="w-full lg:max-w-[450px] max-w-full gap-0 p-0 lg:rounded-xl rounded-none">
           <DialogHeader className='flex !flex-row items-center justify-between gap-3 border-b border-b-black/10 w-full px-4 h-[50px]'>
             <DialogTitle className="text-right lg:text-[14px] text-[12px] font-bold text-black truncate flex-1">
-              خرید اشتراک
+              {title || 'خرید اشتراک'}
             </DialogTitle>
             <DialogClose className='shrink-0 !mt-0' asChild>
               <button>
@@ -174,7 +183,7 @@ export default function BuySubscriptionDialog({
                 error={form.formState.errors.file?.message}
                 onChange={(e) => {
                   const files = e.currentTarget.files;
-                  if (files) {
+                  if (files && files[0]) {
                     form.setValue("file", files[0]);
                   }
                 }}

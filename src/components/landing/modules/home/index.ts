@@ -1,5 +1,5 @@
 export * from './HeroSection';
-export * from './Services';
+export * from './features/features';
 export * from './SuggestedHotels';
 export * from './MostVisitedCities';
 export * from './AmazingHotels';
@@ -8,3 +8,7 @@ export * from './BestSellingHotels';
 export * from './BestHotels';
 export * from './InterestingBlogs';
 export * from './CustomerReviews';
+export * from './hotel-groups';
+export * from './faq/faq';
+export * from './seo-guide/HomeSeoGuide';
+export * from './HomeConnectionFallback';

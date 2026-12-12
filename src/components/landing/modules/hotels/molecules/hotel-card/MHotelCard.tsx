@@ -59,20 +59,25 @@ export const MHotelCard = memo(function MHotelCard(props: Props) {
     <Link
       href={navigationLink}
       prefetch={false} // جلوگیری از دانلود بیهوده دیتای صفحات بعدی در اینترنت موبایل
-      className="block bg-white rounded-xl shadow-light overflow-hidden transition-transform active:scale-[0.99]"
+      className="flex h-full flex-col overflow-hidden rounded-xl bg-white shadow-light transition-all duration-200 hover:shadow-md active:scale-[0.99]"
     >
       {/* === Image | Discount-Percentage === */}
-      <div className="relative bg-zinc-100 h-44 m-2 overflow-hidden rounded-cs-10">
+      <div className="relative m-2 h-44 shrink-0 overflow-hidden rounded-cs-10 bg-zinc-100">
         {main_image ? (
-          <Image
-            fill
-            src={main_image}
-            alt={`هتل ${name} در ${city?.name || ''}`}
-            priority={index < 2} // کارت‌های اول بلافاصله و با اولویت در موبایل لود شوند
-            loading={index < 2 ? undefined : 'lazy'}
-            sizes="(max-width: 768px) 100vw, 400px"
-            className="object-cover"
-          />
+            <Image
+              fill
+              src={
+                main_image.startsWith('http://')
+                  ? main_image.replace('http://', 'https://')
+                  : main_image
+              }
+              alt={`هتل ${name} در ${city?.name || ''}`}
+              priority={index < 2} // کارت‌های اول بلافاصله و با اولویت در موبایل لود شوند
+              loading={index < 2 ? undefined : 'lazy'}
+              quality={75}
+              sizes="(max-width: 767px) calc(100vw - 40px), 50vw"
+              className="object-cover"
+            />
         ) : (
           <div className="full-size flex-center bg-zinc-100 text-xs text-zinc-400">
             تصویر موجود نیست
@@ -80,7 +85,7 @@ export const MHotelCard = memo(function MHotelCard(props: Props) {
         )}
 
         {discount_percentage ? (
-          <div className="absolute top-3 right-3 h-9 px-2.5 bg-cs-red text-white text-cs08 font-bold pt-0.5 flex-center gap-0.5 rounded-lg shadow-sm">
+          <div className="flex-center absolute right-3 top-3 h-9 gap-0.5 rounded-lg bg-cs-red px-2.5 pt-0.5 text-cs08 font-bold text-white shadow-sm">
             <span>%</span>
             <span>{discount_percentage}</span>
           </div>
@@ -88,13 +93,13 @@ export const MHotelCard = memo(function MHotelCard(props: Props) {
       </div>
 
       {/* === Hotel | Province | City | Stars | Score | Address | Tags === */}
-      <div className="relative text-zinc-800 text-cs08 font-bold px-5 mt-4 grid gap-2">
-        <h3 className="text-cs09 font-extrabold flex items-center gap-1">
+      <div className="relative mt-4 grid gap-2 px-5 text-cs08 font-bold text-zinc-800">
+        <h3 className="flex items-center gap-1 text-cs09 font-extrabold">
           <span>هتل</span>
           <span className="truncate">{name}</span>
         </h3>
 
-        <div className="flex items-center gap-1 text-zinc-600 text-cs07/5">
+        <div className="flex items-center gap-1 text-cs07/5 text-zinc-600">
           {provinceName && (
             <>
               <span>استان</span>
@@ -113,43 +118,45 @@ export const MHotelCard = memo(function MHotelCard(props: Props) {
         </div>
 
         <div className="flex items-center gap-1 text-cs08">
-          <span className="text-cs-blue font-extrabold">
+          <span className="font-extrabold text-cs-blue">
             {average_score > 1 ? average_score : rating || 0}
           </span>
-          <span className="text-zinc-500 font-medium">امتیاز کاربران</span>
+          <span className="font-medium text-zinc-500">امتیاز کاربران</span>
         </div>
 
-        <p className="truncate text-zinc-500 font-medium text-cs07/5">{address}</p>
+        <p className="truncate text-cs07/5 font-medium text-zinc-500">{address}</p>
 
         {/* === Tags */}
-        <Tags tags={public_tags} slicedCount={2} />
+        <Tags tags={public_tags} slicedCount={2} variant="inline" />
       </div>
 
-      {/* === Separator === */}
-      <div className="h-[1px] my-4 custom-horizontal-dashed-line" />
+      {/* === Separator & Price Footer === */}
+      <div className="mt-auto">
+        <div className="custom-horizontal-dashed-line my-4 h-[1px]" />
 
-      {/* NumberOfNights | DiscountedPrice | TotalPrice */}
-      <div className="text-cs08/5 font-bold px-5 pb-4 flex items-end">
-        <div className="flex items-center gap-1 text-zinc-600 text-cs08">
-          <span>قیمت برای</span>
-          <span className="text-zinc-900 font-extrabold">{night_count || 1}</span>
-          <span>شب اقامت :</span>
-        </div>
+        {/* NumberOfNights | DiscountedPrice | TotalPrice */}
+        <div className="flex items-end px-5 pb-4 text-cs08/5 font-bold">
+          <div className="flex items-center gap-1 text-cs08 text-zinc-600">
+            <span>قیمت برای</span>
+            <span className="font-extrabold text-zinc-900">{night_count || 1}</span>
+            <span>شب اقامت :</span>
+          </div>
 
-        <div className="mr-auto flex flex-col items-end gap-1.5">
-          {discount_percentage ? (
-            <div className="text-zinc-400 text-cs08 line-through">
-              {numberSeparation(price)}
+          <div className="mr-auto flex flex-col items-end gap-1.5">
+            {discount_percentage ? (
+              <div className="text-cs08 text-zinc-400 line-through">
+                {numberSeparation(price)}
+              </div>
+            ) : null}
+
+            <div className="flex items-center gap-1 text-cs85 font-extrabold text-zinc-900">
+              <span>
+                {numberSeparation(
+                  discount_percentage ? price_after_discount : price,
+                )}
+              </span>
+              <span>تومان</span>
             </div>
-          ) : null}
-
-          <div className="text-cs85 font-extrabold flex items-center gap-1 text-zinc-900">
-            <span>
-              {numberSeparation(
-                discount_percentage ? price_after_discount : price,
-              )}
-            </span>
-            <span>تومان</span>
           </div>
         </div>
       </div>

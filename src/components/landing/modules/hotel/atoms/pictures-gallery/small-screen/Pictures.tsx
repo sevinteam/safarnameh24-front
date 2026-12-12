@@ -22,6 +22,7 @@ export default function Pictures(props: Props) {
     <div className="full-size">
       <Swiper
         slidesPerView={1}
+        initialSlide={0}
         modules={[Pagination]}
         pagination={{
           enabled: true,
@@ -29,7 +30,12 @@ export default function Pictures(props: Props) {
           dynamicBullets: true,
         }}
         className="swiper-pagination-dynamic-custom"
-        onSwiper={(swiper) => (ref.current = swiper)}
+        onSwiper={(swiper) => {
+          ref.current = swiper;
+          if (swiper.activeIndex !== 0) {
+            swiper.slideTo(0, 0);
+          }
+        }}
         onSlideChange={(swiper) => setActiveIndex(swiper.activeIndex)}
       >
         {pictures?.map(

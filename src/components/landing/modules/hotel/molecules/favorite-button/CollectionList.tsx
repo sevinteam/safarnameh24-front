@@ -34,8 +34,8 @@ export function CollectionList(props: Props) {
     <div className="mr-6 ml-4 space-y-4 gap-4 custom-scrollbar overflow-auto md:max-h-56">
       {status === 'pending' ? (
         <CollectionListLoading />
-      ) : (
-        data?.data.map((collection) => (
+      ) : Array.isArray(data?.data) ? (
+        data.data.map((collection) => (
           <CollectionListItem
             {...collection}
             hotelId={hotelId}
@@ -43,7 +43,7 @@ export function CollectionList(props: Props) {
             closeCollectionList={closeCollectionList}
           />
         ))
-      )}
+      ) : null}
     </div>
   );
 }

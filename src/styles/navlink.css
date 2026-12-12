@@ -6,10 +6,13 @@
 
 .nav-link {
   position: relative;
-  padding: 8px 14px;
-  font-size: 0.8rem;
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-weight: 600;
   text-decoration: none;
-  color: #777;
+  color: #666;
   transition: all 0.3s ease-in-out;
 }
 
@@ -22,7 +25,7 @@
   width: 0;
   height: 3px;
   position: absolute;
-  bottom: 0.05rem;
+  bottom: 0.1rem;
   right: 50%;
   transform: translateX(50%);
   border-radius: 0.5rem;

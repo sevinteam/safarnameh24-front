@@ -11,7 +11,7 @@ import { CityOrHotelList } from './CityOrHotelList';
 import logo from '@/assets';
 import Image from 'next/image';
 import { IoClose } from 'react-icons/io5';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, SearchStatus } from 'iconsax-react';
@@ -35,7 +35,7 @@ export default function CityOrHotelContent(props: Props) {
 
   const pathname = usePathname();
   const { inputValue, value } = useHotelOrCityContext();
-  const debouncedInputValue = useDebounce(inputValue, 500);
+  const debouncedInputValue = useDebounce(inputValue, 400);
 
   const [error, setError] = useState(false);
   const dispatch = useHotelOrCityDispatch();
@@ -44,9 +44,16 @@ export default function CityOrHotelContent(props: Props) {
     queryKey: ['search-hotel-city', debouncedInputValue],
     queryFn: () =>
       generalInstance(
-        `/hotel/hotels/search/hotel-city/?query=${debouncedInputValue}`,
+        `/hotel/hotels/search/hotel-city/?query=${encodeURIComponent(debouncedInputValue.trim())}`,
       ),
   });
+
+  const combinedCities = useMemo(() => {
+    const backendCities = Array.isArray(data?.data?.cities)
+      ? data.data.cities
+      : [];
+    return backendCities.filter((c: any) => Number(c?.hotels_number || 0) > 0);
+  }, [data?.data?.cities]);
 
   function handleSubmit() {
     const stopCondition = !value.city;
@@ -117,7 +124,7 @@ export default function CityOrHotelContent(props: Props) {
 
       <CityOrHotelList
         handleClose={handleClose}
-        cities={data?.data.cities}
+        cities={combinedCities}
         hotels={data?.data.hotels}
         isPending={status === 'pending'}
       />

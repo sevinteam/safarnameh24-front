@@ -1,6 +1,7 @@
+'use client';
+
 import {
   useDatePickerContext,
-  usePassengersContext,
   useHotelOrCityContext,
 } from '@/context';
 
@@ -9,7 +10,6 @@ import { useEffect, useState } from 'react';
 import { dateInfo } from '@/helpers/date-picker';
 
 import NumberOfNights from '@/components/landing/shared/search/NumberOfNights';
-import Passengers from '@/components/landing/shared/search/passengers/Passengers';
 import CityOrHotel from '@/components/landing/shared/search/city-hotel/CityOrHotel';
 import { DDatePicker } from '@/components/landing/shared/search/date-picker/DDatePicker';
 
@@ -86,7 +86,7 @@ export default function SearchAndFilter() {
   }, [cityOrHotel, dates]);
 
   return (
-    <div className="absolute inset-x-6 bottom-6 z-10 flex h-32 items-center gap-6 rounded-2xl bg-[--clr-main-light] px-12 xl:inset-x-36 xl:bottom-10 xl:gap-8">
+    <div className="absolute inset-x-6 bottom-6 z-10 flex h-28 items-center gap-6 rounded-3xl border bg-white px-12 shadow-2xl shadow-black/5 xl:inset-x-36 xl:-bottom-16 xl:gap-8">
       <CityOrHotel
         scrollBehavior
         sideOffset={50}
@@ -120,13 +120,13 @@ export default function SearchAndFilter() {
       /> */}
 
       <button
-        className="flex-center mr-auto h-14 w-36 rounded-cs-10 bg-cs-red text-cs85 font-bold text-zinc-100"
+        className="flex-center -me-4 mr-auto h-14 w-36 rounded-2xl bg-cs-red text-cs85 font-bold text-zinc-100"
         onClick={handleClickSearch}
       >
         {isLoading ? <div className="loader-dots" /> : <span>جستجو</span>}
       </button>
 
-      <div
+      {/* <div
         className={`absolute right-0 flex h-8 items-end rounded-t-xl bg-[--clr-main-light] px-8 transition-all duration-200 ease-in-out ${isError ? '-top-4' : 'top-0'}`}
       >
         <span
@@ -134,7 +134,7 @@ export default function SearchAndFilter() {
         >
           * وارد کردن فیلتر های جسجتو الزامی میباشد
         </span>
-      </div>
+      </div> */}
     </div>
   );
 }

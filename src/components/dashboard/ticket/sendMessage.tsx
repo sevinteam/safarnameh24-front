@@ -5,12 +5,24 @@
 import Picker from '@emoji-mart/react';
 import IconsaxIcons from '@/components/icons/iconsaxIcons';
 import { TicketsSendMessagePropsType } from '@/types/dashboard/component';
-import { cn } from '@/utils/utils';
+import { cn, getFileCategory } from '@/utils/utils';
 import { File } from 'lucide-react';
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import VoiceRecorder from './voiceRecorder';
 import ReportTicket, { reportGroupData } from './dialog/reportTicket';
+
+function resolveFileCategory(
+  file: File,
+): 'voice' | 'image' | 'video' | 'document' | 'other' {
+  if (file.type.startsWith('image/')) return 'image';
+  if (file.type.startsWith('video/')) return 'video';
+  if (file.type.startsWith('audio/')) return 'voice';
+  const extCat = getFileCategory(file.name);
+  if (extCat !== 'other') return extCat;
+  if (file.type) return 'document';
+  return 'other';
+}
 
 // Creating and exporting Tikcets SendMessage component as default
 export default function SendMessage({
@@ -20,6 +32,7 @@ export default function SendMessage({
   isClosed,
   reportTypes,
   clearReply,
+  onSendMessage,
 }: TicketsSendMessagePropsType): ReactNode {
   // Defining hooks
   const [mode, setMode] = useState<'voice' | 'file' | 'text'>('text');
@@ -36,6 +49,63 @@ export default function SendMessage({
       mediaInputRef.current?.click();
     }
   }, [mode]);
+
+  const handleTextSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = textValue.trim();
+    if (!trimmed) return;
+
+    onSendMessage?.({
+      type: 'text',
+      message: trimmed,
+      replyMessage: reply.message || undefined,
+    });
+
+    setTextValue('');
+    setEmojiOpened(false);
+    clearReply?.();
+  };
+
+  const handleFileSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!mediaValue) return;
+
+    const category = resolveFileCategory(mediaValue);
+    const objectUrl = URL.createObjectURL(mediaValue);
+
+    onSendMessage?.({
+      type: category === 'voice' ? 'voice' : 'file',
+      message: objectUrl,
+      fileName: mediaValue.name,
+      fileSize: mediaValue.size,
+      fileCategory: category,
+      replyMessage: reply.message || undefined,
+    });
+
+    setMediaValue(undefined);
+    setMode('text');
+    clearReply?.();
+  };
+
+  const handleVoiceSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!voiceMedia) return;
+
+    const voiceUrl = URL.createObjectURL(voiceMedia);
+
+    onSendMessage?.({
+      type: 'voice',
+      message: voiceUrl,
+      fileName: `voice-${Date.now()}.webm`,
+      fileSize: voiceMedia.size,
+      fileCategory: 'voice',
+      replyMessage: reply.message || undefined,
+    });
+
+    setVoiceMedia(undefined);
+    setMode('text');
+    clearReply?.();
+  };
 
   // Defining reply component
   function Reply(): ReactNode {
@@ -71,6 +141,7 @@ export default function SendMessage({
                 </span>
               </div>
               <button
+                type="button"
                 onClick={clearReply}
                 className="text-cs-blue size-[50px] flex items-center justify-center"
               >
@@ -147,7 +218,7 @@ export default function SendMessage({
           <div className="relative">
             <Reply />
             <form
-             
+              onSubmit={handleTextSubmit}
               className={cn(
                 'flex justify-between text-black/50 bg-gray-100 h-[50px] relative transition-all duration-500',
                 reply.name !== '' ? 'rounded-b-lg' : 'rounded-lg',
@@ -211,7 +282,7 @@ export default function SendMessage({
               <input
                 onChange={(e) => setTextValue(e.currentTarget.value)}
                 value={textValue}
-                className="text-[14px] font-semibold placeholder:text-[13px] placeholder:font-medium placeholder:black/30 text-black text-right truncate block flex-1  h-[50px] bg-transparent outline-0"
+                className="text-[16px] lg:text-[14px] font-semibold placeholder:text-[13px] placeholder:font-medium placeholder:text-black/30 text-black text-right truncate block flex-1 h-[50px] bg-transparent outline-none touch-manipulation"
                 type="text"
                 placeholder="متن خود را بنویسید..."
               />
@@ -235,7 +306,6 @@ export default function SendMessage({
                   onClick={() => {
                     if (!textValue || textValue === '') {
                       setMode('voice');
-                    } else {
                     }
                   }}
                 >
@@ -259,7 +329,7 @@ export default function SendMessage({
           <div className="relative">
             <Reply />
             <form
-             
+              onSubmit={handleFileSubmit}
               className={cn(
                 'flex justify-between text-black/50 bg-gray-100 h-[50px] relative transition-all duration-500',
                 reply.name !== '' ? 'rounded-b-lg' : 'rounded-lg',
@@ -268,46 +338,48 @@ export default function SendMessage({
             >
               <div
                 onClick={() => mediaInputRef.current?.click()}
-                className="flex items-center justify-start flex-1 overflow-hidden"
+                className="flex items-center justify-start flex-1 overflow-hidden cursor-pointer"
               >
                 <div className="size-[50px] flex items-center justify-center shrink-0">
                   <File className="currentColor size-5" />
                 </div>
                 <div className="flex-1 overflow-hidden">
                   <span className="text-[14px] font-semibold text-right block text-black/50 truncate">
-                    {mediaValue ? mediaValue.name : '-'}
+                    {mediaValue ? mediaValue.name : 'انتخاب فایل (عکس، ویدیو، صدا، سند)...'}
                   </span>
                 </div>
               </div>
               <div className="flex items-center justify-end shrink-0 mr-4">
                 <input
                   type="file"
-                  accept="image/*,video/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  accept="image/*,video/*,audio/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.xls,.xlsx,.ppt,.pptx,.txt"
                   hidden
                   ref={mediaInputRef}
                   onChange={(e) => {
                     if (e.target.files && e.target.files[0]) {
                       setMediaValue(e.target.files[0]);
                     }
+                    e.currentTarget.value = '';
                   }}
                 />
                 <button
-                  type={'button'}
+                  type="button"
                   className="flex items-center justify-center shrink-0 h-full"
+                  onClick={() => {
+                    setMode('text');
+                    setMediaValue(undefined);
+                  }}
                 >
                   <IconsaxIcons
                     name={'CloseSquare'}
                     className={'size-5 rotate-180'}
                     color="currentColor"
-                    onClick={() => {
-                      setMode('text');
-                      setMediaValue(undefined);
-                    }}
                   />
                 </button>
                 <button
-                  type={'submit'}
-                  className="flex items-center justify-center shrink-0 h-full aspect-square"
+                  type="submit"
+                  disabled={!mediaValue}
+                  className="flex items-center justify-center shrink-0 h-full aspect-square disabled:opacity-40"
                 >
                   <IconsaxIcons
                     name={'Send'}
@@ -324,7 +396,7 @@ export default function SendMessage({
           <div className="relative">
             <Reply />
             <form
-             
+              onSubmit={handleVoiceSubmit}
               className={cn(
                 'flex justify-between text-black/50 bg-gray-100 h-[50px] relative transition-all duration-500',
                 reply.name !== '' ? 'rounded-b-lg' : 'rounded-lg',
@@ -351,7 +423,8 @@ export default function SendMessage({
                 </button>
                 <button
                   type={'submit'}
-                  className="flex items-center justify-center shrink-0 h-full aspect-square"
+                  disabled={!voiceMedia}
+                  className="flex items-center justify-center shrink-0 h-full aspect-square disabled:opacity-40"
                 >
                   <IconsaxIcons
                     name={'Send'}

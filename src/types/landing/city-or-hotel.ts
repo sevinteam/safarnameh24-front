@@ -10,6 +10,7 @@ type Hotel = {
   name: string;
   slug: string;
   city: { name: string };
+  residence_type?: string | { title?: string; name?: string } | null;
 };
 
 export type { City, Hotel };

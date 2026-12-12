@@ -16,6 +16,15 @@ export interface GETReservationItem {
   cancellation_status: null | "pending" | "approved" | "rejected";
   cancellation_status_display: string | null;
   payment_status: 'paid' | 'unpaid' | 'pending' | "failed";
+  price?: number | string;
+  total_price?: number | string;
+  amount?: number | string;
+  total?: number | string;
+  cost?: number | string;
+  final_price?: number | string;
+  paid_amount?: number | string;
+  total_amount?: number | string;
+  payable_amount?: number | string;
 }
 
 export interface GETPersonalProfile {
@@ -29,6 +38,11 @@ export interface GETPersonalProfile {
   level: number | null;
   level_name: null | string;
   phone_number: string;
+  total_purchase_formatted?: string;
+  wallet?: {
+    balance: number;
+    balance_formatted: string;
+  };
   card_numbers: {
     id: number;
     card_number: string;
@@ -38,18 +52,29 @@ export interface GETPersonalProfile {
 }
 
 export interface GETLegalProfile {
+  has_natural_profile?: boolean;
+  has_juridical_profile?: boolean;
   organization_name: string;
   national_id: string;
   registeration_number: string;
+  registration_number?: string;
   economical_code: string;
   phone_number: string;
   postal_code: string;
   address: string;
   email: string | null;
-  image: string;
-  status: 'checking' | 'accpeted' | 'rejected';
+  image: string | null;
+  status: 'checking' | 'accpeted' | 'accepted' | 'rejected';
   reject_reason: string | null;
-  documents: string | null;
+  documents:
+    | {
+        id: number;
+        file_url?: string;
+        file?: string;
+        profile?: number;
+      }[]
+    | null
+    | string;
   card_numbers: {
     id: number;
     card_number: string;
@@ -209,16 +234,29 @@ export interface GETCreditCardItem {
 }
 
 export interface GETUserLevelItem {
+  id?: number;
   title: string;
   color: string;
-  icon: {
-    title: string;
-    url: string;
-  };
+  vector?: string | null;
+  image?: string | null;
+  icon?:
+    | {
+        title?: string;
+        url?: string;
+      }
+    | string
+    | null;
+  upgrade_order?: number;
 }
 
 export interface GETUserPoints {
   points: number;
+  daily_points?: {
+    date: string;
+    points?: number;
+    total?: number;
+    value?: number;
+  }[];
 }
 
 export interface GETCustomerClubListItem {
@@ -333,32 +371,67 @@ export interface GETSubscriptionPackages {
   id: number;
   name: string;
   short_description: string;
-  monthly_cost: number;
+  monthly_cost: number | string;
   color: string;
   options: {
     id: number;
     name: string;
   }[];
-  upgrade_to_level: string;
-  period_fk: string;
+  upgrade_to_level: string | null;
+  period_fk: string | null;
 }
 
 export interface GETCurrentSubscription {
   expiration_date: null | string;
-  subscription_type: string;
-  renewal_cost: number | null;
-  purchased_amount: number;
+  subscription_type: 'auto' | 'manual' | 'ارتقا' | string;
+  renewal_cost: number | string | null;
+  purchased_amount: number | null;
+  is_expired?: boolean;
   progress: {
     current: number;
-    target: number;
-    next_level: string;
-  };
+    target: number | null;
+    next_level?: string;
+    deadline?: string | null;
+  } | null;
 }
 
 export type GETSubscriptionChart = {
   date: string;
   total: number;
 }[];
+
+export interface GETSubscriptionInvoiceItem {
+  id: number;
+  name?: string;
+  package_name?: string;
+  created_at?: string | null;
+  activated_at?: string | null;
+  activation_date?: string | null;
+  expire_date?: string | null;
+  expiration_date?: string | null;
+  expires_at?: string | null;
+  price?: number | string;
+  amount?: number | string;
+  is_approved?: boolean;
+  status?:
+    | 'successful'
+    | 'successfull'
+    | 'approved'
+    | 'accepted'
+    | 'paid'
+    | 'confirmed'
+    | 'verified'
+    | 'failed'
+    | 'unsucessfull'
+    | 'rejected'
+    | 'pending'
+    | string;
+  status_display?: string;
+}
+
+export type GETSubscriptionInvoices = GETPaginationAPILayout<
+  GETSubscriptionInvoiceItem[]
+>;
 
 export type GETCustomerClubList = GETPaginationAPILayout<
   GETCustomerClubListItem[]

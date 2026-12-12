@@ -57,6 +57,8 @@ export interface LatestTicketsTableProps {
 
 export interface UserStatusInfoComponentPropsType {
   className?: string;
+  loading?: boolean;
+  zeroLabel?: string;
   data: {
     icon: ReactNode;
     title: string;
@@ -538,11 +540,12 @@ export interface CartBalanceComponentPropsType {
 
 export interface SubscriptionTypeComponentPropsType {
   className?: string;
+  stacked?: boolean;
 }
 
 export interface LegalUserStatusPropsType {
   className?: string;
-  status?: 'checking' | 'accpeted' | 'rejected';
+  status?: 'checking' | 'accpeted' | 'accepted' | 'rejected';
   rejectReason?: string;
 }
 
@@ -578,7 +581,7 @@ export interface LegalBankInfoFormComponentPropsType {
   refetch?: () => void;
   creditCards?: GETLegalProfile['card_numbers'];
   userStatus?: {
-    status?: 'checking' | 'accpeted' | 'rejected';
+    status?: 'checking' | 'accpeted' | 'accepted' | 'rejected';
     rejectReason?: string;
   };
 }
@@ -723,12 +726,28 @@ export interface TicketsDateSepratorPropsType {
   className?: string;
 }
 
+export interface TicketNewPayloadType {
+  department: 'reservation' | 'financial' | 'managment' | 'counseling' | 'technical';
+  departmentLabel: string;
+  answers: { question: string; answer: string }[];
+}
+
+export interface SendMessagePayloadType {
+  type: 'text' | 'voice' | 'file';
+  message: string;
+  fileName?: string;
+  fileSize?: number;
+  fileCategory?: 'voice' | 'image' | 'video' | 'document' | 'other';
+  replyMessage?: string;
+}
+
 export interface TicketsSendMessagePropsType {
   className?: string;
   disabled?: boolean;
   isClosed?: boolean;
   reportTypes?: reportTypes;
   clearReply?: () => void;
+  onSendMessage?: (payload: SendMessagePayloadType) => void;
   reply: {
     name: string;
     message: string;
@@ -753,6 +772,7 @@ export interface TicketsSelectDepartmentPropsType {
   isOpened?: boolean;
   className?: string;
   closeFn?: () => void;
+  onCreateTicket?: (payload: TicketNewPayloadType) => void;
 }
 
 export interface TicketsRadioItemProps {
@@ -783,6 +803,9 @@ export interface TicketsContextType {
     type: 'text' | 'voice' | 'file';
     replyMessage?: string;
     message: string;
+    fileName?: string;
+    fileSize?: number;
+    fileCategory?: 'voice' | 'image' | 'video' | 'document' | 'other';
     createdAt: string;
     answererName: string;
     from: 'user' | 'answerer';
@@ -826,6 +849,9 @@ export interface MessageItemPropsType {
     type: 'text' | 'voice' | 'file';
     replyMessage?: string;
     message: string;
+    fileName?: string;
+    fileSize?: number;
+    fileCategory?: 'voice' | 'image' | 'video' | 'document' | 'other';
     createdAt: string;
     from: 'user' | 'answerer';
     answererName: string;
@@ -964,6 +990,7 @@ export interface BuySubscriptionDialogPropsType {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   id: number;
+  title?: string;
 }
 
 export interface SubscriptionPickerPropsType {
@@ -978,11 +1005,19 @@ export interface FinancialSubscriptionsDashboardTablePropsType {
   paginationActiveIndex?: number;
   setPaginationActiveIndex?: Dispatch<SetStateAction<number>>;
   data: {
+    id?: number;
     name: string;
     expireDate: string | null;
-    createdAt: string;
+    createdAt: string | null;
     price: number;
-    status: 'successfull' | 'unsucessfull';
+    status:
+      | 'successful'
+      | 'successfull'
+      | 'failed'
+      | 'unsucessfull'
+      | 'pending'
+      | string;
+    statusDisplay?: string;
   }[];
 }
 
@@ -996,7 +1031,8 @@ export interface SubscriptionDetailsDialogPropsType {
   onOpenChange?: (open: boolean) => void;
   data: {
     current: number;
-    target: number;
-    next_level: string;
+    target: number | null;
+    next_level?: string;
+    deadline?: string | null;
   };
 }

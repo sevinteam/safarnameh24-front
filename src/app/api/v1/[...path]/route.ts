@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 const TARGET_BASE_URL = 'https://cps.safarnameh24.com/api/v1';
+const UPSTREAM_COOLDOWN_MS = 2_000;
+const endpointCooldownUntil = new Map<string, number>();
 
 async function proxyHandler(
   req: NextRequest,
@@ -15,18 +17,69 @@ async function proxyHandler(
   const targetPath =
     isFile || !path ? path : path.endsWith('/') ? path : `${path}/`;
   const targetUrl = `${TARGET_BASE_URL}/${targetPath}${search}`;
+  const isReadOnlyMethod = req.method === 'GET' || req.method === 'HEAD';
+
+  if (isReadOnlyMethod && Date.now() < (endpointCooldownUntil.get(targetUrl) ?? 0)) {
+    return NextResponse.json(
+      {
+        error: 'Backend request timed out',
+        details: 'Upstream backend temporarily unreachable',
+      },
+      { status: 504 },
+    );
+  }
 
   const requestHeaders = new Headers();
+  const isLoginEndpoint = targetPath === 'auth/' || targetPath === 'token/';
+  const excludedHeaders = new Set([
+    'host',
+    'connection',
+    'content-length',
+    'origin',
+    'referer',
+    'accept-encoding',
+    'x-forwarded-host',
+    'x-forwarded-proto',
+    'x-forwarded-port',
+    'forwarded',
+    'x-cloud-trace-context',
+    'traceparent',
+    'tracestate',
+    'baggage',
+    'priority',
+    'sec-fetch-site',
+    'sec-fetch-mode',
+    'sec-fetch-dest',
+    'sec-fetch-user',
+    'sec-ch-ua',
+    'sec-ch-ua-mobile',
+    'sec-ch-ua-platform',
+    'x-client-data',
+  ]);
+
   req.headers.forEach((value, key) => {
-    // Exclude host/connection headers
-    if (
-      key.toLowerCase() !== 'host' &&
-      key.toLowerCase() !== 'connection' &&
-      key.toLowerCase() !== 'content-length'
-    ) {
+    const lower = key.toLowerCase();
+    if (isLoginEndpoint && lower === 'cookie') {
+      return;
+    }
+    if (!excludedHeaders.has(lower)) {
       requestHeaders.set(key, value);
     }
   });
+
+  requestHeaders.set('origin', 'https://safarnameh24.com');
+  requestHeaders.set('referer', 'https://safarnameh24.com/');
+
+  const originHeader = req.headers.get('origin') || '';
+  const refererHeader = req.headers.get('referer') || '';
+  const hostHeader = req.headers.get('host') || '';
+  const isHttps =
+    req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() === 'https' ||
+    req.nextUrl.protocol === 'https:' ||
+    originHeader.startsWith('https://') ||
+    refererHeader.startsWith('https://') ||
+    hostHeader.endsWith('.run.app') ||
+    hostHeader.endsWith('safarnameh24.com');
 
   let body: any = undefined;
   if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -41,12 +94,21 @@ async function proxyHandler(
   }
 
   try {
+    const timeoutSignal = AbortSignal.timeout(isReadOnlyMethod ? 20000 : 25000);
+    const signal =
+      typeof AbortSignal.any === 'function' && req.signal
+        ? AbortSignal.any([req.signal, timeoutSignal])
+        : timeoutSignal;
+
     const res = await fetch(targetUrl, {
       method: req.method,
       headers: requestHeaders,
       body,
       cache: 'no-store',
+      signal,
     });
+
+    endpointCooldownUntil.delete(targetUrl);
 
     const responseHeaders = new Headers();
     res.headers.forEach((value, key) => {
@@ -60,28 +122,127 @@ async function proxyHandler(
       }
     });
 
+    const extractedTokens: { access?: string; refresh?: string } = {};
+
     if (typeof (res.headers as any).getSetCookie === 'function') {
-      const cookies = (res.headers as any).getSetCookie();
-      for (const cookie of cookies) {
-        responseHeaders.append('set-cookie', cookie);
+      const cookies = (res.headers as any).getSetCookie() as string[];
+      for (const rawCookie of cookies) {
+        // Extract cookie name/value for token endpoints so iframe environments
+        // where third-party cookies are blocked can still authenticate via Bearer
+        const firstPart = rawCookie.split(';')[0] || '';
+        const eqIdx = firstPart.indexOf('=');
+        if (eqIdx > 0) {
+          const cookieName = firstPart.slice(0, eqIdx).trim().toLowerCase();
+          const cookieVal = firstPart.slice(eqIdx + 1).trim();
+          if (
+            cookieVal &&
+            (cookieName === 'access_token' || cookieName === 'access')
+          ) {
+            extractedTokens.access = cookieVal;
+          } else if (
+            cookieVal &&
+            (cookieName === 'refresh_token' || cookieName === 'refresh')
+          ) {
+            extractedTokens.refresh = cookieVal;
+          }
+        }
+
+        let rewritten = rawCookie
+          .replace(/;\s*domain=[^;]*/gi, '')
+          .replace(/;\s*path=[^;]*/gi, '');
+        rewritten += '; Path=/';
+
+        if (isHttps) {
+          if (/;\s*samesite=/i.test(rewritten)) {
+            rewritten = rewritten.replace(
+              /;\s*samesite=(lax|strict|none)/gi,
+              '; SameSite=None',
+            );
+          } else {
+            rewritten += '; SameSite=None';
+          }
+          if (!/;\s*secure\b/i.test(rewritten)) {
+            rewritten += '; Secure';
+          }
+        } else {
+          rewritten = rewritten
+            .replace(/;\s*secure\b/gi, '')
+            .replace(/;\s*samesite=none/gi, '; SameSite=Lax');
+        }
+        responseHeaders.append('set-cookie', rewritten);
       }
     }
 
     const responseData = await res.arrayBuffer();
 
-    return new NextResponse(responseData, {
+    const isTokenEndpoint =
+      res.ok &&
+      (targetPath === 'token/' || targetPath === 'token/refresh/');
+
+    if (
+      isTokenEndpoint &&
+      (extractedTokens.access || extractedTokens.refresh)
+    ) {
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType || contentType.includes('application/json')) {
+        try {
+          const text = new TextDecoder().decode(responseData);
+          const parsed = text ? JSON.parse(text) : {};
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            if (extractedTokens.access && !parsed.access && !parsed.access_token) {
+              parsed.access = extractedTokens.access;
+            }
+            if (extractedTokens.refresh && !parsed.refresh && !parsed.refresh_token) {
+              parsed.refresh = extractedTokens.refresh;
+            }
+            if (!contentType) {
+              responseHeaders.set('content-type', 'application/json; charset=utf-8');
+            }
+            return new NextResponse(JSON.stringify(parsed), {
+              status: res.status,
+              statusText: res.statusText,
+              headers: responseHeaders,
+            });
+          }
+        } catch {
+          // Fall through and return raw responseData buffer
+        }
+      }
+    }
+
+    const bodyForResponse =
+      res.status === 204 || res.status === 304 ? null : responseData;
+
+    return new NextResponse(bodyForResponse, {
       status: res.status,
       statusText: res.statusText,
       headers: responseHeaders,
     });
-  } catch (err: any) {
-    console.error('API Proxy Error:', err);
+  } catch (err: unknown) {
+    if (req.signal?.aborted) {
+      return new NextResponse(null, { status: 499 });
+    }
+
+    const errorName = err instanceof Error ? err.name : '';
+    const isTimeout =
+      errorName === 'TimeoutError' ||
+      errorName === 'AbortError' ||
+      (err instanceof Error &&
+        (err.message.includes('timeout') || err.message.includes('aborted')));
+
+    if (isTimeout) {
+      endpointCooldownUntil.set(targetUrl, Date.now() + UPSTREAM_COOLDOWN_MS);
+    }
+
+    const message = err instanceof Error ? err.message : 'Network error';
+    console.warn(`API Proxy Warning (${targetPath}):`, message);
+
     return NextResponse.json(
       {
-        error: 'Backend proxy error',
-        details: err?.message || 'Network error',
+        error: isTimeout ? 'Backend request timed out' : 'Backend proxy error',
+        details: message,
       },
-      { status: 502 },
+      { status: isTimeout ? 504 : 502 },
     );
   }
 }

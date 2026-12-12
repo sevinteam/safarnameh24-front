@@ -90,29 +90,48 @@
   background-color: white;
 }
 
+.DHotelGallery-swiper {
+  --swiper-navigation-size: 2rem;
+  --swiper-navigation-color: #000000;
+}
+
 .DHotelGallery-swiper .swiper-button-prev,
 .DHotelGallery-swiper .swiper-button-next {
-  width: 2rem;
-  height: 2rem;
+  width: 2rem !important;
+  height: 2rem !important;
   display: flex;
   align-items: center;
-  border-radius: 0.4rem;
   justify-content: center;
-  background-color: white;
+  border-radius: 0.5rem;
+  background-color: rgba(255, 255, 255, 0.92);
+  color: #000000 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
 .DHotelGallery-swiper .swiper-button-prev {
   right: 1rem !important;
+  left: auto !important;
 }
 
 .DHotelGallery-swiper .swiper-button-next {
   left: 1rem !important;
+  right: auto !important;
+}
+
+.DHotelGallery-swiper .swiper-button-prev svg,
+.DHotelGallery-swiper .swiper-button-next svg,
+.DHotelGallery-swiper .swiper-button-prev .swiper-navigation-icon,
+.DHotelGallery-swiper .swiper-button-next .swiper-navigation-icon {
+  width: 0.7rem !important;
+  height: 0.7rem !important;
+  color: #000000 !important;
+  fill: currentColor;
 }
 
 .DHotelGallery-swiper .swiper-button-prev::after,
 .DHotelGallery-swiper .swiper-button-next::after {
-  color: black;
-  font-size: 0.6rem;
+  color: #000000;
+  font-size: 0.65rem;
   font-weight: 800;
 }
 
@@ -169,15 +188,17 @@
 
 /* -------------------------- */
 
+.facilities-swiper {
+  height: 100%;
+}
+
 .facilities-swiper .swiper-pagination {
   right: auto !important;
-  left: 0.8rem !important;
+  left: 0.75rem !important;
   height: 50px !important;
-  /* background-color: rgba(255, 0, 0, 0.483); */
 }
 
 .facilities-swiper .swiper-pagination-bullet {
-  /* top: 10px !important; */
   margin-block: 3px !important;
   background-color: rgb(100, 100, 100);
 }

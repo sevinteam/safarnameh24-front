@@ -6,7 +6,8 @@ import { useQueryState, parseAsStringEnum } from 'nuqs';
 
 import { Hotel } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { SuggestedHotel, TopBarConfig } from '../../shared';
+import { TopBarConfig } from '../../shared';
+import HotelCardTypeA from '../../shared/hotel-card/hotel-card.type-a';
 import { axiosInstance } from '@/utils/axios';
 
 const parseAsShowToggle = parseAsStringEnum(['show', 'hide']).withDefault(
@@ -17,14 +18,16 @@ type ApiResponse = { data: Hotel[] };
 
 function hasLastMinuteDiscount(hotel: Hotel): boolean {
   const h = hotel as any;
-  return Boolean(
-    h?.is_last_minute_active ||
-      h?.has_last_minute ||
-      h?.is_last_minute ||
-      h?.has_hotel_last_minute ||
-      Number(h?.last_minute_discount_percent ?? 0) > 0 ||
-      Number(h?.last_minute_discount ?? 0) > 0,
-  );
+  if (typeof h?.price_info?.is_last_minute === 'boolean') {
+    return h.price_info.is_last_minute;
+  }
+  if (typeof h?.is_last_minute === 'boolean') {
+    return h.is_last_minute;
+  }
+  if (typeof h?.has_last_minute === 'boolean') {
+    return h.has_last_minute;
+  }
+  return false;
 }
 
 // ----------------------------
@@ -41,7 +44,11 @@ export function AmazingHotels() {
     queryFn: () => axiosInstance('/hotel/hotels/amazing-hotels'),
   });
 
-  const amazingHotels = data?.data ?? [];
+  const amazingHotels = Array.isArray(data?.data)
+    ? data.data
+    : Array.isArray(data)
+      ? (data as Hotel[])
+      : [];
   if (!isActive) return null;
 
   return (
@@ -77,7 +84,7 @@ export function AmazingHotels() {
                   </span>
                 )}
 
-                <SuggestedHotel hotel={hotel} bestType="amazing" />
+                <HotelCardTypeA info={hotel as any} />
               </div>
             ))}
       </div>

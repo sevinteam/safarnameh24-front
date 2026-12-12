@@ -1,17 +1,22 @@
-version: '3.8'
-
 services:
-  react-app:
+  frontend:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        PORT: ${PORT}
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL}
+        APP_URL: ${APP_URL}
+    container_name: ${CONTAINER_NAME}
     ports:
-      - '3000:3000'
+      - "${PORT}:${PORT}"
     restart: always
     environment:
       - NODE_ENV=production
-      - PORT=3000
+      - PORT=${PORT}
       - HOSTNAME=0.0.0.0
+      - NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL}
+      - APP_URL=${APP_URL}
     deploy:
       resources:
         limits:

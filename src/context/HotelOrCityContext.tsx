@@ -6,6 +6,7 @@ import {
   ReactNode,
   useEffect,
 } from 'react';
+import { resolveCityNameAndSlug } from '@/lib/seo-cities';
 
 type THotelOrCity = {
   city: string;
@@ -13,6 +14,7 @@ type THotelOrCity = {
   citySlug: string;
   province: string;
   hotelSlug: string;
+  residenceType?: string;
 };
 
 type HotelOrCity = {
@@ -37,6 +39,7 @@ type HotelOrCityAction =
         hotel: string;
         hotelSlug: string;
         citySlug?: string;
+        residenceType?: string;
       };
     }
   | { type: 'input-value'; payload: string }
@@ -61,6 +64,7 @@ const hotelOrCityState: THotelOrCity = {
   citySlug: '',
   province: '',
   hotelSlug: '',
+  residenceType: '',
 };
 
 const initialState: HotelOrCity = {
@@ -84,6 +88,7 @@ const HotelOrCityReducer = (
         value: {
           hotel: '',
           hotelSlug: '',
+          residenceType: '',
           city: payload.city,
           citySlug: payload.citySlug || '',
           province: payload.province,
@@ -99,6 +104,7 @@ const HotelOrCityReducer = (
           hotel: payload.hotel,
           hotelSlug: payload.hotelSlug,
           citySlug: payload.citySlug || '',
+          residenceType: payload.residenceType || '',
         },
       };
 
@@ -117,6 +123,7 @@ const HotelOrCityReducer = (
         value: {
           hotel: '',
           hotelSlug: '',
+          residenceType: '',
           city: payload.city,
           citySlug: payload.citySlug || '',
           province: payload.province,
@@ -124,6 +131,7 @@ const HotelOrCityReducer = (
         confirmedValue: {
           hotel: '',
           hotelSlug: '',
+          residenceType: '',
           city: payload.city,
           citySlug: payload.citySlug || '',
           province: payload.province,
@@ -149,28 +157,64 @@ const HotelOrCityDispatchContext = createContext<
 
 // --------------------------------------
 
+function createInitialStateFromPathname(pathname: string): HotelOrCity {
+  const segments = (pathname || '').split('/').filter(Boolean);
+  const cityFromPath =
+    segments.length === 2 && segments[0] === 'hotel' ? segments[1] : '';
+
+  if (cityFromPath) {
+    const resolved = resolveCityNameAndSlug(cityFromPath);
+    const synced: THotelOrCity = {
+      hotel: '',
+      hotelSlug: '',
+      city: resolved?.name || cityFromPath,
+      citySlug: resolved?.slug || '',
+      province: resolved?.province || resolved?.name || cityFromPath,
+    };
+    return {
+      inputValue: '',
+      value: synced,
+      confirmedValue: synced,
+    };
+  }
+
+  return initialState;
+}
+
 export const HotelOrCityProvider = ({
   children,
 }: Readonly<{ children: ReactNode }>) => {
-  const [state, dispatch] = useReducer(HotelOrCityReducer, initialState);
-
   const pathname = usePathname();
+  const [state, dispatch] = useReducer(
+    HotelOrCityReducer,
+    pathname,
+    createInitialStateFromPathname,
+  );
 
   // === Initial-state in first-render
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
 
-    const city = params.get('city');
-    const province = params.get('province');
+    const cityParam = params.get('city');
+    const provinceParam = params.get('province');
 
-    if (city && province) {
+    const segments = pathname.split('/').filter(Boolean);
+    const cityFromPath =
+      segments.length === 2 && segments[0] === 'hotel' ? segments[1] : '';
+
+    const rawCity = cityParam || cityFromPath;
+
+    if (rawCity) {
+      const resolved = resolveCityNameAndSlug(rawCity);
       dispatch({
         type: 'first-render',
-        payload: { city, province },
+        payload: {
+          city: resolved?.name || rawCity,
+          citySlug: resolved?.slug || '',
+          province: provinceParam || resolved?.province || resolved?.name || rawCity,
+        },
       });
-    }
-    // ===
-    else {
+    } else {
       dispatch({
         type: 'reset',
         payload: undefined,

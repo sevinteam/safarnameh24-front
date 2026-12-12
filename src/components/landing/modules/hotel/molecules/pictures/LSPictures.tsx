@@ -1,3 +1,6 @@
+'use client';
+
+import { useState } from 'react';
 import Image from 'next/image';
 import { Skeleton } from '@/components/ui/skeleton';
 import DImageGallery from '../pictures-gallery/LSPicturesGallery';
@@ -13,6 +16,20 @@ type Props = {
 
 export default function LSPictures(props: Props) {
   const { pictures, isLoading, hotelSlug, hotelName } = props;
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [selectedSlideIndex, setSelectedSlideIndex] = useState(0);
+
+  const handleOpenImage = (slideIndex: number) => {
+    setSelectedSlideIndex(slideIndex);
+    setGalleryOpen(true);
+  };
+
+  const handleGalleryOpenChange = (nextOpen: boolean) => {
+    setGalleryOpen(nextOpen);
+    if (!nextOpen) {
+      setSelectedSlideIndex(0);
+    }
+  };
 
   return (
     <div className="h-96 hidden grid-cols-2 gap-6 xl:grid">
@@ -40,13 +57,20 @@ export default function LSPictures(props: Props) {
                 {picture && (
                   <Image
                     fill
-                    src={picture}
+                    src={
+                      picture.startsWith('http://')
+                        ? picture.replace('http://', 'https://')
+                        : picture
+                    }
                     alt={
                       hotelName
                         ? `تصویر ${index + 2} ${hotelName}`
                         : `تصویر ${index + 2} هتل`
                     }
-                    className="object-cover"
+                    loading="lazy"
+                    sizes="(max-width: 1280px) 50vw, 280px"
+                    onClick={() => handleOpenImage(index + 1)}
+                    className="object-cover cursor-pointer transition-transform duration-300 hover:scale-105"
                   />
                 )}
               </div>
@@ -59,13 +83,23 @@ export default function LSPictures(props: Props) {
               <Image
                 fill
                 priority
-                src={pictures[0]}
+                src={
+                  pictures[0].startsWith('http://')
+                    ? pictures[0].replace('http://', 'https://')
+                    : pictures[0]
+                }
                 alt={hotelName ? `تصویر اصلی ${hotelName}` : 'تصویر اصلی هتل'}
+                sizes="(max-width: 1280px) 100vw, 560px"
                 className="object-cover"
               />
             )}
 
-            <DImageGallery hotelSlug={hotelSlug} />
+            <DImageGallery
+              hotelSlug={hotelSlug}
+              open={galleryOpen}
+              onOpenChange={handleGalleryOpenChange}
+              initialSlide={selectedSlideIndex}
+            />
           </div>
         </>
       )}

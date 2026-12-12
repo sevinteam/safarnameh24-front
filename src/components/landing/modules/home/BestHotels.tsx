@@ -40,11 +40,12 @@ export function BestHotels() {
     <div className="-ml-5 lg:ml-0">
       <TopBarConfig
         maxLength={6}
+        className=""
         arraylength={data?.data?.length ?? 0}
         prevClickFunc={() => swiperRef.current?.slidePrev()}
         nextClickFunc={() => swiperRef.current?.slideNext()}
         title={{ type: 'single', text: 'هتل های برتر ایران' }}
-        subtitle="گروه هتلداری بزرگ ایران که به ما اعتماد کرده اند"
+        subtitle="برخی از گروه های هتلداری بزرگ ایران که به ما اعتماد کرده اند"
       />
 
       {status === 'pending' ? (
@@ -73,7 +74,7 @@ export function BestHotels() {
           className="bestHotels-swiper h-32 lg:h-36"
         >
           {data?.data?.map((hotel, index) => {
-            const citySlug = hotel?.city_slug || 'iran';
+            const citySlug = hotel?.city_slug || 'tehran';
             return (
               <SwiperSlide
                 key={hotel?.hotel_slug || index}
@@ -87,13 +88,21 @@ export function BestHotels() {
                     <Image
                       width={200}
                       height={200}
+                      loading="lazy"
+                      quality={75}
+                      sizes="(max-width: 640px) 128px, 160px"
                       alt="hotel-logo"
-                      src={hotel.image_logo_hotel}
+                      src={
+                        hotel.image_logo_hotel.startsWith('http://')
+                          ? hotel.image_logo_hotel.replace('http://', 'https://')
+                          : hotel.image_logo_hotel
+                      }
+                      referrerPolicy="no-referrer"
                       className="full-size object-contain"
                     />
                   )}
 
-                  <div className="absolute -z-10 bottom-1 left-1/2 h-10 w-20 -translate-x-1/2 rounded-xl bg-cs-red transition-all delay-100 duration-200 ease-in-out group-hover:-bottom-2" />
+                  <div className="absolute bottom-1 left-1/2 -z-10 h-10 w-20 -translate-x-1/2 rounded-xl bg-cs-red transition-all delay-100 duration-200 ease-in-out group-hover:-bottom-2" />
                 </Link>
               </SwiperSlide>
             );

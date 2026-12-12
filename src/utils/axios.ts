@@ -2,9 +2,30 @@ import axios, {
   AxiosError,
   InternalAxiosRequestConfig,
 } from 'axios';
+import {
+  clearAuthCookies,
+  clearAuthTokens,
+  extractTokensFromResponse,
+  getStoredAccessToken,
+  getStoredRefreshToken,
+  hasAuthHint,
+  saveAuthTokens,
+} from './authCookies';
+import {
+  DIRECT_API_BASE_URL,
+  ensureTrailingSlash,
+  isProxyTimeoutOrGatewayError,
+  isProxyUnreachable,
+  markProxyUnreachable,
+} from './proxyFallback';
+import {
+  reportBackendFailure,
+  reportBackendSuccess,
+} from './backendStatus';
 
 interface RetryableRequest extends InternalAxiosRequestConfig {
   _retry?: boolean;
+  _directFallback?: boolean;
 }
 
 const getBaseUrl = () => {
@@ -25,20 +46,30 @@ export const axiosInstance = axios.create({
 });
 
 // یک Promise مشترک برای جلوگیری از Refresh هم‌زمان
-let refreshPromise: Promise<void> | null = null;
+let refreshPromise: Promise<string | undefined> | null = null;
 
-const refreshAccessToken = (): Promise<void> => {
+const refreshAccessToken = (): Promise<string | undefined> => {
   if (!refreshPromise) {
+    const refreshToken = getStoredRefreshToken();
     refreshPromise = axios
       .post(
         `${getBaseUrl()}/token/refresh/`,
-        {},
+        refreshToken ? { refresh: refreshToken } : {},
         {
           withCredentials: true,
         },
       )
-      .then(() => {
-        // بک‌اند توکن جدید را با Set-Cookie تنظیم می‌کند.
+      .then((res) => {
+        const { access, refresh } = extractTokensFromResponse(res.data);
+        if (access || refresh) {
+          saveAuthTokens({ access, refresh });
+        }
+        return access;
+      })
+      .catch((err) => {
+        clearAuthTokens();
+        clearAuthCookies();
+        throw err;
       })
       .finally(() => {
         refreshPromise = null;
@@ -48,21 +79,60 @@ const refreshAccessToken = (): Promise<void> => {
   return refreshPromise;
 };
 
-// ارسال درخواست‌ها بدون خواندن یا ذخیره توکن در localStorage
+// ارسال درخواست‌ها همراه با توکن Bearer در صورت وجود و کوکی‌های HttpOnly
 axiosInstance.interceptors.request.use(
-  (config) => {
+  (config: RetryableRequest) => {
+    const token = getStoredAccessToken();
+    if (token && !config.headers.Authorization) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+
+    if (
+      typeof window !== 'undefined' &&
+      !config._directFallback &&
+      isProxyUnreachable()
+    ) {
+      config._directFallback = true;
+      config.baseURL = DIRECT_API_BASE_URL;
+      config.withCredentials = false;
+      config.url = ensureTrailingSlash(config.url);
+    }
+
     return config;
   },
   (error) => Promise.reject(error),
 );
 
 axiosInstance.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (typeof window !== 'undefined') {
+      reportBackendSuccess();
+    }
+    return response;
+  },
 
   async (error: AxiosError) => {
     const originalRequest = error.config as
       | RetryableRequest
       | undefined;
+
+    if (
+      typeof window !== 'undefined' &&
+      originalRequest &&
+      !originalRequest._directFallback &&
+      isProxyTimeoutOrGatewayError(error)
+    ) {
+      markProxyUnreachable();
+      originalRequest._directFallback = true;
+      originalRequest.baseURL = DIRECT_API_BASE_URL;
+      originalRequest.withCredentials = false;
+      originalRequest.url = ensureTrailingSlash(originalRequest.url);
+      return axiosInstance(originalRequest);
+    }
+
+    if (typeof window !== 'undefined') {
+      reportBackendFailure(error, originalRequest?.url);
+    }
 
     if (!originalRequest || error.response?.status !== 401) {
       return Promise.reject(error);
@@ -80,10 +150,21 @@ axiosInstance.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    // اگر هیچ نشانه‌ای از نشست یا توکن رفرش وجود ندارد، درخواست /token/refresh/ بی‌نتیجه نزنیم
+    if (!getStoredRefreshToken() && !hasAuthHint()) {
+      return Promise.reject(error);
+    }
+
     originalRequest._retry = true;
 
     try {
-      await refreshAccessToken();
+      const refreshedAccess = await refreshAccessToken();
+
+      if (refreshedAccess && originalRequest.headers) {
+        originalRequest.headers.Authorization = `Bearer ${refreshedAccess}`;
+      } else if (originalRequest.headers?.Authorization) {
+        delete originalRequest.headers.Authorization;
+      }
 
       // مرورگر کوکی جدید را ارسال می‌کند.
       return axiosInstance(originalRequest);

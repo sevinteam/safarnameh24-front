@@ -42,3 +42,8 @@ next-env.d.ts
 
 # Dashboard notes in markdown 
 dashboard-frontend-edits.md
+
+# Ignore pasted/uploaded AI Studio screenshots and temporary assets
+/public/assets/aistudio/
+/docs/.auth-hash.json
+

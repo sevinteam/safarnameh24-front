@@ -1,13 +1,13 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { cache, Suspense } from 'react';
 import {
   dehydrate,
   HydrationBoundary,
   QueryClient,
 } from '@tanstack/react-query';
-import { ChevronLeft, MapPin, Star } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { hotel } from '@/constants/landing';
 import {
   DEFAULT_OG_IMAGE,
@@ -43,6 +43,7 @@ import Sharing from '@/components/landing/modules/hotel/molecules/sharing/Sharin
 import { FavoriteButton } from '@/components/landing/modules/hotel/molecules/favorite-button';
 import MImageGallery from '@/components/landing/modules/hotel/molecules/pictures-gallery/MImageGallery';
 import DImageGallery from '@/components/landing/modules/hotel/molecules/pictures-gallery/LSPicturesGallery';
+import { ConnectionFallbackCard } from '@/components/landing/modules/home/HomeConnectionFallback';
 
 type Props = {
   params: Promise<{
@@ -165,6 +166,8 @@ const getHotelRooms = cache((slug: string) =>
 function parseKeywords(
   seoKeywords?: string[] | string,
   tags?: HotelTagItem[] | null,
+  hotelName?: string,
+  cityName?: string,
 ): string[] {
   const fromSeo = Array.isArray(seoKeywords)
     ? seoKeywords
@@ -179,7 +182,18 @@ function parseKeywords(
     ? tags.map((t) => t.title).filter(Boolean)
     : [];
 
-  return Array.from(new Set([...fromSeo, ...fromTags]));
+  const contextual =
+    hotelName && cityName
+      ? [
+          `رزرو هتل ${hotelName} در ${cityName}`,
+          `رزرو هتل ${hotelName} ${cityName}`,
+          `هتل ${hotelName} در ${cityName}`,
+          `${hotelName} در ${cityName}`,
+          `قیمت هتل ${hotelName} ${cityName}`,
+        ]
+      : [];
+
+  return Array.from(new Set([...fromSeo, ...contextual, ...fromTags]));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -193,21 +207,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     getHotelTags(hotelSlug),
   ]);
 
-  const decodedSlug = safeDecode(hotelSlug).replace(/-/g, ' ');
   const citySlug = hotelData?.city_slug || city;
   const canonicalUrl =
     seo?.canonical_url || `${SITE_URL}/hotel/${citySlug}/${hotelSlug}`;
 
   const hotelDisplayName = hotelData?.name
     ? `هتل ${hotelData.stars ? `${hotelData.stars} ستاره ` : ''}${hotelData.name}${hotelData.city_name ? ` ${hotelData.city_name}` : ''}`
-    : `هتل ${decodedSlug}`;
+    : 'هتل';
 
-  const fallbackTitle = `رزرو ${hotelDisplayName} با بهترین قیمت | ${SITE_NAME}`;
+  const fallbackTitle = hotelData?.name
+    ? `رزرو هتل ${hotelData.name} در ${hotelData.city_name || 'ایران'} با بهترین قیمت | ${SITE_NAME}`
+    : `رزرو آنلاین هتل | ${SITE_NAME}`;
   const rawDesc =
     descriptionData?.description?.replace(/\s+/g, ' ').trim() || '';
   const fallbackDescription = hotelData?.name
-    ? `رزرو آنلاین ${hotelDisplayName} با تضمین بهترین قیمت، مشاهده عکس‌ها، امکانات، نظرات مسافران و صدور آنی واچر در ${SITE_NAME}.${rawDesc ? ` ${rawDesc.slice(0, 80)}` : ''}`
-    : `رزرو آنلاین هتل ${decodedSlug} با بهترین قیمت و پشتیبانی ۲۴ ساعته در ${SITE_NAME}.`;
+    ? `رزرو آنلاین هتل ${hotelData.name} در ${hotelData.city_name || ''} (${hotelDisplayName}) با تضمین بهترین قیمت، مشاهده عکس‌ها، امکانات، نظرات مسافران و صدور آنی واچر در ${SITE_NAME}.${rawDesc ? ` ${rawDesc.slice(0, 70)}` : ''}`
+    : `رزرو آنلاین هتل‌های ایران و جهان با تضمین بهترین قیمت و پشتیبانی ۲۴ ساعته در ${SITE_NAME}.`;
 
   const title = seo?.title_tag?.trim() || fallbackTitle;
   const description = seo?.description?.trim() || fallbackDescription;
@@ -219,8 +234,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     toHttpsUrl(hotelData?.logo_preview) ||
     DEFAULT_OG_IMAGE;
 
-  const keywords = parseKeywords(seo?.keywords, tags);
-  const shouldIndex = !seo?.no_index;
+  const keywords = parseKeywords(
+    seo?.keywords,
+    tags,
+    hotelData?.name,
+    hotelData?.city_name,
+  );
+  const shouldIndex = Boolean(hotelData?.name) && !seo?.no_index;
 
   return {
     title,
@@ -323,6 +343,10 @@ export default async function Hotel({ params }: Props) {
   ];
 
   if (!hotelData) {
+    const mainConfig = await fetchBackendJson('/config/main', 0, 2500);
+    if (!mainConfig) {
+      return <ConnectionFallbackCard />;
+    }
     notFound();
   }
 
@@ -331,7 +355,9 @@ export default async function Hotel({ params }: Props) {
     safeDecode(city).trim().toLowerCase() !==
       String(hotelData.city_slug).trim().toLowerCase()
   ) {
-    notFound();
+    permanentRedirect(
+      `/hotel/${encodeURIComponent(hotelData.city_slug)}/${encodeURIComponent(hotelSlug)}`,
+    );
   }
 
   const citySlug = hotelData.city_slug || city;
@@ -447,11 +473,21 @@ export default async function Hotel({ params }: Props) {
     '@type': 'Hotel',
     '@id': `${pageUrl}#hotel`,
     name: hotelFullName,
+    alternateName: [
+      ...(hotelData.city_name
+        ? [
+            `هتل ${hotelData.name} در ${hotelData.city_name}`,
+            `رزرو هتل ${hotelData.name} در ${hotelData.city_name}`,
+            `${hotelData.name} در ${hotelData.city_name}`,
+          ]
+        : []),
+      `رزرو ${hotelFullName}`,
+    ],
     url: pageUrl,
     description:
       seo?.description ||
       descriptionData?.description ||
-      `رزرو ${hotelFullName} در ${SITE_NAME}`,
+      `رزرو آنلاین هتل ${hotelData.name}${hotelData.city_name ? ` در ${hotelData.city_name}` : ''} در ${SITE_NAME}`,
     ...(schemaImages.length > 0 ? { image: schemaImages } : {}),
     ...(hotelData.stars
       ? {
@@ -462,6 +498,30 @@ export default async function Hotel({ params }: Props) {
           },
         }
       : {}),
+    ...(hotelData.city_name
+      ? {
+          containedInPlace: {
+            '@type': 'City',
+            name: hotelData.city_name,
+            url: `${SITE_URL}/hotel/${encodeURIComponent(citySlug)}`,
+          },
+        }
+      : {}),
+    potentialAction: {
+      '@type': 'ReserveAction',
+      target: {
+        '@type': 'EntryPoint',
+        urlTemplate: pageUrl,
+        actionPlatform: [
+          'http://schema.org/DesktopWebPlatform',
+          'http://schema.org/MobileWebPlatform',
+        ],
+      },
+      result: {
+        '@type': 'LodgingReservation',
+        name: `رزرو ${hotelFullName}`,
+      },
+    },
     address: {
       '@type': 'PostalAddress',
       addressCountry: 'IR',
@@ -558,15 +618,15 @@ export default async function Hotel({ params }: Props) {
             {
               '@type': 'ListItem',
               position: 3,
-              name: `هتل‌های ${hotelData.city_name}`,
-              item: `${SITE_URL}/hotel?city=${encodeURIComponent(citySlug)}`,
+              name: `رزرو هتل ${hotelData.city_name}`,
+              item: `${SITE_URL}/hotel/${encodeURIComponent(citySlug)}`,
             },
           ]
         : []),
       {
         '@type': 'ListItem',
         position: hotelData.city_name ? 4 : 3,
-        name: hotelFullName,
+        name: `رزرو ${hotelFullName}`,
         item: pageUrl,
       },
     ],
@@ -617,7 +677,49 @@ export default async function Hotel({ params }: Props) {
           </StickyArea>
 
           <div className="relative mt-5 flex flex-col gap-14 lg:mt-8 lg:gap-20">
-            
+            <div className="sr-only -mb-10 flex flex-col gap-2 lg:-mb-14">
+              <nav
+                aria-label="مسیر صفحه"
+                className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-zinc-500"
+              >
+                <Link href="/" className="hover:text-cs-blue transition-colors">
+                  خانه
+                </Link>
+                <ChevronLeft className="size-3.5 text-zinc-400" />
+                <Link
+                  href="/hotel"
+                  className="hover:text-cs-blue transition-colors"
+                >
+                  رزرو هتل
+                </Link>
+                {hotelData.city_name && (
+                  <>
+                    <ChevronLeft className="size-3.5 text-zinc-400" />
+                    <Link
+                      href={`/hotel/${encodeURIComponent(citySlug)}`}
+                      className="hover:text-cs-blue transition-colors"
+                    >
+                      رزرو هتل {hotelData.city_name}
+                    </Link>
+                  </>
+                )}
+                <ChevronLeft className="size-3.5 text-zinc-400" />
+                <span className="text-zinc-800 font-bold truncate max-w-[220px] sm:max-w-none">
+                  {hotelFullName}
+                </span>
+              </nav>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-base font-extrabold text-zinc-900 sm:text-lg lg:text-xl">
+                  رزرو {hotelFullName}
+                </h1>
+                {Number(hotelData.stars) > 0 && (
+                  <span className="rounded-lg bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-700 border border-amber-200/80">
+                    {hotelData.stars} ستاره
+                  </span>
+                )}
+              </div>
+            </div>
 
             <Pictures hotelSlug={hotelSlug} hotelName={hotelFullName} />
 

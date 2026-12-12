@@ -8,6 +8,7 @@ import Avatar from '../../../../public/image/avatar/1.jpg';
 import { TicketsContextPropsType } from '@/types/dashboard/component';
 import IconsaxIcons from '@/components/icons/iconsaxIcons';
 import Loading from '@/components/dashboard/ui/loading';
+import useUserInfo from '@/hooks/dashboard/useUserInfo';
 
 const tickets: TicketsContextPropsType['tickets'] = {
   currentTickets: [
@@ -235,6 +236,37 @@ export default function TicketsPage(): ReactNode {
     }
   }, [isLoading]);
 
+  const userInfo = useUserInfo();
+
+  const userFullName =
+    `${userInfo.first_name || ''} ${userInfo.last_name || ''}`.trim() || 'رضا احمدی';
+  const userProfileImage = userInfo.image || Avatar.src;
+  const userRole = userInfo.level_name || 'کاربر';
+
+  const userTickets = {
+    currentTickets: tickets.currentTickets.map((t) => ({
+      ...t,
+      user: {
+        ...t.user,
+        name: userFullName,
+        img: userProfileImage,
+        role: userRole,
+      },
+    })),
+    previousTickets: tickets.previousTickets.map((p) => ({
+      ...p,
+      tickets: p.tickets.map((t) => ({
+        ...t,
+        user: {
+          ...t.user,
+          name: userFullName,
+          img: userProfileImage,
+          role: userRole,
+        },
+      })),
+    })),
+  };
+
   // Conditional rendering
   if (isLoading) {
     return (
@@ -259,8 +291,8 @@ export default function TicketsPage(): ReactNode {
     );
   } else {
     return (
-      <main>
-        <TicketsContext tickets={tickets} />
+      <main className="relative flex flex-col h-dvh w-full overflow-hidden overscroll-none touch-manipulation">
+        <TicketsContext className="flex-1 min-h-0" tickets={userTickets} />
       </main>
     );
   }
