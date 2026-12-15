@@ -23,44 +23,9 @@ const GTM_ID = 'GTM-PFSBR64';
 const interFont = localFont({
   src: [
     {
-      path: '../../public/font/inter/Inter_18pt-Thin.ttf',
-      weight: '100',
-      style: 'normal',
-    },
-    {
-      path: '../../public/font/inter/Inter_18pt-ThinItalic.ttf',
-      weight: '100',
-      style: 'italic',
-    },
-    {
-      path: '../../public/font/inter/Inter_18pt-ExtraLight.ttf',
-      weight: '200',
-      style: 'normal',
-    },
-    {
-      path: '../../public/font/inter/Inter_18pt-ExtraLightItalic.ttf',
-      weight: '200',
-      style: 'italic',
-    },
-    {
-      path: '../../public/font/inter/Inter_18pt-Light.ttf',
-      weight: '300',
-      style: 'normal',
-    },
-    {
-      path: '../../public/font/inter/Inter_18pt-LightItalic.ttf',
-      weight: '300',
-      style: 'italic',
-    },
-    {
       path: '../../public/font/inter/Inter_18pt-Regular.ttf',
       weight: '400',
       style: 'normal',
-    },
-    {
-      path: '../../public/font/inter/Inter_18pt-Italic.ttf',
-      weight: '400',
-      style: 'italic',
     },
     {
       path: '../../public/font/inter/Inter_18pt-Medium.ttf',
@@ -68,49 +33,14 @@ const interFont = localFont({
       style: 'normal',
     },
     {
-      path: '../../public/font/inter/Inter_18pt-MediumItalic.ttf',
-      weight: '500',
-      style: 'italic',
-    },
-    {
       path: '../../public/font/inter/Inter_18pt-SemiBold.ttf',
       weight: '600',
       style: 'normal',
     },
     {
-      path: '../../public/font/inter/Inter_18pt-SemiBoldItalic.ttf',
-      weight: '600',
-      style: 'italic',
-    },
-    {
       path: '../../public/font/inter/Inter_18pt-Bold.ttf',
       weight: '700',
       style: 'normal',
-    },
-    {
-      path: '../../public/font/inter/Inter_18pt-BoldItalic.ttf',
-      weight: '700',
-      style: 'italic',
-    },
-    {
-      path: '../../public/font/inter/Inter_18pt-ExtraBold.ttf',
-      weight: '800',
-      style: 'normal',
-    },
-    {
-      path: '../../public/font/inter/Inter_18pt-ExtraBoldItalic.ttf',
-      weight: '800',
-      style: 'italic',
-    },
-    {
-      path: '../../public/font/inter/Inter_18pt-Black.ttf',
-      weight: '900',
-      style: 'normal',
-    },
-    {
-      path: '../../public/font/inter/Inter_18pt-BlackItalic.ttf',
-      weight: '900',
-      style: 'italic',
     },
   ],
   variable: '--font-inter',
@@ -120,23 +50,11 @@ const interFont = localFont({
 
 const iranSansFont = localFont({
   src: [
-    { path: '../../public/font/woff/IRANSansX-LightD4.woff', weight: '400' },
     { path: '../../public/font/woff2/IRANSansX-LightD4.woff2', weight: '400' },
-    { path: '../../public/font/woff/IRANSansX-RegularD4.woff', weight: '500' },
-    {
-      path: '../../public/font/woff2/IRANSansX-RegularD4.woff2',
-      weight: '500',
-    },
-    { path: '../../public/font/woff/IRANSansX-MediumD4.woff', weight: '600' },
+    { path: '../../public/font/woff2/IRANSansX-RegularD4.woff2', weight: '500' },
     { path: '../../public/font/woff2/IRANSansX-MediumD4.woff2', weight: '600' },
-    { path: '../../public/font/woff/IRANSansX-DemiBoldD4.woff', weight: '700' },
-    {
-      path: '../../public/font/woff2/IRANSansX-DemiBoldD4.woff2',
-      weight: '700',
-    },
-    { path: '../../public/font/woff/IRANSansX-BoldD4.woff', weight: '800' },
+    { path: '../../public/font/woff2/IRANSansX-DemiBoldD4.woff2', weight: '700' },
     { path: '../../public/font/woff2/IRANSansX-BoldD4.woff2', weight: '800' },
-    { path: '../../public/font/woff/IRANSansX-BlackD4.woff', weight: '900' },
     { path: '../../public/font/woff2/IRANSansX-BlackD4.woff2', weight: '900' },
   ],
   variable: '--font-sans',
@@ -152,6 +70,13 @@ export const metadata: Metadata = {
   description:
     'رزرو آنلاین هتل‌های داخلی و خارجی در زروان تریپ با تضمین بهترین قیمت، تخفیف‌های ویژه، بررسی امکانات و نظرات مسافران و صدور آنی واچر با پشتیبانی ۲۴ ساعته.',
   applicationName: SITE_NAME,
+  alternates: {
+    canonical: SITE_URL,
+    languages: {
+      'fa-IR': SITE_URL,
+      'x-default': SITE_URL,
+    },
+  },
   robots: {
     index: true,
     follow: true,
@@ -264,6 +189,14 @@ export default async function RootLayout({
 
   return (
     <html lang="fa" dir="rtl">
+      <head>
+        <link
+          rel="preconnect"
+          href="https://cps.zarvantrip.com"
+          crossOrigin="anonymous"
+        />
+        <link rel="dns-prefetch" href="https://cps.zarvantrip.com" />
+      </head>
       <body
         className={cn(
           interFont.variable,

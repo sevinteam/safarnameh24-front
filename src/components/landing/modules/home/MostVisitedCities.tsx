@@ -85,7 +85,7 @@ export function MostVisitedCities() {
                 key={index}
                 className="max-w-44 select-none xl:max-w-full"
               >
-                <MostVisitedCity {...city} />
+                <MostVisitedCity {...city} priority={index < 4} />
               </SwiperSlide>
             ))}
           </Swiper>

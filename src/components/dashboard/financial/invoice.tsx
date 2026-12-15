@@ -5,7 +5,7 @@
 import { InvoiceComponentPropsType } from '@/types/dashboard/component';
 import { numberSeparation } from '@/utils';
 import { ReactNode, useEffect, useState } from 'react';
-import num2persian from 'num2persian';
+import num2persian from '@/utils/num2persian';
 import Loading from '../ui/loading';
 import PaymantCancledDialog from './dialog/paymentCancledDialog';
 import PaymentSuccessDialog from './dialog/paymentSuccesfullDialog';

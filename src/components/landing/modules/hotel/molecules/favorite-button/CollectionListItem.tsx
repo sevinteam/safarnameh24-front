@@ -54,7 +54,7 @@ export function CollectionListItem(props: Props) {
           <Image
             fill
             src={thumbnail}
-            alt="collection-cover"
+            alt={name ? `تصویر مجموعه ${name}` : 'تصویر مجموعه علاقه‌مندی‌ها'}
             className="full-size object-cover"
           />
         ) : (

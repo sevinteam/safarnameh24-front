@@ -18,12 +18,22 @@ export function Features() {
               <feature.icon className="size-6" />
             </div>
 
-            <div className="space-y-1">
+            <div
+              className={
+                feature.id === 'variety' ? 'min-w-0 space-y-1' : 'space-y-1'
+              }
+            >
               <span className="text-foreground text-cs09 font-bold leading-snug">
                 {feature.title}
               </span>
 
-              <p className="text-sm font-semibold leading-relaxed text-zinc-500">
+              <p
+                className={
+                  feature.id === 'variety'
+                    ? 'truncate text-sm font-semibold leading-relaxed text-zinc-500'
+                    : 'text-sm font-semibold leading-relaxed text-zinc-500'
+                }
+              >
                 {feature.description}
               </p>
             </div>

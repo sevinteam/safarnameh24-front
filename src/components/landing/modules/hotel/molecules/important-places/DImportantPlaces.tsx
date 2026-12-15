@@ -82,7 +82,7 @@ export default function DImportantPlaces(props: Props) {
             priority
             width={800}
             height={600}
-            alt="place0view"
+            alt={importantPlace?.title ? `تصویر ${importantPlace.title}` : 'تصویر مکان مهم اطراف هتل'}
             src={importantPlace?.image}
             className="full-size object-cover"
           />

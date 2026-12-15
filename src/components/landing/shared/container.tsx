@@ -1,4 +1,4 @@
-import { cn } from 'cn';
+import { cn } from '@/utils/utils';
 
 import type { ComponentProps } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';

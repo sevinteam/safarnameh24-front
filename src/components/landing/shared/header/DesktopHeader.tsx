@@ -75,13 +75,7 @@ export default function DesktopHeader() {
                 <span className="loader-dots-dark"></span>
               </button>
             ) : isAuthenticated ? (
-              <UserProfile
-                userName={
-                  personalData?.first_name
-                    ? `${personalData.first_name} ${personalData.last_name || ''}`.trim()
-                    : 'حساب کاربری'
-                }
-              />
+              <UserProfile userInfo={personalData} />
             ) : (
               <button
                 className="flex-center gap-2 rounded-lg bg-zinc-200/50 px-4 transition-colors duration-300 ease-in-out hover:bg-zinc-200/80"

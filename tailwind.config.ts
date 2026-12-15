@@ -29,8 +29,8 @@ export default {
         cs95: '0.95rem',
       },
       fontFamily: {
-        sans: ['var(--font-sans)'],
-        inter: ['var(--font-inter)'],
+        sans: ['var(--font-sans)', 'IRANSansX', 'Tahoma', 'sans-serif'],
+        inter: ['var(--font-inter)', 'sans-serif'],
         latin: ['Arial', 'sans-serif'],
       },
       colors: {

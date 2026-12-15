@@ -6,13 +6,12 @@ import { ICX } from '@/components/icons/ICX';
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogPortal, DialogTitle } from '@/components/ui/dialog';
 import { BuySubscriptionDialogPropsType } from '@/types/dashboard/component';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { verifyIranianNationalId } from '@persian-tools/persian-tools';
+import { verifyIranianNationalId, isPhoneNumberValid } from '@persian-tools/persian-tools';
 import { JSX, useEffect } from 'react';
 import { SubmitHandler, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import NormalInput from '../../profile/normalInput';
 import Loading from '../../ui/loading';
-import { phoneNumberValidator } from '@persian-tools/persian-tools';
 import useUserInfo from '@/hooks/dashboard/useUserInfo';
 import toast from '../../ui/customSonner/toast';
 import useApiMutation from '@/hooks/dashboard/useApiMutation';
@@ -30,7 +29,7 @@ const formSchema = z.object({
     .string({
       required_error: "وارد کردن شماره موبایل الزامی است."
     })
-    .refine(val => phoneNumberValidator(val), {
+    .refine(val => isPhoneNumberValid(val), {
       message: "شماره موبایل معتبر نیست.",
     }),
   nationalCode: z

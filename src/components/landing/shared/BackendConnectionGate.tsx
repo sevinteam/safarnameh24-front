@@ -13,6 +13,7 @@ import {
 
 type Props = {
   children: React.ReactNode;
+  header?: React.ReactNode;
   footer?: React.ReactNode;
   bottomBar?: React.ReactNode;
 };
@@ -29,7 +30,12 @@ const CORE_QUERY_PREFIXES = [
 
 const BYPASS_PATHS = ['/contact-us', '/privacypolicy'];
 
-export function BackendConnectionGate({ children, footer, bottomBar }: Props) {
+export function BackendConnectionGate({
+  children,
+  header,
+  footer,
+  bottomBar,
+}: Props) {
   const pathname = usePathname();
   const queryClient = useQueryClient();
 
@@ -80,17 +86,20 @@ export function BackendConnectionGate({ children, footer, bottomBar }: Props) {
 
   if (isBackendDown && !isBypassedRoute) {
     return (
-      <section className="mx-4 mb-20">
-        <ConnectionFallbackCard />
-      </section>
+      <main className="mx-auto flex min-h-dvh max-w-screen-template items-center justify-center px-4 py-8">
+        <ConnectionFallbackCard className="mt-0 lg:mt-0" />
+      </main>
     );
   }
 
   return (
     <>
-      {children}
-      {bottomBar}
-      {footer}
+      {header}
+      <div className="mx-auto max-w-screen-template">
+        {children}
+        {bottomBar}
+        {footer}
+      </div>
     </>
   );
 }

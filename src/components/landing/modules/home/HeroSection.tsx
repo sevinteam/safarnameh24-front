@@ -12,7 +12,8 @@ export function HeroSection() {
 
         <Image
           fill
-          loading="lazy"
+          priority
+          fetchPriority="high"
           quality={75}
           sizes="(min-width: 1024px) 1280px, 1px"
           src={heroImage}

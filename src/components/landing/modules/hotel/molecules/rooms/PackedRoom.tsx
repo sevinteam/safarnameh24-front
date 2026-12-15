@@ -18,6 +18,8 @@ type Props = {
     total_price: number;
   };
   checkAuth: () => boolean;
+  hotelName?: string;
+  cityName?: string;
 };
 
 // -------------------------------------
@@ -26,6 +28,8 @@ export default function PackedRoom(props: Props) {
   const {
     packData: { night_count, pack_rooms, total_price },
     checkAuth,
+    hotelName,
+    cityName,
   } = props;
 
   return (
@@ -51,10 +55,15 @@ export default function PackedRoom(props: Props) {
             <div className="relative gap-3 overflow-hidden p-3 text-cs08 font-semibold text-zinc-800 lg:flex lg:border-l lg:p-4">
               <div className="flex-center relative h-48 overflow-hidden rounded-cs-10 bg-zinc-100 lg:h-40 lg:w-60 lg:rounded-xl">
                 {image ? (
-                  <RoomPicture image={image} />
+                  <RoomPicture
+                    image={image}
+                    roomName={name}
+                    hotelName={hotelName}
+                    cityName={cityName}
+                  />
                 ) : (
                   <Image
-                    alt="logo"
+                    alt={`تصویر پیشفرض ${name || 'اتاق'}`}
                     width={100}
                     height={100}
                     src={'/image/logo/red.png'}

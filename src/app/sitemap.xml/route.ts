@@ -19,12 +19,16 @@ export async function GET() {
       loc: `${SITE_URL}/hotels-sitemap.xml`,
       lastmod,
     },
+    {
+      loc: `${SITE_URL}/images-sitemap.xml`,
+      lastmod,
+    },
   ]);
 
   return new NextResponse(xml, {
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+      'Cache-Control': 'public, max-age=3600, s-maxage=7200, stale-while-revalidate=86400',
     },
   });
 }
