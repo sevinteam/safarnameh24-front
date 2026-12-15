@@ -6,6 +6,7 @@ FROM base AS deps
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --legacy-peer-deps || npm install --legacy-peer-deps
+RUN npm install emoji-mart --legacy-peer-deps --no-save
 
 # Step 2: Build the application
 FROM base AS builder
