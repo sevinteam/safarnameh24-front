@@ -72,7 +72,7 @@ export async function generateMetadata({
 
   let title = `رزرو هتل در شهرهای ایران | لیست بهترین هتل‌ها با تخفیف | ${SITE_NAME}`;
   let description =
-    'مقایسه قیمت، امکانات و نظرات مسافران بهترین هتل‌های تهران، مشهد، شیراز، اصفهان، کیش و سراسر ایران و رزرو آنلاین با تخفیف ویژه در زروان تریپ.';
+    'مقایسه قیمت، امکانات و نظرات مسافران بهترین هتل‌های تهران، مشهد، شیراز، اصفهان، کیش و سراسر ایران و رزرو آنلاین با تخفیف ویژه در سفرنامه ۲۴.';
 
   if (backendSeo?.title_tag?.trim()) {
     title = backendSeo.title_tag.trim();
@@ -81,7 +81,7 @@ export async function generateMetadata({
   } else if (lastMinute) {
     title = `هتل‌های لحظه آخری با بیشترین تخفیف | ${SITE_NAME}`;
   } else if (amazingHotels) {
-    title = `هتل‌های شگفت‌انگیز و منتخب زروان تریپ | ${SITE_NAME}`;
+    title = `هتل‌های شگفت‌انگیز و منتخب سفرنامه ۲۴ | ${SITE_NAME}`;
   } else if (starParam) {
     title = `رزرو هتل‌های ${starParam} ستاره ایران و جهان | ${SITE_NAME}`;
   }
@@ -89,13 +89,13 @@ export async function generateMetadata({
   if (backendSeo?.description?.trim()) {
     description = backendSeo.description.trim();
   } else if (cityName) {
-    description = `مشاهده لیست کامل هتل‌های ${cityName} همراه با قیمت روز، تصاویر، امکانات و نظرات مسافران. رزرو آنلاین هتل در ${cityName} با پشتیبانی ۲۴ ساعته در زروان تریپ.`;
+    description = `مشاهده لیست کامل هتل‌های ${cityName} همراه با قیمت روز، تصاویر، امکانات و نظرات مسافران. رزرو آنلاین هتل در ${cityName} با پشتیبانی ۲۴ ساعته در سفرنامه ۲۴.`;
   } else if (lastMinute) {
     description =
-      'رزرو هتل‌های لحظه آخری ایران با تخفیف‌های ویژه و تایید فوری در زروان تریپ.';
+      'رزرو هتل‌های لحظه آخری ایران با تخفیف‌های ویژه و تایید فوری در سفرنامه ۲۴.';
   } else if (amazingHotels) {
     description =
-      'بهترین هتل‌های پیشنهادی و دارای تخفیف شگفت‌انگیز برای اقامت راحت و اقتصادی در زروان تریپ.';
+      'بهترین هتل‌های پیشنهادی و دارای تخفیف شگفت‌انگیز برای اقامت راحت و اقتصادی در سفرنامه ۲۴.';
   }
 
   const backendKeywords = Array.isArray(backendSeo?.keywords)
@@ -143,7 +143,7 @@ export async function generateMetadata({
           ? [`رزرو هتل ${cityName}`, `رزرو هتل در ${cityName}`, `هتل های ${cityName}`]
           : []),
         'رزرو آنلاین هتل',
-        'زروان تریپ',
+        'سفرنامه ۲۴',
       ]),
     ),
     alternates: {

@@ -126,7 +126,7 @@ function mapBackendTicket(raw: any): AdminTicket {
     id: Number(raw?.id ?? 0),
     trackingCode: String(raw?.tracking_code ?? raw?.code ?? `TK-${raw?.id ?? '0'}`),
     customerName: String(
-      raw?.customer_name ?? raw?.user_name ?? raw?.full_name ?? 'کاربر زروان تریپ',
+      raw?.customer_name ?? raw?.user_name ?? raw?.full_name ?? 'کاربر سفرنامه ۲۴',
     ),
     customerPhone: String(raw?.customer_phone ?? raw?.phone_number ?? raw?.phone ?? ''),
     customerEmail: String(raw?.customer_email ?? raw?.email ?? ''),
@@ -447,7 +447,7 @@ export default function SecureAdminTicketingsPage(): ReactNode {
           </h1>
           <p className="mt-2 text-xs leading-6 text-slate-400">
             {guardState === 'checking'
-              ? 'در حال بررسی اعتبار نشست و سطح دسترسی مدیریت از سرور زروان تریپ.'
+              ? 'در حال بررسی اعتبار نشست و سطح دسترسی مدیریت از سرور سفرنامه ۲۴.'
               : guardMessage ||
                 'برای ورود به میز کار تیکت‌ها باید با شماره همراه ادمین وارد شوید.'}
           </p>
@@ -557,7 +557,7 @@ export default function SecureAdminTicketingsPage(): ReactNode {
                 وب‌اپ تیکتینگ ادمین
               </span>
               <span className="text-[11px] text-slate-400 block truncate">
-                پنل امن پاسخگویی زروان تریپ ۲۴
+                پنل امن پاسخگویی سفرنامه ۲۴
               </span>
             </div>
           </div>
@@ -1144,7 +1144,7 @@ export default function SecureAdminTicketingsPage(): ReactNode {
                 {activeTicket.customerName}
               </span>
               <span className="text-[11px] text-blue-400">
-                کاربر زروان تریپ
+                کاربر سفرنامه ۲۴
               </span>
             </div>
 

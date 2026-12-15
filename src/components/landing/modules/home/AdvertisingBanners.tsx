@@ -34,14 +34,14 @@ function BannerCard({
   const [loaded, setLoaded] = useState(priority);
 
   const rawSrc = banner.image.startsWith('/media/')
-    ? `https://cps.zarvantrip.com${banner.image}`
+    ? `https://cps.safarnameh24.com${banner.image}`
     : banner.image;
   const src = rawSrc.startsWith('http://')
     ? rawSrc.replace('http://', 'https://')
     : rawSrc;
 
   const href =
-    banner.link?.trim().replace(/^https?:\/\/(www\.)?zarvantrip\.com/i, '') ||
+    banner.link?.trim().replace(/^https?:\/\/(www\.)?safarnameh24\.com/i, '') ||
     '/hotel';
 
   return (
@@ -62,7 +62,7 @@ function BannerCard({
         fetchPriority={priority ? 'high' : 'auto'}
         quality={75}
         src={src}
-        alt={banner.title || 'پیشنهاد ویژه زروان تریپ'}
+        alt={banner.title || 'پیشنهاد ویژه سفرنامه ۲۴'}
         sizes={sizes}
         referrerPolicy="no-referrer"
         onLoad={() => setLoaded(true)}

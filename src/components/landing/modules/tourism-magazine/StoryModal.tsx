@@ -166,7 +166,7 @@ export default function StoryModal({ isOpen, initialStoryId, onClose, stories }:
                   {/* Bottom info / gradient */}
                   <div className="relative z-10 p-5 text-white">
                     <p className="text-xs font-semibold text-white/95 leading-relaxed line-clamp-2 drop-shadow">
-                      زیباترین جاذبه‌های گردشگری و اقامتی {story.title} (بخش {activeSubIndex + 1} از {currentImages.length}) در سفرنامه زروان تریپ.
+                      زیباترین جاذبه‌های گردشگری و اقامتی {story.title} (بخش {activeSubIndex + 1} از {currentImages.length}) در سفرنامه ۲۴.
                     </p>
                   </div>
                 </div>

@@ -24,8 +24,8 @@ export default function DHeaderStatics() {
     queryFn: () => generalInstance('/config/main'),
   });
 
-  const title = data?.data?.header_title || 'زروان تریپ | رزرو آنلاین هتل';
-  const subtitle = data?.data?.header_sub_title || 'ZarvanTrip Hotel';
+  const title = data?.data?.header_title || 'سفرنامه ۲۴ | رزرو آنلاین هتل';
+  const subtitle = data?.data?.header_sub_title || 'Safarnameh24 Hotel';
 
   return (
     <Link href={'/'} className="flex items-center gap-3.5 hover:opacity-100 transition-none">

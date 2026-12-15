@@ -71,7 +71,7 @@ export function HotelGroups() {
                 : '/hotel';
               const logoAlt = hotelSlug
                 ? `لوگوی رزرو هتل ${hotelSlug.replace(/-/g, ' ')}`
-                : 'لوگوی رزرو هتل در زروان تریپ';
+                : 'لوگوی رزرو هتل در سفرنامه ۲۴';
 
               return (
                 <Link

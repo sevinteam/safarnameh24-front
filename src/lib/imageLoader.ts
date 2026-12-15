@@ -15,7 +15,7 @@ export default function zarvanImageLoader({
   let normalized = src.trim();
   if (normalized.startsWith('//')) {
     normalized = `https:${normalized}`;
-  } else if (/^http:\/\/(www\.)?(cps\.)?zarvantrip\.com/i.test(normalized)) {
+  } else if (/^http:\/\/(www\.)?(cps\.)?safarnameh24\.com/i.test(normalized)) {
     normalized = normalized.replace(/^http:\/\//i, 'https://');
   }
 

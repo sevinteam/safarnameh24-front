@@ -1,4 +1,4 @@
-export const DIRECT_API_BASE_URL = 'https://cps.zarvantrip.com/api/v1';
+export const DIRECT_API_BASE_URL = 'https://cps.safarnameh24.com/api/v1';
 
 const PROXY_COOLDOWN_MS = 60_000;
 
@@ -11,7 +11,7 @@ declare global {
 function canFallbackDirect(): boolean {
   if (typeof window === 'undefined') return false;
   const host = window.location.hostname.toLowerCase();
-  return host === 'zarvantrip.com' || host.endsWith('.zarvantrip.com');
+  return host === 'safarnameh24.com' || host.endsWith('.safarnameh24.com');
 }
 
 export function isProxyUnreachable(): boolean {

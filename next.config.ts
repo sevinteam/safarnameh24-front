@@ -99,23 +99,23 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'cps.zarvantrip.com',
+        hostname: 'cps.safarnameh24.com',
       },
       {
         protocol: 'https',
-        hostname: 'www.cps.zarvantrip.com',
+        hostname: 'www.cps.safarnameh24.com',
       },
       {
         protocol: 'https',
-        hostname: 'zarvantrip.com',
+        hostname: 'safarnameh24.com',
       },
       {
         protocol: 'https',
-        hostname: 'www.zarvantrip.com',
+        hostname: 'www.safarnameh24.com',
       },
       {
         protocol: 'http',
-        hostname: 'cps.zarvantrip.com',
+        hostname: 'cps.safarnameh24.com',
       },
       // پشتیبانی از لود تصاویر در محیط لوکال
       {

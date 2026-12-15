@@ -7,9 +7,9 @@ import {
 } from './seo-cities';
 import { fetchWithTransientRetry } from './publicApiCache';
 
-export const SITE_URL = 'https://zarvantrip.com';
-export const SITE_NAME = 'زروان تریپ';
-export const SITE_NAME_EN = 'ZarvanTrip';
+export const SITE_URL = 'https://safarnameh24.com';
+export const SITE_NAME = 'سفرنامه ۲۴';
+export const SITE_NAME_EN = 'Safarnameh24';
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/image/logo/red.png`;
 
 export function getMetadataBaseUrl(): URL {
@@ -31,7 +31,7 @@ export function getBackendApiBaseUrl(): string {
     envUrl.includes('127.0.0.1') ||
     envUrl.includes('localhost')
   ) {
-    return 'https://cps.zarvantrip.com/api/v1';
+    return 'https://cps.safarnameh24.com/api/v1';
   }
 
   const withProtocol = /^https?:\/\//i.test(envUrl)
@@ -691,7 +691,7 @@ export const fetchSiteGlobalSeoData = cache(async () => {
     return {
       mainConfig: null as MainConfig | null,
       phone: '+982122347613',
-      email: 'zarvantrip@gmail.com',
+      email: 'info@safarnameh24.com',
       address: 'تهران، خیابان سمیه، خیابان پورموسی، پلاک ۲۷، واحد ۴',
       sameAs: [] as string[],
     };
@@ -722,7 +722,7 @@ export const fetchSiteGlobalSeoData = cache(async () => {
   return {
     mainConfig,
     phone: phoneItem?.value || '+982122347613',
-    email: emailItem?.value || 'zarvantrip@gmail.com',
+    email: emailItem?.value || 'info@safarnameh24.com',
     address:
       addressItem?.value || 'تهران، خیابان سمیه، خیابان پورموسی، پلاک ۲۷، واحد ۴',
     sameAs,

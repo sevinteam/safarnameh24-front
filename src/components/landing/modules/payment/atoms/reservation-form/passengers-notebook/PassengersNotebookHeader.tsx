@@ -18,7 +18,7 @@ export function PassengersNotebookHeader() {
         <div className="flex-center size-12 shrink-0 overflow-hidden rounded-xl">
           <Image
             src={logo}
-            alt="لوگو زروان تریپ"
+            alt="لوگو سفرنامه ۲۴"
             width={96}
             height={96}
             className="aspect-auto w-full object-contain"
@@ -27,11 +27,11 @@ export function PassengersNotebookHeader() {
 
         <div className="flex flex-col items-start text-right">
           <SheetTitle className="text-sm font-extrabold text-zinc-900">
-            زروان تریپ
+            سفرنامه ۲۴
           </SheetTitle>
 
           <SheetDescription className="mt-0.5 font-inter text-xs font-bold text-zinc-800">
-            Agency Zarvantrip
+            Agency Safarnameh24
           </SheetDescription>
         </div>
       </div>

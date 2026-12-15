@@ -17,7 +17,7 @@ export function HeroSection() {
           quality={75}
           sizes="(min-width: 1024px) 1280px, 1px"
           src={heroImage}
-          alt="زروان تریپ - رزرو آنلاین هتل در سراسر ایران با بهترین قیمت"
+          alt="سفرنامه ۲۴ - رزرو آنلاین هتل در سراسر ایران با بهترین قیمت"
           className="z-10 object-cover"
         />
       </div>
