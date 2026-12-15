@@ -4,7 +4,7 @@ import 'swiper/css';
 import 'swiper/css/pagination';
 
 import { useState, useRef, useMemo } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Swiper as SwiperType } from 'swiper/types';
@@ -103,8 +103,8 @@ export function SuggestedHotels() {
         excludedSlugs,
       };
     },
-    keepPreviousData: true,
-  } as any);
+    placeholderData: keepPreviousData,
+  });
 
   const { cities, activeCity, hotelsList } = useMemo(() => {
     const rawData = queryData?.data;
@@ -319,7 +319,11 @@ export function SuggestedHotels() {
                 key={`${hotel.hotel_slug || hotel.id || index}`}
                 className="!flex !h-auto max-w-72 flex-col select-none xl:max-w-full"
               >
-                <HotelCardTypeA info={hotel} className="w-full flex-1" />
+                <HotelCardTypeA
+                  info={hotel}
+                  priority={index < 2}
+                  className="w-full flex-1"
+                />
               </SwiperSlide>
             ))}
           </Swiper>

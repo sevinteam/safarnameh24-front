@@ -10,6 +10,8 @@ import NumberOfNights from '@/components/landing/shared/search/NumberOfNights';
 type Props = {
   data?: any;
   status: 'success' | 'pending' | 'error';
+  hotelName?: string;
+  cityName?: string;
 };
 
 // تبدیل اعداد انگلیسی به فارسی بدون صفر اضافی
@@ -25,7 +27,7 @@ const formatTimerDigits = (val: number | string) =>
 // ------------------------------
 
 export function RoomsContent(props: Props) {
-  const { data, status } = props;
+  const { data, status, hotelName, cityName } = props;
 
   // ۱. بررسی وضعیت لحظه آخری (اگر حداقل یک اتاق لحظه آخری باشد بنر بالا روشن می‌شود)
   const lastMinuteInfo = useMemo(() => {
@@ -271,7 +273,12 @@ export function RoomsContent(props: Props) {
           </div>
         )}
 
-        <RoomsArea data={normalizedData} status={status} />
+        <RoomsArea
+          data={normalizedData}
+          status={status}
+          hotelName={hotelName}
+          cityName={cityName}
+        />
       </div>
     </>
   );

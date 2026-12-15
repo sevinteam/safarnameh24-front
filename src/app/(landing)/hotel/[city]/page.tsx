@@ -8,7 +8,6 @@ import {
   Setting,
   HotelList,
   AmazingHotels,
-  SuggestedHotels,
 } from '@/components/landing/modules/hotels';
 
 import StickyArea from '@/components/landing/shared/StickyArea';
@@ -20,11 +19,12 @@ import {
   fetchAllCitiesForSeo,
   fetchCityHotelsForSeo,
   fetchCitySeoFromBackend,
-  fetchHotelIntroductionBySlug,
+  findHotelMatchBySlugOrSearch,
   resolveCitySeoData,
   safeDecode,
   toHttpsUrl,
 } from '@/lib/seo';
+import { warmDefaultPriceRange } from '@/lib/priceRangeCache';
 
 type Props = {
   params: Promise<{ city: string }>;
@@ -36,13 +36,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const cityInfo = await resolveCitySeoData(decodedCity);
 
   if (!cityInfo) {
-    const hotelMatch = await fetchHotelIntroductionBySlug(decodedCity);
+    const hotelMatch = await findHotelMatchBySlugOrSearch(decodedCity);
     if (hotelMatch?.name && hotelMatch?.city_slug) {
       const hotelTitle = `رزرو هتل ${hotelMatch.name} در ${hotelMatch.city_name || 'ایران'} با بهترین قیمت | ${SITE_NAME}`;
-      const canonical = `${SITE_URL}/hotel/${encodeURIComponent(hotelMatch.city_slug)}/${encodeURIComponent(decodedCity)}`;
+      const canonical = `${SITE_URL}/hotel/${encodeURIComponent(hotelMatch.city_slug)}/${encodeURIComponent(hotelMatch.slug)}`;
       return {
         title: hotelTitle,
-        alternates: { canonical },
+        alternates: {
+          canonical,
+          languages: {
+            'fa-IR': canonical,
+            'x-default': canonical,
+          },
+        },
+        robots: { index: false, follow: true },
       };
     }
 
@@ -116,6 +123,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ),
     alternates: {
       canonical: canonicalUrl,
+      languages: {
+        'fa-IR': canonicalUrl,
+        'x-default': canonicalUrl,
+      },
     },
     robots: {
       index: shouldIndex,
@@ -152,15 +163,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function CityHotelsPage({ params }: Props) {
+  warmDefaultPriceRange();
   const { city } = await params;
   const decodedCity = safeDecode(city).trim();
   const cityInfo = await resolveCitySeoData(decodedCity);
 
   if (!cityInfo) {
-    const hotelMatch = await fetchHotelIntroductionBySlug(decodedCity);
+    const hotelMatch = await findHotelMatchBySlugOrSearch(decodedCity);
     if (hotelMatch?.city_slug) {
       permanentRedirect(
-        `/hotel/${encodeURIComponent(hotelMatch.city_slug)}/${encodeURIComponent(decodedCity)}`,
+        `/hotel/${encodeURIComponent(hotelMatch.city_slug)}/${encodeURIComponent(hotelMatch.slug)}`,
       );
     }
     notFound();
@@ -349,7 +361,6 @@ export default async function CityHotelsPage({ params }: Props) {
                 </div>
               }
             >
-              <SuggestedHotels />
               <AmazingHotels />
               <HotelList />
             </Suspense>

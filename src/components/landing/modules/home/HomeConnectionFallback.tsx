@@ -15,12 +15,16 @@ import { clearProxyUnreachable } from '@/utils/proxyFallback';
 import { resetBackendDownStatus } from '@/utils/backendStatus';
 import { generalInstance } from '@/utils/services';
 
+import { cn } from '@/utils/utils';
+
 type ConnectionFallbackCardProps = {
   onRetry?: () => Promise<void> | void;
+  className?: string;
 };
 
 export function ConnectionFallbackCard({
   onRetry,
+  className,
 }: ConnectionFallbackCardProps = {}) {
   const queryClient = useQueryClient();
   const [isRetrying, setIsRetrying] = useState(false);
@@ -49,7 +53,10 @@ export function ConnectionFallbackCard({
     <section
       dir="rtl"
       aria-live="polite"
-      className="mx-auto mt-6 w-full rounded-2xl border border-zinc-200/80 bg-white p-6 shadow-[0_1rem_2.5rem_rgba(0,0,0,0.04)] sm:p-10 lg:mt-10"
+      className={cn(
+        'mx-auto mt-6 w-full rounded-2xl border border-zinc-200/80 bg-white p-6 shadow-[0_1rem_2.5rem_rgba(0,0,0,0.04)] sm:p-10 lg:mt-10',
+        className,
+      )}
     >
       <div className="flex flex-col items-center text-center">
         <div className="mb-5 flex size-16 items-center justify-center rounded-2xl bg-cs-red/10 text-cs-red ring-1 ring-cs-red/20">

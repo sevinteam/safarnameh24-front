@@ -6,12 +6,77 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: 'IRANSansX';
+  src: url('/font/woff2/IRANSansX-LightD4.woff2') format('woff2'),
+       url('/font/woff/IRANSansX-LightD4.woff') format('woff');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IRANSansX';
+  src: url('/font/woff2/IRANSansX-RegularD4.woff2') format('woff2'),
+       url('/font/woff/IRANSansX-RegularD4.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IRANSansX';
+  src: url('/font/woff2/IRANSansX-MediumD4.woff2') format('woff2'),
+       url('/font/woff/IRANSansX-MediumD4.woff') format('woff');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IRANSansX';
+  src: url('/font/woff2/IRANSansX-DemiBoldD4.woff2') format('woff2'),
+       url('/font/woff/IRANSansX-DemiBoldD4.woff') format('woff');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IRANSansX';
+  src: url('/font/woff2/IRANSansX-BoldD4.woff2') format('woff2'),
+       url('/font/woff/IRANSansX-BoldD4.woff') format('woff');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IRANSansX';
+  src: url('/font/woff2/IRANSansX-ExtraBoldD4.woff2') format('woff2'),
+       url('/font/woff/IRANSansX-ExtraBoldD4.woff') format('woff');
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IRANSansX';
+  src: url('/font/woff2/IRANSansX-BlackD4.woff2') format('woff2'),
+       url('/font/woff/IRANSansX-BlackD4.woff') format('woff');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
+  --font-sans: 'IRANSansX', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --clr-main-light: #fafafa;
 }
 
 html {
   scroll-behavior: smooth;
+  font-family: var(--font-sans);
 }
 
 /* ------------------------------------ */
@@ -19,6 +84,7 @@ html {
 @layer base {
   body {
     @apply min-h-dvh bg-[--clr-main-light] text-black;
+    font-family: var(--font-sans);
   }
 
   button,

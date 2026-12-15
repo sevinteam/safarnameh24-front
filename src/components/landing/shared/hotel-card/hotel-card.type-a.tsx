@@ -17,6 +17,7 @@ type Props = {
   showAmenities?: boolean;
   showStarsLabel?: boolean;
   showLastMinuteBadge?: boolean;
+  priority?: boolean;
 };
 
 // ------------------------------
@@ -29,6 +30,7 @@ export default function HotelCardTypeA(props: Props) {
     showAmenities,
     showStarsLabel,
     showLastMinuteBadge = true,
+    priority = false,
   } = props;
 
   const raw = (info || {}) as any;
@@ -128,7 +130,9 @@ export default function HotelCardTypeA(props: Props) {
                 : hotelImage
             }
             alt={formattedInfo.name}
-            loading="lazy"
+            priority={priority}
+            loading={priority ? 'eager' : 'lazy'}
+            fetchPriority={priority ? 'high' : 'auto'}
             quality={75}
             sizes="(max-width: 640px) 288px, (max-width: 1024px) 50vw, 310px"
             className="z-10 object-cover"

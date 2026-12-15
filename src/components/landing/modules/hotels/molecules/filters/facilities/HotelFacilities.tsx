@@ -12,17 +12,10 @@ import { IoChevronDown, IoChevronUp, IoClose } from 'react-icons/io5';
 
 import FacilitiesItem from './FacilitiesItem';
 import { useQuery } from '@tanstack/react-query';
-import { generalInstance } from '@/utils/services';
-
-type Facility = {
-  id: number;
-  title: string;
-  icon?: { link?: string | null } | null;
-};
-
-type ApiResponse = {
-  data: Facility[];
-};
+import {
+  FacilityItem,
+  fetchHotelFacilities,
+} from './fetchFacilitiesCatalog';
 
 const INITIAL_VISIBLE_COUNT = 5;
 
@@ -32,21 +25,12 @@ export function HotelFacilities() {
   const [input, setInput] = useState('');
   const [showAll, setShowAll] = useState(false);
 
-  const { data, isLoading } = useQuery<ApiResponse | Facility[]>({
+  const { data: facilities = [], isLoading } = useQuery<FacilityItem[]>({
     queryKey: ['hotel-facilities'],
-    queryFn: () => generalInstance('hotel/hotels/hotel-facilities'),
+    queryFn: fetchHotelFacilities,
+    staleTime: 1000 * 60 * 30,
+    retry: false,
   });
-
-  // استخراج آرایه با اطمینان از هر دو ساختار ممکن (چه data.data باشد و چه مستقیماً خود data)
-  const facilities: Facility[] = useMemo(() => {
-    if (Array.isArray((data as ApiResponse)?.data)) {
-      return (data as ApiResponse).data;
-    }
-    if (Array.isArray(data)) {
-      return data as Facility[];
-    }
-    return [];
-  }, [data]);
 
   const filteredFacilities = useMemo(() => {
     const keyword = input.trim().toLowerCase();

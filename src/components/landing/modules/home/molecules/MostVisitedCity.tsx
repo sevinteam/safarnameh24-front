@@ -8,12 +8,13 @@ type Props = {
   image: string;
   province: string;
   hotels_number: number;
+  priority?: boolean;
 };
 
 // ---------------------------
 
 export default function MostVisitedCity(props: Props) {
-  const { hotels_number, image, name, province, slug } = props;
+  const { hotels_number, image, name, province, slug, priority = false } = props;
   const href = slug
     ? `/hotel/${encodeURIComponent(slug)}`
     : `/hotel?city=${encodeURIComponent(name)}&province=${encodeURIComponent(province)}`;
@@ -32,7 +33,9 @@ export default function MostVisitedCity(props: Props) {
             }
             width={300}
             height={300}
-            loading="lazy"
+            priority={priority}
+            loading={priority ? 'eager' : 'lazy'}
+            fetchPriority={priority ? 'high' : 'auto'}
             quality={75}
             sizes="(max-width: 640px) 176px, 240px"
             referrerPolicy="no-referrer"

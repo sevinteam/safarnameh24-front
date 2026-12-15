@@ -9,6 +9,9 @@ import { Swiper, SwiperSlide } from 'swiper/react';
 import { Swiper as SwiperType } from 'swiper/types';
 import { Navigation } from 'swiper/modules';
 import StoryModal from './StoryModal';
+import BlogHeroBanner from './BlogHeroBanner';
+import PopularArticlesSection from './PopularArticlesSection';
+import InterestingBlogsSection from './InterestingBlogsSection';
 
 type StoryItem = {
   id: number;
@@ -68,6 +71,11 @@ export default function MagazineView() {
 
   return (
     <div className="w-full">
+      {/* ======================================================== */}
+      {/* 0. Top Editorial Category Banner (Above Stories) */}
+      {/* ======================================================== */}
+      <BlogHeroBanner />
+
       {/* ======================================================== */}
       {/* 1. Circular Stories / Destinations Bar (Swiper) */}
       {/* ======================================================== */}
@@ -178,6 +186,12 @@ export default function MagazineView() {
           )}
         </div>
       </div>
+
+      {/* 2. Popular Articles Section (Below Stories) */}
+      <PopularArticlesSection />
+
+      {/* 3. Engaging / Interesting Blogs Carousel Section */}
+      <InterestingBlogsSection />
 
       {/* Story Modal Viewer */}
       <StoryModal

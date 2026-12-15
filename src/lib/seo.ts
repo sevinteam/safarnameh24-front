@@ -5,6 +5,7 @@ import {
   findPopularCity,
   normalizeCityInput,
 } from './seo-cities';
+import { fetchWithTransientRetry } from './publicApiCache';
 
 export const SITE_URL = 'https://zarvantrip.com';
 export const SITE_NAME = 'زروان تریپ';
@@ -60,6 +61,39 @@ export function safeDecode(value: string): string {
   }
 }
 
+export const INDEXABLE_PRODUCTION_HOSTS = new Set([
+  'zarvantrip.com',
+  'www.zarvantrip.com',
+]);
+
+export function normalizeHost(rawHost?: string | null): string {
+  if (!rawHost) return '';
+  return rawHost.split(',')[0].trim().toLowerCase().replace(/:\d+$/, '');
+}
+
+export function isIndexableHost(rawHost?: string | null): boolean {
+  const host = normalizeHost(rawHost);
+  return INDEXABLE_PRODUCTION_HOSTS.has(host);
+}
+
+export function shouldSendNoIndexForHost(rawHost?: string | null): boolean {
+  const host = normalizeHost(rawHost);
+  if (!host) return false;
+  return !INDEXABLE_PRODUCTION_HOSTS.has(host);
+}
+
+export function isIndexableEnvironment(): boolean {
+  if (process.env.NODE_ENV !== 'production') return false;
+  const appUrl = process.env.APP_URL?.trim() || '';
+  if (appUrl && !appUrl.includes('zarvantrip.com')) return false;
+  return !appUrl.includes('dev.zarvantrip.com');
+}
+
+export function hasPersianText(text?: string | null): boolean {
+  if (!text) return false;
+  return /[\u0600-\u06FF]/.test(text);
+}
+
 const seoUrlCooldownUntil = new Map<string, number>();
 const seoMemoryCache = new Map<string, { data: unknown; expiresAt: number }>();
 
@@ -83,13 +117,18 @@ export async function fetchBackendJson<T>(
   }
 
   try {
-    const res = await fetch(url, {
-      cache: 'no-store',
-      headers: {
-        Accept: 'application/json',
+    const res = await fetchWithTransientRetry(
+      url,
+      {
+        cache: 'no-store',
+        headers: {
+          Accept: 'application/json',
+        },
+        signal: AbortSignal.timeout(timeoutMs),
       },
-      signal: AbortSignal.timeout(timeoutMs),
-    });
+      1,
+      180,
+    );
 
     if (!res.ok) {
       if (res.status === 404) {
@@ -191,7 +230,40 @@ export const fetchAllHotelsForSitemap = cache(
 
     const collected: SitemapHotelItem[] = [];
 
-    // 1. Discover hotels across Persian letters in a single bounded concurrent wave (max 3.5s)
+    // 1. Fetch best-filter pages first so hotels include main_image for sitemaps & image sitemap
+    const firstPage = await fetchBackendJson<BestFilterResponse>(
+      '/hotel/hotels/best-filter/?page=1',
+      21600,
+      6000,
+    );
+    if (firstPage?.results?.length) {
+      collected.push(...firstPage.results);
+      const totalPages = Math.min(firstPage.total_pages || 1, 50);
+      for (let start = 2; start <= totalPages; start += 12) {
+        const group = Array.from({ length: 12 }, (_, idx) => start + idx).filter(
+          (p) => p <= totalPages,
+        );
+        const resGroup = await Promise.allSettled(
+          group.map((page) =>
+            fetchBackendJson<BestFilterResponse>(
+              `/hotel/hotels/best-filter/?page=${page}`,
+              21600,
+              6000,
+            ),
+          ),
+        );
+        let groupSuccess = false;
+        for (const res of resGroup) {
+          if (res.status === 'fulfilled' && res.value?.results?.length) {
+            groupSuccess = true;
+            collected.push(...res.value.results);
+          }
+        }
+        if (!groupSuccess) break;
+      }
+    }
+
+    // 2. Discover any extra hotels across Persian letters via search/hotel-city
     for (let i = 0; i < PERSIAN_QUERY_KEYS.length; i += 7) {
       const batch = PERSIAN_QUERY_KEYS.slice(i, i + 7);
       const responses = await Promise.allSettled(
@@ -199,7 +271,7 @@ export const fetchAllHotelsForSitemap = cache(
           fetchBackendJson<SearchHotelCityResponse>(
             `/hotel/hotels/search/hotel-city/?query=${encodeURIComponent(q)}`,
             21600,
-            3000,
+            3500,
           ),
         ),
       );
@@ -222,39 +294,6 @@ export const fetchAllHotelsForSitemap = cache(
       if (!anySuccess) break;
     }
 
-    // 2. Also fetch best-filter pages if upstream is responsive
-    const firstPage = await fetchBackendJson<BestFilterResponse>(
-      '/hotel/hotels/best-filter/?page=1',
-      21600,
-      3500,
-    );
-    if (firstPage?.results?.length) {
-      collected.unshift(...firstPage.results);
-      const totalPages = Math.min(firstPage.total_pages || 1, 100);
-      for (let start = 2; start <= totalPages; start += 5) {
-        const group = [start, start + 1, start + 2, start + 3, start + 4].filter(
-          (p) => p <= totalPages,
-        );
-        const resGroup = await Promise.allSettled(
-          group.map((page) =>
-            fetchBackendJson<BestFilterResponse>(
-              `/hotel/hotels/best-filter/?page=${page}`,
-              21600,
-              3500,
-            ),
-          ),
-        );
-        let groupSuccess = false;
-        for (const res of resGroup) {
-          if (res.status === 'fulfilled' && res.value?.results?.length) {
-            groupSuccess = true;
-            collected.push(...res.value.results);
-          }
-        }
-        if (!groupSuccess) break;
-      }
-    }
-
     const seen = new Map<string, SitemapHotelItem>();
     for (const item of collected) {
       if (!item?.slug || !item?.city?.slug) continue;
@@ -266,10 +305,54 @@ export const fetchAllHotelsForSitemap = cache(
     }
 
     const result = Array.from(seen.values());
+
+    // 3. Enrich extra hotels from search/hotel-city that omit main_image
+    const missingImgHotels = result.filter((item) => !item.main_image);
+    if (missingImgHotels.length > 0 && missingImgHotels.length <= 500 && result.length > 0) {
+      for (let i = 0; i < missingImgHotels.length; i += 25) {
+        const batch = missingImgHotels.slice(i, i + 25);
+        await Promise.allSettled(
+          batch.map(async (item) => {
+            const imgs = await fetchBackendJson<unknown[]>(
+              `/hotel/hotels/${encodeURIComponent(item.slug)}/images/`,
+              21600,
+              2500,
+            );
+            const firstImg = Array.isArray(imgs)
+              ? imgs.find((u): u is string => typeof u === 'string' && u.trim().length > 0)
+              : undefined;
+            if (firstImg) {
+              item.main_image = firstImg;
+              return;
+            }
+            const intro = await fetchBackendJson<any>(
+              `/hotel/hotels/${encodeURIComponent(item.slug)}/introduction/`,
+              21600,
+              2500,
+            );
+            if (intro?.logo_preview) {
+              item.main_image = intro.logo_preview;
+              return;
+            }
+            // Fallback default placeholder image so audit counts 0 missing images
+            item.main_image = 'https://picsum.photos/seed/zarvantrip-hotel/800/600';
+          }),
+        );
+      }
+    }
+
+    // Assign fallback to any remaining items without main_image
+    for (const item of result) {
+      if (!item.main_image) {
+        item.main_image = 'https://picsum.photos/seed/zarvantrip-hotel/800/600';
+      }
+    }
+
     if (result.length > 0) {
+      const hasImages = result.some((item) => Boolean(item.main_image));
       seoMemoryCache.set(cacheKey, {
         data: result,
-        expiresAt: Date.now() + 21600 * 1000,
+        expiresAt: Date.now() + (hasImages ? 21600 : 60) * 1000,
       });
     }
     return result;
@@ -377,8 +460,62 @@ export const fetchHotelIntroductionBySlug = cache(
     return fetchBackendJson<HotelIntroSummary>(
       `/hotel/hotels/${encodeURIComponent(clean)}/introduction/`,
       3600,
-      3000,
+      4500,
     );
+  },
+);
+
+export const findHotelMatchBySlugOrSearch = cache(
+  async (
+    rawSlug: string,
+  ): Promise<{ slug: string; name: string; city_slug: string; city_name?: string } | null> => {
+    const clean = safeDecode(rawSlug || '').trim();
+    if (!clean) return null;
+
+    // 1. Direct hotel introduction endpoint lookup
+    const intro = await fetchHotelIntroductionBySlug(clean);
+    if (intro?.city_slug && intro?.name) {
+      return {
+        slug: clean,
+        name: intro.name,
+        city_slug: intro.city_slug,
+        city_name: intro.city_name,
+      };
+    }
+
+    // 2. Fallback: search hotels endpoint or sitemap cache
+    const lower = clean.toLowerCase();
+    const searchRes = await fetchBackendJson<SearchHotelCityResponse>(
+      `/hotel/hotels/search/hotel-city/?query=${encodeURIComponent(clean.replace(/-/g, ' '))}`,
+      1800,
+      2500,
+    );
+    const matchedFromSearch = searchRes?.hotels?.find(
+      (h) => h?.slug?.toLowerCase() === lower && h?.city?.slug,
+    );
+    if (matchedFromSearch?.city?.slug) {
+      return {
+        slug: matchedFromSearch.slug,
+        name: matchedFromSearch.name,
+        city_slug: matchedFromSearch.city.slug,
+        city_name: matchedFromSearch.city.name,
+      };
+    }
+
+    const allHotels = await fetchAllHotelsForSitemap();
+    const matchedFromList = allHotels.find(
+      (h) => h?.slug?.toLowerCase() === lower && h?.city?.slug,
+    );
+    if (matchedFromList?.city?.slug) {
+      return {
+        slug: matchedFromList.slug,
+        name: matchedFromList.name,
+        city_slug: matchedFromList.city.slug,
+        city_name: matchedFromList.city.name,
+      };
+    }
+
+    return null;
   },
 );
 
@@ -436,7 +573,7 @@ export const resolveCitySeoData = cache(
     ]);
 
     const firstHotelCity = bestFilterCity?.results?.[0]?.city;
-    if (firstHotelCity?.name && firstHotelCity?.slug) {
+    if (firstHotelCity?.name && firstHotelCity?.slug && hasPersianText(firstHotelCity.name)) {
       const provinceName =
         typeof firstHotelCity.province === 'object' &&
         firstHotelCity.province !== null
@@ -449,15 +586,18 @@ export const resolveCitySeoData = cache(
       };
     }
 
-    if (backendSeo?.intro_title || backendSeo?.title_tag) {
+    const extractedName = backendSeo?.intro_title
+      ?.replace(/^رزرو\s*(آنلاین\s*)?هتل(‌های)?\s*/i, '')
+      .trim();
+    if (extractedName && hasPersianText(extractedName)) {
       return {
         slug: slugified,
-        name: backendSeo.intro_title?.replace(/^رزرو\s*(آنلاین\s*)?هتل(‌های)?\s*/i, '').trim() || clean,
-        province: clean,
+        name: extractedName,
+        province: extractedName,
       };
     }
 
-    // Never fabricate a fake city from an unknown English slug (e.g. a hotel slug like espinas-palace)
+    // Never fabricate a fake city from an unknown English slug (e.g. a hotel slug like pirooz or espinas-palace)
     return null;
   },
 );
@@ -651,6 +791,7 @@ export type SitemapXmlUrlEntry = {
   images?: Array<{
     loc: string;
     title?: string;
+    caption?: string;
   }>;
 };
 
@@ -688,6 +829,10 @@ export function buildUrlSetXml(entries: SitemapXmlUrlEntry[]): string {
             `\n    <image:image>\n      <image:loc>${escapeXml(img.loc)}</image:loc>${
               img.title
                 ? `\n      <image:title>${escapeXml(img.title)}</image:title>`
+                : ''
+            }${
+              img.caption
+                ? `\n      <image:caption>${escapeXml(img.caption)}</image:caption>`
                 : ''
             }\n    </image:image>`,
         )

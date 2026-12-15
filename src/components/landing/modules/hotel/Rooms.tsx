@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 
 import { axiosInstance } from '@/utils/axios';
 import { Section } from './molecules/Section';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { DateObject } from 'react-multi-date-picker';
 import { useEffect, useMemo, useState } from 'react';
@@ -15,7 +15,7 @@ import persianCalendar from 'react-date-object/calendars/persian';
 import persianLanguage from 'react-date-object/locales/persian_en';
 import { useDatePickerContext } from '@/context';
 
-type Props = { hotelSlug: string };
+type Props = { hotelSlug: string; hotelName?: string; cityName?: string };
 
 const dateInfo = {
   calendar: persianCalendar,
@@ -30,9 +30,15 @@ const buildQueryString = (options: {
   return `start-date=${options.startDate}&end-date=${options.endDate}&passengers=${options.passengers}`;
 };
 
-export function Rooms({ hotelSlug }: Props) {
+export function Rooms({ hotelSlug, hotelName, cityName }: Props) {
   const router = useRouter();
   const pathname = usePathname();
+  const queryClient = useQueryClient();
+  const introCache = queryClient.getQueryData<{
+    data?: { name?: string; city_name?: string };
+  }>(['hotel-information', hotelSlug]);
+  const resolvedHotelName = hotelName || introCache?.data?.name;
+  const resolvedCityName = cityName || introCache?.data?.city_name;
   const { confirmedValue: dates } = useDatePickerContext();
 
   const [queryOptions, setQueryOptions] = useState({
@@ -83,7 +89,12 @@ export function Rooms({ hotelSlug }: Props) {
 
   return (
     <Section sectionID="rooms">
-      <RoomsContent data={data?.data} status={status} />
+      <RoomsContent
+        data={data?.data}
+        status={status}
+        hotelName={resolvedHotelName}
+        cityName={resolvedCityName}
+      />
     </Section>
   );
 }

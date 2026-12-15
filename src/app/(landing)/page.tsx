@@ -15,6 +15,13 @@ import {
 import StickyArea from '@/components/landing/shared/StickyArea';
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from '@/lib/seo';
 import { HOTEL_FAQS } from '@/components/landing/modules/home/faq/constants';
+import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
+import {
+  createServerQueryClient,
+  prefetchLandingHome,
+} from '@/lib/landingPrefetch';
+
+export const revalidate = 120;
 
 export const metadata: Metadata = {
   title: `${SITE_NAME} | رزرو آنلاین هتل تهران، مشهد و سراسر ایران با بهترین قیمت`,
@@ -38,6 +45,10 @@ export const metadata: Metadata = {
   ],
   alternates: {
     canonical: SITE_URL,
+    languages: {
+      'fa-IR': SITE_URL,
+      'x-default': SITE_URL,
+    },
   },
   openGraph: {
     title: `${SITE_NAME} | مرجع تخصصی رزرو آنلاین هتل‌های ایران و جهان`,
@@ -64,6 +75,9 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
+  const queryClient = createServerQueryClient();
+  await prefetchLandingHome(queryClient);
+
   const faqJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -79,7 +93,7 @@ export default async function Home() {
   };
 
   return (
-    <>
+    <HydrationBoundary state={dehydrate(queryClient)}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
@@ -108,6 +122,6 @@ export default async function Home() {
         <HomeSeoGuide />
         <FAQ />
       </main>
-    </>
+    </HydrationBoundary>
   );
 }

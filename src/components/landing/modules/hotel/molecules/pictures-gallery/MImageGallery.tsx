@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/sheet';
 
 import { useMediaQuery } from '@/hooks';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { generalInstance } from '@/utils/services';
 
 import { Swiper as SwiperType } from 'swiper/types';
@@ -19,15 +19,25 @@ import { TGallery, THotelSlug } from '@/types/landing';
 import TopBar from '../../atoms/pictures-gallery/small-screen/TopBar';
 import Pictures from '../../atoms/pictures-gallery/small-screen/Pictures';
 import Categories from '../../atoms/pictures-gallery/small-screen/Categories';
+import { extractNormalizedImageList } from '../pictures/hotelImageUtils';
 
-type Props = THotelSlug;
+type Props = THotelSlug & {
+  hotelName?: string;
+  cityName?: string;
+};
 type TGalleryResponse = TGallery;
 type TPicturesResponse = string[];
 
 // --------------------------------
 
 export default function MImageGallery(props: Props) {
-  const { hotelSlug } = props;
+  const { hotelSlug, hotelName, cityName } = props;
+  const queryClient = useQueryClient();
+  const introCache = queryClient.getQueryData<{
+    data?: { name?: string; city_name?: string };
+  }>(['hotel-information', hotelSlug]);
+  const resolvedHotelName = hotelName || introCache?.data?.name;
+  const resolvedCityName = cityName || introCache?.data?.city_name;
 
   const [isOpen, setOpen] = useState(false);
   const swiperRef = useRef<SwiperType>(null);
@@ -49,22 +59,32 @@ export default function MImageGallery(props: Props) {
   const { data: gallery } = useQuery<TGalleryResponse>({
     queryKey: ['hotel-gallery', hotelSlug],
     queryFn: () =>
-      generalInstance(`/hotel/hotels/${hotelSlug}/gallery`).then(
-        (data) => data.data,
+      generalInstance(`/hotel/hotels/${hotelSlug}/gallery/`).then((res) =>
+        Array.isArray(res.data) ? res.data : [],
       ),
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   const { data: pictures } = useQuery<TPicturesResponse>({
     queryKey: ['hotel-pictures', hotelSlug],
     queryFn: () =>
-      generalInstance(`/hotel/hotels/${hotelSlug}/images`).then(
-        (data) => data.data,
+      generalInstance(`/hotel/hotels/${hotelSlug}/images/`).then((res) =>
+        extractNormalizedImageList(res.data),
       ),
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
+  const normalizedPictures = extractNormalizedImageList(pictures);
   const formattedGallery: TGalleryResponse = [
-    { title: 'پیشفرض', images: pictures ?? [] },
-    ...(gallery ?? []),
+    ...(normalizedPictures.length > 0
+      ? [{ title: 'پیشفرض', images: normalizedPictures }]
+      : []),
+    ...(gallery ?? []).map((cat) => ({
+      ...cat,
+      images: extractNormalizedImageList(cat?.images),
+    })),
   ];
 
   const handleSetActiveIndex = (index: number) => setActiveIndex(index);
@@ -108,6 +128,9 @@ export default function MImageGallery(props: Props) {
             ref={swiperRef}
             setActiveIndex={handleSetActiveIndex}
             pictures={currentPictures}
+            hotelName={resolvedHotelName}
+            cityName={resolvedCityName}
+            categoryTitle={formattedGallery?.[categoryIndex]?.title}
           />
         </div>
 
@@ -115,6 +138,8 @@ export default function MImageGallery(props: Props) {
           categoryIndex={categoryIndex}
           categories={formattedGallery ?? []}
           setCategoryIndex={handleSetCategoryIndex}
+          hotelName={resolvedHotelName}
+          cityName={resolvedCityName}
         />
       </SheetContent>
     </Sheet>

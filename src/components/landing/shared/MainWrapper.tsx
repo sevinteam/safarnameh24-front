@@ -71,8 +71,8 @@ export default function MainWrapper(props: Props) {
         if (isMounted) {
           setActive(Boolean(activeStatus));
         }
-      } catch (error) {
-        console.warn('Coming soon config check failed:', error);
+      } catch {
+        // Optional maintenance flag: keep site accessible if unreachable
       }
     })();
 

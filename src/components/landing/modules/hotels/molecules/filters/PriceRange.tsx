@@ -7,22 +7,84 @@ import {
 } from '@/components/ui/accordion';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { DateObject } from 'react-multi-date-picker';
 import { useQuery } from '@tanstack/react-query';
 import { useQueryState, parseAsInteger } from 'nuqs';
 
 import { numberSeparation } from '@/utils';
 import { axiosInstance } from '@/utils/axios';
-import { getDates } from '../../helpers/hotel-list';
+import { dateInfo, getDates } from '../../helpers/hotel-list';
 import { useDatePickerContext, usePassengersContext } from '@/context';
 
 type ApiResponse = {
   data: {
-    min_price: number;
-    max_price: number;
+    min_price?: number;
+    max_price?: number;
+    data?: {
+      min_price?: number;
+      max_price?: number;
+    };
   };
 };
 
 const PRICE_STEP = 100_000;
+const PRICE_CACHE_TTL_MS = 2 * 60 * 60 * 1000;
+const PRICE_CACHE_LATEST_KEY = 'zt_price_range:latest';
+
+type CachedPriceRange = {
+  min_price: number;
+  max_price: number;
+  ts: number;
+};
+
+function readCachedPriceRange(queryKey: string): CachedPriceRange | null {
+  if (typeof window === 'undefined') return null;
+  const keys = [`zt_price_range:${queryKey}`, PRICE_CACHE_LATEST_KEY];
+  for (const key of keys) {
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw) as Partial<CachedPriceRange>;
+      if (
+        typeof parsed.min_price === 'number' &&
+        typeof parsed.max_price === 'number' &&
+        Number.isFinite(parsed.min_price) &&
+        Number.isFinite(parsed.max_price) &&
+        parsed.max_price >= parsed.min_price &&
+        typeof parsed.ts === 'number' &&
+        Date.now() - parsed.ts <= PRICE_CACHE_TTL_MS
+      ) {
+        return {
+          min_price: parsed.min_price,
+          max_price: parsed.max_price,
+          ts: parsed.ts,
+        };
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  return null;
+}
+
+function writeCachedPriceRange(
+  queryKey: string,
+  minPrice: number,
+  maxPrice: number,
+): void {
+  if (typeof window === 'undefined') return;
+  const payload = JSON.stringify({
+    min_price: minPrice,
+    max_price: maxPrice,
+    ts: Date.now(),
+  });
+  try {
+    window.localStorage.setItem(`zt_price_range:${queryKey}`, payload);
+    window.localStorage.setItem(PRICE_CACHE_LATEST_KEY, payload);
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 function formatMaxMillionLabel(price: number) {
   if (!price || price <= 0) return null;
@@ -49,6 +111,22 @@ export function PriceRange() {
 
   const { startDate = '', endDate = '' } = getDates(dates) || {};
 
+  const effectiveStartDate = useMemo(
+    () =>
+      startDate && startDate !== 'undefined'
+        ? startDate
+        : new DateObject(dateInfo).format('YYYY-MM-DD'),
+    [startDate],
+  );
+
+  const effectiveEndDate = useMemo(
+    () =>
+      endDate && endDate !== 'undefined'
+        ? endDate
+        : new DateObject(dateInfo).add(1, 'days').format('YYYY-MM-DD'),
+    [endDate],
+  );
+
   const queryPassengers = useMemo(() => {
     if (!passengers?.rooms || !rooms?.length) return '0';
     return rooms.map((item) => item.adults + item.children).toString();
@@ -57,20 +135,42 @@ export function PriceRange() {
   // ساخت امن کوئری‌استرینگ (جلوگیری از ارسال start-date=undefined و خطای 400)
   const priceRangeQueryString = useMemo(() => {
     const params = new URLSearchParams();
-    if (startDate && startDate !== 'undefined') {
-      params.set('start-date', startDate);
+    if (effectiveStartDate && effectiveStartDate !== 'undefined') {
+      params.set('start-date', effectiveStartDate);
     }
-    if (endDate && endDate !== 'undefined') {
-      params.set('end-date', endDate);
+    if (effectiveEndDate && effectiveEndDate !== 'undefined') {
+      params.set('end-date', effectiveEndDate);
     }
     params.set('passengers', queryPassengers || '0');
     return params.toString();
-  }, [startDate, endDate, queryPassengers]);
+  }, [effectiveStartDate, effectiveEndDate, queryPassengers]);
 
-  const { data } = useQuery<ApiResponse>({
+  const [cachedFallback, setCachedFallback] = useState<CachedPriceRange | null>(
+    null,
+  );
+
+  useEffect(() => {
+    setCachedFallback(readCachedPriceRange(priceRangeQueryString));
+  }, [priceRangeQueryString]);
+
+  const { data, isPending, isError, refetch } = useQuery<ApiResponse>({
     queryKey: ['hotel-price-range', priceRangeQueryString],
-    queryFn: () =>
-      axiosInstance(`/hotel/hotels/price-range?${priceRangeQueryString}`),
+    staleTime: 1000 * 60 * 10,
+    gcTime: 1000 * 60 * 15,
+    retry: false,
+    queryFn: async () => {
+      const res = await axiosInstance(
+        `/hotel/hotels/price-range/?${priceRangeQueryString}`,
+      );
+      const payload = res?.data?.data ?? res?.data;
+      const minVal = Number(payload?.min_price);
+      const maxVal = Number(payload?.max_price);
+      if (!Number.isFinite(minVal) || !Number.isFinite(maxVal)) {
+        throw new Error('Invalid price-range response');
+      }
+      writeCachedPriceRange(priceRangeQueryString, minVal, maxVal);
+      return res;
+    },
   });
 
   const [minPrice, setMinPrice] = useQueryState(
@@ -89,15 +189,21 @@ export function PriceRange() {
   const latestRangeRef = useRef<[number, number]>(localRange);
   latestRangeRef.current = localRange;
 
-  const apiMin =
-    typeof data?.data?.min_price === 'number' ? data.data.min_price : 0;
-  const apiMax =
-    typeof data?.data?.max_price === 'number' ? data.data.max_price : 0;
-  const safeMax = apiMax > apiMin ? apiMax : apiMin + PRICE_STEP;
-
+  const pricePayload = data?.data?.data ?? data?.data;
+  const rawMin = pricePayload?.min_price ?? cachedFallback?.min_price;
+  const rawMax = pricePayload?.max_price ?? cachedFallback?.max_price;
+  const parsedMin = typeof rawMin === 'number' ? rawMin : Number(rawMin);
+  const parsedMax = typeof rawMax === 'number' ? rawMax : Number(rawMax);
   const hasValidPriceData =
-    typeof data?.data?.min_price === 'number' &&
-    typeof data?.data?.max_price === 'number';
+    rawMin !== undefined &&
+    rawMax !== undefined &&
+    Number.isFinite(parsedMin) &&
+    Number.isFinite(parsedMax) &&
+    parsedMax >= parsedMin;
+
+  const apiMin = hasValidPriceData ? parsedMin : 0;
+  const apiMax = hasValidPriceData ? parsedMax : 0;
+  const safeMax = apiMax > apiMin ? apiMax : apiMin + PRICE_STEP;
 
   useEffect(() => {
     if (!hasValidPriceData) return;
@@ -279,6 +385,9 @@ export function PriceRange() {
 
                   <svg
                     viewBox="0 0 16 14"
+                    style={{
+                      transform: `translateX(${Math.round(ratio * 8)}px)`,
+                    }}
                     className="mt-7 h-3 w-3.5 text-red-600"
                     fill="currentColor"
                   >
@@ -318,8 +427,21 @@ export function PriceRange() {
               </div>
             </div>
           </>
-        ) : (
+        ) : isPending || !isError ? (
           <div className="h-28 w-full animate-pulse rounded-xl bg-zinc-100" />
+        ) : (
+          <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-zinc-200/80 bg-zinc-50 px-3 py-4 text-center">
+            <p className="text-xs font-semibold text-zinc-500">
+              دریافت بازه قیمتی با اختلال مواجه شد.
+            </p>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="rounded-lg bg-zinc-200/80 px-3 py-1.5 text-xs font-bold text-zinc-700 transition-colors hover:bg-zinc-200"
+            >
+              تلاش مجدد
+            </button>
+          </div>
         )}
       </AccordionContent>
     </AccordionItem>

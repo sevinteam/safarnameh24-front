@@ -60,7 +60,7 @@ export default function BestSellingHotelB(props: Props) {
             loading="lazy"
             quality={75}
             sizes="(max-width: 640px) 280px, 340px"
-            alt={'hotel-picture'}
+            alt={`تصویر هتل ${name}${city?.name ? ` در ${city.name}` : ''} - رزرو آنلاین زروان تریپ`}
             referrerPolicy="no-referrer"
             className="full-size object-cover"
           />

@@ -1,5 +1,7 @@
 {
-  "name": "zarvantrip",
-  "description": "Hotel reservation and tourism portal application",
-  "capabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "name": "ZarvanTrip SEO Analytics & Management",
+  "description": "ZarvanTrip hotel booking platform with advanced SEO analytics dashboard, live audits, and multi-environment index controls.",
+  "permissions": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

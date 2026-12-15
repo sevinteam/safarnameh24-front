@@ -52,7 +52,7 @@ export default function ImportantPlaceDrawer(props: Data) {
               src={image}
               width={500}
               height={400}
-              alt="place-view"
+              alt={title ? `تصویر ${title}` : 'تصویر مکان مهم اطراف هتل'}
               className="full-size object-cover"
             />
           )}

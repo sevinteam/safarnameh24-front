@@ -18,7 +18,6 @@ export function OtherFilters() {
       </AccordionTrigger>
 
       <AccordionContent className="space-y-4 pb-4">
-        <SwitchCase id="suggested-hotels" title="هتل های پیشنهادی" />
         <SwitchCase id="amazing-hotels" title="هتل های شگفت انگیز" />
         <SwitchCase
           id="last-minute"

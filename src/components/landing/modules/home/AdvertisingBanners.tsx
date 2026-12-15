@@ -58,7 +58,8 @@ function BannerCard({
       <Image
         fill
         priority={priority}
-        loading={priority ? undefined : 'lazy'}
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : 'auto'}
         quality={75}
         src={src}
         alt={banner.title || 'پیشنهاد ویژه زروان تریپ'}
@@ -79,7 +80,7 @@ export function AdvertisingBanners() {
 
   const { data, status } = useQuery<{ data: { banners: Banner[] } }>({
     queryKey: ['config-banners-home'],
-    queryFn: () => generalInstance('/config/banners?path=/'),
+    queryFn: () => generalInstance('/config/banners/?path=/'),
   });
 
   if (status === 'pending') {
@@ -199,6 +200,7 @@ export function AdvertisingBanners() {
               >
                 <BannerCard
                   banner={banner}
+                  priority={idx < 2}
                   sizes="(min-width: 1024px) 420px, 1px"
                 />
               </div>

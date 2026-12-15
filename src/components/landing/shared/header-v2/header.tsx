@@ -4,7 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 
 import { Brand } from '@/components/landing/shared';
 
-import { cn } from 'cn';
+import { cn } from '@/utils/utils';
 import { Container } from '@/components/landing/shared/';
 // import AuthHandler from '../molecules/auth-handler';
 // import CombineActions from '../molecules/combine-actions';

@@ -1,4 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getCachedPriceRangeResponse } from '@/lib/priceRangeCache';
+import {
+  fetchWithTransientRetry,
+  getCachedPublicApiResponse,
+  isPublicCacheablePath,
+} from '@/lib/publicApiCache';
 
 const TARGET_BASE_URL = 'https://cps.zarvantrip.com/api/v1';
 const UPSTREAM_COOLDOWN_MS = 2_000;
@@ -27,6 +33,57 @@ async function proxyHandler(
       },
       { status: 504 },
     );
+  }
+
+  if (req.method === 'GET' && targetPath === 'hotel/hotels/price-range/') {
+    const cachedEntry = await getCachedPriceRangeResponse(targetUrl);
+    if (cachedEntry) {
+      return new NextResponse(cachedEntry.bodyText, {
+        status: 200,
+        headers: {
+          'content-type': cachedEntry.contentType,
+          'cache-control': 'no-store',
+        },
+      });
+    }
+    return NextResponse.json(
+      {
+        error: 'Backend request timed out',
+        details: 'Price range upstream request failed',
+      },
+      { status: 504 },
+    );
+  }
+
+  const hasAuthHeader = Boolean(req.headers.get('authorization'));
+  const isComingSoonPath = targetPath === 'config/coming-soon/';
+  if (
+    req.method === 'GET' &&
+    !hasAuthHeader &&
+    isPublicCacheablePath(targetPath)
+  ) {
+    const cachedPublic = await getCachedPublicApiResponse(
+      targetUrl,
+      targetPath,
+      isComingSoonPath ? 7000 : 15000,
+    );
+    if (cachedPublic) {
+      return new NextResponse(cachedPublic.bodyText, {
+        status: cachedPublic.status,
+        headers: {
+          'content-type': cachedPublic.contentType,
+          'cache-control':
+            'public, max-age=60, s-maxage=120, stale-while-revalidate=300',
+          'x-proxy-cache': cachedPublic.cacheStatus,
+        },
+      });
+    }
+    if (isComingSoonPath) {
+      return NextResponse.json(
+        { data: { is_active: false }, fallback: true },
+        { status: 200, headers: { 'cache-control': 'no-store' } },
+      );
+    }
   }
 
   const requestHeaders = new Headers();
@@ -94,19 +151,24 @@ async function proxyHandler(
   }
 
   try {
-    const timeoutSignal = AbortSignal.timeout(isReadOnlyMethod ? 20000 : 25000);
+    const timeoutSignal = AbortSignal.timeout(isReadOnlyMethod ? 30000 : 25000);
     const signal =
       typeof AbortSignal.any === 'function' && req.signal
         ? AbortSignal.any([req.signal, timeoutSignal])
         : timeoutSignal;
 
-    const res = await fetch(targetUrl, {
-      method: req.method,
-      headers: requestHeaders,
-      body,
-      cache: 'no-store',
-      signal,
-    });
+    const res = await fetchWithTransientRetry(
+      targetUrl,
+      {
+        method: req.method,
+        headers: requestHeaders,
+        body,
+        cache: 'no-store',
+        signal,
+      },
+      isReadOnlyMethod ? 1 : 0,
+      180,
+    );
 
     endpointCooldownUntil.delete(targetUrl);
 
@@ -236,6 +298,13 @@ async function proxyHandler(
 
     const message = err instanceof Error ? err.message : 'Network error';
     console.warn(`API Proxy Warning (${targetPath}):`, message);
+
+    if (isComingSoonPath) {
+      return NextResponse.json(
+        { data: { is_active: false }, fallback: true },
+        { status: 200, headers: { 'cache-control': 'no-store' } },
+      );
+    }
 
     return NextResponse.json(
       {
