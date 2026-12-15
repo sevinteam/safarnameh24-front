@@ -15,20 +15,29 @@ import { useMediaQuery } from '@/hooks';
 
 type Props = {
   image: string;
+  roomName?: string;
+  hotelName?: string;
+  cityName?: string;
 };
 
 // -------------------------------
 
 export default function RoomPicture(props: Props) {
-  const { image } = props;
+  const { image, roomName, hotelName, cityName } = props;
   const isDesktop = useMediaQuery('(min-width: 1024px)');
+  const hotelLabel = hotelName
+    ? hotelName.trim().startsWith('هتل')
+      ? hotelName.trim()
+      : `هتل ${hotelName.trim()}`
+    : '';
+  const roomAlt = `عکس ${roomName?.trim() || 'اتاق'}${hotelLabel ? ` ${hotelLabel}` : ''}${cityName ? ` در ${cityName}` : ''}`;
 
   return (
     <>
       {isDesktop ? (
         <Dialog>
           <DialogTrigger>
-            <Image fill src={image} alt="room-view" className="object-cover" />
+            <Image fill src={image} alt={roomAlt} className="object-cover" />
           </DialogTrigger>
 
           <DialogContent className="aspect-video max-w-[44rem] rounded-3xl p-4">
@@ -39,7 +48,7 @@ export default function RoomPicture(props: Props) {
               <Image
                 fill
                 src={image}
-                alt="room-view"
+                alt={roomAlt}
                 className="object-cover"
               />
 
@@ -50,7 +59,7 @@ export default function RoomPicture(props: Props) {
           </DialogContent>
         </Dialog>
       ) : (
-        <Image fill src={image} alt="room-view" className="object-cover" />
+        <Image fill src={image} alt={roomAlt} className="object-cover" />
       )}
     </>
   );

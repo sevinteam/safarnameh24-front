@@ -7,7 +7,6 @@ import {
   Setting,
   HotelList,
   AmazingHotels,
-  SuggestedHotels,
 } from '@/components/landing/modules/hotels';
 
 import StickyArea from '@/components/landing/shared/StickyArea';
@@ -23,6 +22,7 @@ import {
   resolveCitySeoData,
   toHttpsUrl,
 } from '@/lib/seo';
+import { warmDefaultPriceRange } from '@/lib/priceRangeCache';
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
@@ -114,7 +114,14 @@ export async function generateMetadata({
   const ogImage = toHttpsUrl(backendSeo?.og_image) || DEFAULT_OG_IMAGE;
   const ogTitle = backendSeo?.og_title?.trim() || title;
   const ogDescription = backendSeo?.og_description?.trim() || description;
-  const shouldIndex = !backendSeo?.no_index;
+  const hasFilterQuery = Boolean(
+    cityParam ||
+      lastMinute ||
+      amazingHotels ||
+      starParam ||
+      Object.keys(params || {}).length > 0,
+  );
+  const shouldIndex = !backendSeo?.no_index && !hasFilterQuery;
 
   return {
     title,
@@ -141,13 +148,17 @@ export async function generateMetadata({
     ),
     alternates: {
       canonical: canonicalUrl,
+      languages: {
+        'fa-IR': canonicalUrl,
+        'x-default': canonicalUrl,
+      },
     },
     robots: {
       index: shouldIndex,
-      follow: shouldIndex,
+      follow: true,
       googleBot: {
         index: shouldIndex,
-        follow: shouldIndex,
+        follow: true,
         'max-image-preview': 'large',
         'max-snippet': -1,
       },
@@ -176,6 +187,7 @@ export async function generateMetadata({
 }
 
 export default async function BestHotels({ searchParams }: Props) {
+  warmDefaultPriceRange();
   const params = await searchParams;
   const cityParam = getSingleParam(params?.city).trim();
   const cityInfo = cityParam ? await resolveCitySeoData(cityParam) : null;
@@ -391,7 +403,6 @@ export default async function BestHotels({ searchParams }: Props) {
                 </div>
               }
             >
-              <SuggestedHotels />
               <AmazingHotels />
               <HotelList />
             </Suspense>

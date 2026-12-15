@@ -29,7 +29,7 @@ summary: مستندسازی فایل‌به‌فایل صفحات /dashboard، �
 | `src/app/dashboard/customer-club/` (`page.tsx`, `list/page.tsx`, `gifts/page.tsx`) | `customerClub/` (`clubSlider.tsx`, `clubList.tsx`, `gifts.tsx`, `rules.tsx`, `tickets.tsx`, `dialog/*`) | باشگاه مشتریان زروان تریپ: امتیازها، جوایز، قوانین باشگاه و تاریخچه امتیازات. |
 | `src/components/dashboard/ui/*` | `bankIcon.tsx`, `circluarTimer.tsx`, `customPagination.tsx`, `customSonner/*`, `datePicker.tsx`, `iconInput.tsx`, `loading.tsx`, `sheet.tsx`, `toggleButtons.tsx` | کیت UI اختصاصی داشبورد. |
 
-## ۲. پنل‌های ادمین (`src/app/admin/`, `src/app/admins/` و `src/lib/adminSession.ts`)
+## ۲. پنل‌های ادمین و تحلیل سئو (`src/app/admin/`, `src/app/admins/`, `src/app/seoadmins/` و `src/lib/adminSession.ts`)
 
 | مسیر فایل | وظیفه و پیاده‌سازی |
 | --- | --- |
@@ -38,6 +38,10 @@ summary: مستندسازی فایل‌به‌فایل صفحات /dashboard، �
 | `src/app/admins/ticketings/layout.tsx`, `page.tsx`, `login/page.tsx` | میز کار تیکتینگ ادمین با صفحه لاگین اختصاصی و بررسی نشست سمت سرور. |
 | `src/app/admin/tickets/layout.tsx`, `page.tsx` | صفحه مدیریت تیکت‌های ادمین. |
 | `src/components/admin/` | کامپوننت‌های رابط کاربری پنل مدیریت و پاسخگویی تیکت‌ها. |
+| `src/app/seoadmins/layout.tsx` و `page.tsx` | داشبورد آنالیز و عیب‌یابی سئو (دارای `noindex, nofollow` در متادیتا، `next.config.ts`, `proxy.ts` و `robots.ts`). |
+| `src/components/seoadmins/*` | کامپوننت‌های ماژولار داشبورد سئو: `SeoAdminsDashboard` (تغییر نمای کارفرما/برنامه‌نویس و ۴ تب اصلی)، `DeveloperGateModal` (رمز ورود بخش برنامه‌نویس `alirezazzz9419@`)، `SeoKpiCards`، `SeoAnalyticsCharts` (۴ نمودار تعاملی Recharts)، `SeoIssuesPanel` (چک‌لیست مشکلات دوحالته + جدول پروب اسلاگ‌ها)، `SeoGapsPanel` (ماتریس ۱۰ کمبود سئو با فیلتر و کد آماده)، `SeoCoverageTables` (جدول پوشش شهرها و هتل‌ها)، `LiveUrlInspector` (تست زنده مقایسه `zarvantrip.com` و `dev.zarvantrip.com`)، `DeveloperToolsHub` (شبیه‌ساز `robots.txt`، استخراج‌کننده خام `JSON-LD` و خروجی JSON/Markdown) و `formatters.ts`. |
+| `src/app/api/seoadmins/audit/route.ts` | دریافت گزارش زنده سئو از `src/lib/seoAuditEngine.ts` با قابلیت بروزرسانی (`?refresh=1`). |
+| `src/app/api/seoadmins/probe/route.ts` | تست زنده یک مسیر روی `zarvantrip.com` یا `dev.zarvantrip.com` شامل بررسی HTTP Status، ریدایرکت، `X-Robots-Tag`، `canonical`، `hreflang` و `JSON-LD`. |
 
 ## ۳. هسته پراکسی API (`src/app/api/v1/[...path]/route.ts`)
 

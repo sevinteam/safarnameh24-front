@@ -4,22 +4,42 @@ import 'swiper/css/navigation';
 import '@/styles/swiper-pagination.css';
 import '@/styles/swiper.css';
 
-import Image from 'next/image';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Swiper as SwiperType } from 'swiper/types';
 import { Navigation, Pagination } from 'swiper/modules';
+import { ResilientHotelImage } from '../../../molecules/pictures/hotelImageUtils';
 
 type Props = {
   pictures: string[];
   ref: React.RefObject<SwiperType | null>;
   setActiveIndex: (index: number) => void;
   initialSlide?: number;
+  hotelName?: string;
+  cityName?: string;
+  categoryTitle?: string;
 };
 
 // --------------------------------
 
 export default function Pictures(props: Props) {
-  const { pictures, ref, setActiveIndex, initialSlide = 0 } = props;
+  const {
+    pictures,
+    ref,
+    setActiveIndex,
+    initialSlide = 0,
+    hotelName,
+    cityName,
+    categoryTitle,
+  } = props;
+
+  const normalizedCategory =
+    categoryTitle && categoryTitle !== 'پیشفرض' ? `${categoryTitle} ` : '';
+  const hotelLabel = hotelName
+    ? hotelName.trim().startsWith('هتل')
+      ? hotelName.trim()
+      : `هتل ${hotelName.trim()}`
+    : 'هتل';
+  const hotelContext = `${hotelLabel}${cityName && !hotelLabel.includes(cityName) ? ` در ${cityName}` : ''}`;
 
   return (
     <div className="full-size">
@@ -48,14 +68,14 @@ export default function Pictures(props: Props) {
           (image, index) =>
             image && (
               <SwiperSlide
-                key={image + index}
+                key={`${image}-${index}`}
                 className="select-none overflow-hidden bg-zinc-100"
               >
-                <Image
+                <ResilientHotelImage
                   fill
                   src={image}
                   sizes="(max-width: 1024px) 70vw, 704px"
-                  alt="hotel-picture"
+                  alt={`عکس ${normalizedCategory}${hotelContext} - تصویر ${index + 1}`}
                   className="object-cover"
                 />
 

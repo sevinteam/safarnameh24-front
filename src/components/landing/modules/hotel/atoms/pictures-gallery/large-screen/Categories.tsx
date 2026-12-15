@@ -1,19 +1,27 @@
 import 'swiper/css';
 
-import Image from 'next/image';
 import { TGallery } from '@/types/landing';
 import { Swiper, SwiperSlide } from 'swiper/react';
+import { ResilientHotelImage } from '../../../molecules/pictures/hotelImageUtils';
 
 type Props = {
   categories: TGallery;
   categoryIndex: number;
   setCategoryIndex: (index: number) => void;
+  hotelName?: string;
+  cityName?: string;
 };
 
 // --------------------------------
 
 export default function Categories(props: Props) {
-  const { categories, categoryIndex, setCategoryIndex } = props;
+  const { categories, categoryIndex, setCategoryIndex, hotelName, cityName } = props;
+  const hotelLabel = hotelName
+    ? hotelName.trim().startsWith('هتل')
+      ? hotelName.trim()
+      : `هتل ${hotelName.trim()}`
+    : 'هتل';
+  const hotelContext = `${hotelLabel}${cityName && !hotelLabel.includes(cityName) ? ` در ${cityName}` : ''}`;
 
   return (
     <div className="overflow-hidden">
@@ -35,9 +43,9 @@ export default function Categories(props: Props) {
               >
                 <div className="flex flex-col gap-2">
                   <div className="relative h-24 overflow-hidden rounded-xl">
-                    <Image
+                    <ResilientHotelImage
                       fill
-                      alt="hotel-view"
+                      alt={`گالری ${category.title || 'تصاویر'} ${hotelContext}`}
                       src={category.images[0]}
                       className="object-cover"
                     />

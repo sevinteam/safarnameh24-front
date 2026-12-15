@@ -8,7 +8,6 @@ let lastSuccessAt = 0;
 const listeners = new Set<Listener>();
 
 const CRITICAL_PATH_PREFIXES = [
-  '/config/coming-soon',
   '/config/main',
   '/hotel/hotels/best-filter',
   '/hotel/hotels/suggested-hotels',

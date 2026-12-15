@@ -92,16 +92,17 @@ export function HotelListContent(props: Props) {
   const detailQueryString = detailParams.toString();
 
   // ۱. تفکیک لود اولیه از آپدیت‌های پس‌زمینه فیلترها
-  // اسکلتون فقط زمانی نشان داده می‌شود که هیچ دیتایی روی صفحه نباشد
-  const isInitialLoading = status === 'pending' && (!data || data.length === 0);
-  const isUpdating = isFetching && !!data && data.length > 0;
+  // اسکلتون زمانی نشان داده می‌شود که هیچ دیتایی روی صفحه نباشد و درخواست در حال دریافت باشد
+  const hasHotels = !!data && data.length > 0;
+  const isInitialLoading = (status === 'pending' || isFetching) && !hasHotels;
+  const isUpdating = isFetching && hasHotels;
 
-  if (status === 'error' && (!data || data.length === 0)) {
+  if (status === 'error' && !hasHotels) {
     return <ConnectionFallbackCard onRetry={onRetry} />;
   }
 
   // ۲. نمایش حالت خالی بودن (تنها در صورتی که دیتایی نباشد و در حال لود هم نباشد)
-  if (!isInitialLoading && (!data || data.length === 0)) {
+  if (!isInitialLoading && !hasHotels) {
     return (
       <div>
         <TopBarConfig
@@ -112,7 +113,7 @@ export function HotelListContent(props: Props) {
           }}
         />
 
-        <HotelNotFound />
+        <HotelNotFound city={city} />
       </div>
     );
   }

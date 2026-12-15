@@ -5,6 +5,11 @@ import { BottomBar } from '@/components/landing/shared/bottom-bar/BottomBar';
 import { BackendConnectionGate } from '@/components/landing/shared/BackendConnectionGate';
 import { Metadata } from 'next';
 import { HeaderV2 } from '@/components/landing/shared/header-v2/header';
+import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
+import {
+  createServerQueryClient,
+  prefetchLandingChrome,
+} from '@/lib/landingPrefetch';
 
 // متا دیتای عمومی برای صفحات لندینگ
 export const metadata: Metadata = {
@@ -27,6 +32,13 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
+  alternates: {
+    canonical: 'https://zarvantrip.com',
+    languages: {
+      'fa-IR': 'https://zarvantrip.com',
+      'x-default': 'https://zarvantrip.com',
+    },
+  },
   openGraph: {
     type: 'website',
     siteName: 'safarnameh24',
@@ -38,20 +50,18 @@ type Props = Readonly<{
   children: React.ReactNode;
 }>;
 
-export default function LandingLayout(props: Props) {
+export default async function LandingLayout(props: Props) {
+  const queryClient = createServerQueryClient();
+  await prefetchLandingChrome(queryClient);
+
   return (
-    <>
+    <HydrationBoundary state={dehydrate(queryClient)}>
       <UserAccount />
-      <HeaderV2 />
 
-      <div className="mx-auto max-w-screen-template">
-        {/* <Header /> */}
-
-        <BackendConnectionGate footer={<Footer />}>
-          {/* برای بهتر شدن سئو، محتوا را داخل تگ main اصلی قرار دادیم */}
-          <section className="mx-5 mb-20">{props.children}</section>
-        </BackendConnectionGate>
-      </div>
-    </>
+      <BackendConnectionGate header={<HeaderV2 />} footer={<Footer />}>
+        {/* برای بهتر شدن سئو، محتوا را داخل تگ main اصلی قرار دادیم */}
+        <section className="mx-5 mb-20">{props.children}</section>
+      </BackendConnectionGate>
+    </HydrationBoundary>
   );
 }

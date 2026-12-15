@@ -1,4 +1,4 @@
-import { cn } from 'cn';
+import { cn } from '@/utils/utils';
 import Link from 'next/link';
 import Image from 'next/image';
 

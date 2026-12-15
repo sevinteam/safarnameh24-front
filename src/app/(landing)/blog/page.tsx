@@ -17,6 +17,10 @@ export const metadata: Metadata = {
   ],
   alternates: {
     canonical: `${SITE_URL}/blog`,
+    languages: {
+      'fa-IR': `${SITE_URL}/blog`,
+      'x-default': `${SITE_URL}/blog`,
+    },
   },
   openGraph: {
     title: `مجله گردشگری سفرنامه ۲۴ | راهنمای جامع سفر و هتل`,

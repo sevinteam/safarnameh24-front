@@ -7,7 +7,7 @@ import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from '@
 import useApiMutation from '@/hooks/dashboard/useApiMutation';
 import { RenewSubscriptionDialogProps } from '@/types/dashboard/component';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { phoneNumberValidator, verifyIranianNationalId } from '@persian-tools/persian-tools';
+import { isPhoneNumberValid, verifyIranianNationalId } from '@persian-tools/persian-tools';
 import { useQueryClient } from '@tanstack/react-query';
 import { JSX, useEffect } from 'react';
 import { SubmitHandler, useForm } from 'react-hook-form';
@@ -29,7 +29,7 @@ const formSchema = z.object({
     .string({
       required_error: "وارد کردن شماره موبایل الزامی است."
     })
-    .refine(val => phoneNumberValidator(val), {
+    .refine(val => isPhoneNumberValid(val), {
       message: "شماره موبایل معتبر نیست.",
     }),
   nationalCode: z

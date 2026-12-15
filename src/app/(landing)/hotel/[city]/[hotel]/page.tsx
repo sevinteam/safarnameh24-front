@@ -127,7 +127,15 @@ const getHotelDescription = cache((slug: string) =>
   ),
 );
 const getHotelImages = cache((slug: string) =>
-  fetchBackendJson<string[]>(`/hotel/hotels/${slug}/images/`),
+  fetchBackendJson<string[]>(`/hotel/hotels/${slug}/images/`, 0),
+);
+type HotelGalleryCategory = {
+  id?: number;
+  title?: string;
+  images?: string[];
+};
+const getHotelGallery = cache((slug: string) =>
+  fetchBackendJson<HotelGalleryCategory[]>(`/hotel/hotels/${slug}/gallery/`, 0),
 );
 const getHotelFacilities = cache((slug: string) =>
   fetchBackendJson<HotelFacilitiesResponse>(
@@ -259,6 +267,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     },
     alternates: {
       canonical: canonicalUrl,
+      languages: {
+        'fa-IR': canonicalUrl,
+        'x-default': canonicalUrl,
+      },
     },
     openGraph: {
       title: ogTitle,
@@ -292,6 +304,7 @@ export default async function Hotel({ params }: Props) {
     seo,
     descriptionData,
     images,
+    gallery,
     facilities,
     faqs,
     comments,
@@ -306,6 +319,7 @@ export default async function Hotel({ params }: Props) {
     getHotelSeo(hotelSlug),
     getHotelDescription(hotelSlug),
     getHotelImages(hotelSlug),
+    getHotelGallery(hotelSlug),
     getHotelFacilities(hotelSlug),
     getHotelFaqs(hotelSlug),
     getHotelComments(hotelSlug),
@@ -374,8 +388,11 @@ export default async function Hotel({ params }: Props) {
       data: descriptionData,
     });
   }
-  if (Array.isArray(images)) {
+  if (Array.isArray(images) && images.length > 0) {
     queryClient.setQueryData(['hotel-pictures', hotelSlug], images);
+  }
+  if (Array.isArray(gallery)) {
+    queryClient.setQueryData(['hotel-gallery', hotelSlug], gallery);
   }
   if (facilities) {
     queryClient.setQueryData(['hotel-services', hotelSlug], {
@@ -721,14 +738,26 @@ export default async function Hotel({ params }: Props) {
               </div>
             </div>
 
-            <Pictures hotelSlug={hotelSlug} hotelName={hotelFullName} />
+            <Pictures
+              hotelSlug={hotelSlug}
+              hotelName={hotelData.name || hotelFullName}
+              cityName={hotelData.city_name}
+            />
 
             <div className="relative -my-8 flex h-16 gap-3 rounded-xl bg-white p-2.5 shadow-xl shadow-black/5 lg:hidden">
               <FavoriteButton hotelSlug={hotelSlug} />
               <div className="grid flex-1 grid-cols-2 gap-3 sm:mr-auto sm:w-60 sm:flex-none">
                 <Sharing />
-                <MImageGallery hotelSlug={hotelSlug} />
-                <DImageGallery hotelSlug={hotelSlug} />
+                <MImageGallery
+                  hotelSlug={hotelSlug}
+                  hotelName={hotelData.name}
+                  cityName={hotelData.city_name}
+                />
+                <DImageGallery
+                  hotelSlug={hotelSlug}
+                  hotelName={hotelData.name}
+                  cityName={hotelData.city_name}
+                />
               </div>
             </div>
 
@@ -749,7 +778,11 @@ export default async function Hotel({ params }: Props) {
               </div>
             </Section>
 
-            <Rooms hotelSlug={hotelSlug} />
+            <Rooms
+              hotelSlug={hotelSlug}
+              hotelName={hotelData.name}
+              cityName={hotelData.city_name}
+            />
 
             <AdditionalDetails hotelSlug={hotelSlug} />
 

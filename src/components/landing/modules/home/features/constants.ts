@@ -23,7 +23,7 @@ export const FEATURES = [
   {
     id: 'variety',
     title: 'تنوع گسترده اقامتگاه‌ها',
-    description: 'پوشش کامل هتل‌ها، بوتیک‌هتل‌ها و بوم‌گردی‌های منتخب',
+    description: 'پوشش کامل هتل‌ها و اقامتگاه‌های منتخب',
     icon: Building2,
   },
   {

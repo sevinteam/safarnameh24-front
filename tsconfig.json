@@ -1,6 +1,5 @@
 {
   "compilerOptions": {
-    "noImplicitAny": true,
     "target": "ES2017",
     "lib": [
       "dom",

@@ -55,7 +55,7 @@ export default function PriceCalendar(props: Props) {
         <div className="flex gap-4">
           <div className="w-16">
             <Image
-              alt="logo"
+              alt="لوگوی زروان تریپ"
               width={100}
               height={100}
               src={'/image/logo/red.png'}

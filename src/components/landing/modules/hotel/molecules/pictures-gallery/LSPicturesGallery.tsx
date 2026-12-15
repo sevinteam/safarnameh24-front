@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/dialog';
 
 import { useMediaQuery } from '@/hooks';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { generalInstance } from '@/utils/services';
 
 import { Swiper as SwiperType } from 'swiper/types';
@@ -19,9 +19,12 @@ import { TGallery, THotelSlug } from '@/types/landing';
 import TopBar from '../../atoms/pictures-gallery/large-screen/TopBar';
 import Pictures from '../../atoms/pictures-gallery/large-screen/Pictures';
 import Categories from '../../atoms/pictures-gallery/large-screen/Categories';
+import { extractNormalizedImageList } from '../pictures/hotelImageUtils';
 import { FaRegImages } from 'react-icons/fa6';
 
 type Props = THotelSlug & {
+  hotelName?: string;
+  cityName?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   initialSlide?: number;
@@ -32,7 +35,13 @@ type TPicturesResponse = string[];
 // ---------------------------------------
 
 export default function DImageGallery(props: Props) {
-  const { hotelSlug, open, onOpenChange, initialSlide } = props;
+  const { hotelSlug, hotelName, cityName, open, onOpenChange, initialSlide } = props;
+  const queryClient = useQueryClient();
+  const introCache = queryClient.getQueryData<{
+    data?: { name?: string; city_name?: string };
+  }>(['hotel-information', hotelSlug]);
+  const resolvedHotelName = hotelName || introCache?.data?.name;
+  const resolvedCityName = cityName || introCache?.data?.city_name;
 
   const isControlled = open !== undefined;
   const [internalOpen, setInternalOpen] = useState(false);
@@ -66,22 +75,32 @@ export default function DImageGallery(props: Props) {
   const { data: gallery } = useQuery<TGalleryResponse>({
     queryKey: ['hotel-gallery', hotelSlug],
     queryFn: () =>
-      generalInstance(`/hotel/hotels/${hotelSlug}/gallery`).then(
-        (data) => data.data,
+      generalInstance(`/hotel/hotels/${hotelSlug}/gallery/`).then((res) =>
+        Array.isArray(res.data) ? res.data : [],
       ),
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   const { data: pictures } = useQuery<TPicturesResponse>({
     queryKey: ['hotel-pictures', hotelSlug],
     queryFn: () =>
-      generalInstance(`/hotel/hotels/${hotelSlug}/images`).then(
-        (data) => data.data,
+      generalInstance(`/hotel/hotels/${hotelSlug}/images/`).then((res) =>
+        extractNormalizedImageList(res.data),
       ),
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
+  const normalizedPictures = extractNormalizedImageList(pictures);
   const formattedGallery: TGalleryResponse = [
-    { title: 'پیشفرض', images: pictures ?? [] },
-    ...(gallery ?? []),
+    ...(normalizedPictures.length > 0
+      ? [{ title: 'پیشفرض', images: normalizedPictures }]
+      : []),
+    ...(gallery ?? []).map((cat) => ({
+      ...cat,
+      images: extractNormalizedImageList(cat?.images),
+    })),
   ];
 
   const displayedCategory = userNavigated ? categoryIndex : 0;
@@ -149,6 +168,9 @@ export default function DImageGallery(props: Props) {
             initialSlide={slideInitialIndex}
             setActiveIndex={handleSetActiveIndex}
             pictures={currentPictures}
+            hotelName={resolvedHotelName}
+            cityName={resolvedCityName}
+            categoryTitle={formattedGallery?.[displayedCategory]?.title}
           />
         </div>
 
@@ -156,6 +178,8 @@ export default function DImageGallery(props: Props) {
           categoryIndex={displayedCategory}
           categories={formattedGallery ?? []}
           setCategoryIndex={handleSetCategoryIndex}
+          hotelName={resolvedHotelName}
+          cityName={resolvedCityName}
         />
       </DialogContent>
     </Dialog>

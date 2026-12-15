@@ -17,12 +17,14 @@ type PackedRoomType = {
 type Props = {
   data?: Room[] | PackedRoomType[];
   status: 'error' | 'success' | 'pending';
+  hotelName?: string;
+  cityName?: string;
 };
 
 // --------------------------------
 
 export default function RoomsArea(props: Props) {
-  const { data, status } = props;
+  const { data, status, hotelName, cityName } = props;
 
   const [visibleCount, setVisibleCount] = useState(0);
 
@@ -70,6 +72,8 @@ export default function RoomsArea(props: Props) {
               key={`pack-${index}`}
               packData={room}
               checkAuth={handleCheckAuth}
+              hotelName={hotelName}
+              cityName={cityName}
             />
           ) : (
             <NormalRoom

@@ -2,10 +2,10 @@ import 'swiper/css';
 import 'swiper/css/pagination';
 import '@/styles/swiper-pagination.css';
 
-import Image from 'next/image';
 import { Pagination } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ResilientHotelImage } from './hotelImageUtils';
 
 type Props = {
   isLoading: boolean;
@@ -47,18 +47,14 @@ export default function SSPictures(props: Props) {
             (picture, index) =>
               picture && (
                 <SwiperSlide
-                  key={picture + index}
+                  key={`${picture}-${index}`}
                   className="bg-zinc-200 select-none rounded-2xl overflow-hidden"
                 >
-                  <Image
+                  <ResilientHotelImage
                     fill
                     priority={index === 0}
                     loading={index === 0 ? undefined : 'lazy'}
-                    src={
-                      picture.startsWith('http://')
-                        ? picture.replace('http://', 'https://')
-                        : picture
-                    }
+                    src={picture}
                     alt={
                       hotelName
                         ? `تصویر ${index + 1} ${hotelName}`

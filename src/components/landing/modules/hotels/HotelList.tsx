@@ -25,16 +25,17 @@ import { HotelListContent } from './HotelListContent';
 import { axiosInstance } from '@/utils/axios';
 import { useInfiniteQuery, useQueries } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useQueryState, parseAsArrayOf, parseAsInteger } from 'nuqs';
 
 export function HotelList() {
   const { handleSetQueryState } = useHotelQuery();
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
+  const searchParams = useSearchParams();
 
   // فیلترها از URL (بدون page چون اسکرول بی‌نهایت است)
   const [star] = useQueryState('star', parseAsArrayOf(parseAsInteger));
   const [amazingHotels] = useQueryState('amazing-hotels', parseAsShowToggle);
-  const [suggestedHotels] = useQueryState('suggested-hotels', parseAsShowToggle);
   const [lastMinute] = useQueryState('last-minute', parseAsShowToggle);
   const [minPrice] = useQueryState('min-price', parseAsInteger.withDefault(0));
   const [maxPrice] = useQueryState('max-price', parseAsInteger.withDefault(0));
@@ -50,12 +51,28 @@ export function HotelList() {
 
   // استخراج مقادیر Primitive برای جلوگیری از تغییر رفرنس آبجکت‌ها
   const { startDate = '', endDate = '' } = getDates(dates) || {};
-  const city = hotelOrCity?.city ?? '';
-  const province = hotelOrCity?.province ?? '';
+  const city = hotelOrCity?.city || searchParams.get('city') || '';
+  const province = hotelOrCity?.province || searchParams.get('province') || '';
   const starString = star?.join(',') ?? '';
   const residenceTypeString = residenceType?.join(',') ?? '';
   const hotelFacilitiesString = hotelFacilities?.join(',') ?? '';
   const roomFacilitiesString = roomFacilities?.join(',') ?? '';
+
+  const effectiveStartDate = useMemo(
+    () =>
+      startDate && startDate !== 'undefined'
+        ? startDate
+        : new DateObject(dateInfo).format('YYYY-MM-DD'),
+    [startDate],
+  );
+
+  const effectiveEndDate = useMemo(
+    () =>
+      endDate && endDate !== 'undefined'
+        ? endDate
+        : new DateObject(dateInfo).add(1, 'days').format('YYYY-MM-DD'),
+    [endDate],
+  );
 
   const queryPassengers = useMemo(() => {
     if (!passengers?.rooms || !rooms) return '0';
@@ -66,26 +83,33 @@ export function HotelList() {
   const queryStringWithoutPage = useMemo(() => {
     const params = new URLSearchParams();
 
-    if (startDate && startDate !== 'undefined') params.set('start-date', startDate);
-    if (endDate && endDate !== 'undefined') params.set('end-date', endDate);
+    if (effectiveStartDate && effectiveStartDate !== 'undefined') {
+      params.set('start-date', effectiveStartDate);
+    }
+    if (effectiveEndDate && effectiveEndDate !== 'undefined') {
+      params.set('end-date', effectiveEndDate);
+    }
     if (city) params.set('city', city);
     if (province) params.set('province', province);
     if (queryPassengers) params.set('passengers', queryPassengers);
     if (starString) params.set('star', starString);
-    if (minPrice) params.set('min-price', minPrice.toString());
-    if (maxPrice) params.set('max-price', maxPrice.toString());
+    if (minPrice > 0 && (!maxPrice || maxPrice >= minPrice)) {
+      params.set('min-price', minPrice.toString());
+    }
+    if (maxPrice > 0 && (!minPrice || maxPrice >= minPrice)) {
+      params.set('max-price', maxPrice.toString());
+    }
     if (residenceTypeString) params.set('residence-type', residenceTypeString);
     if (hotelFacilitiesString) params.set('hotel-facilities', hotelFacilitiesString);
     if (roomFacilitiesString) params.set('room-facilities', roomFacilitiesString);
     if (amazingHotels === 'show') params.set('amazing-hotels', 'show');
-    if (suggestedHotels === 'show') params.set('suggested-hotels', 'show');
     if (lastMinute === 'show') params.set('last-minute', 'show');
     if (sort) params.set('sort', sort);
 
     return params.toString();
   }, [
-    startDate,
-    endDate,
+    effectiveStartDate,
+    effectiveEndDate,
     city,
     province,
     queryPassengers,
@@ -96,7 +120,6 @@ export function HotelList() {
     hotelFacilitiesString,
     roomFacilitiesString,
     amazingHotels,
-    suggestedHotels,
     lastMinute,
     sort,
   ]);
@@ -118,10 +141,20 @@ export function HotelList() {
     gcTime: 1000 * 60 * 10,
     retry: 2,
     retryDelay: (attempt) => Math.min(1000 * (attempt + 1), 3000),
-    queryFn: ({ pageParam }) => {
+    queryFn: async ({ pageParam }) => {
       const params = new URLSearchParams(queryStringWithoutPage);
       params.set('page', String(pageParam));
-      return axiosInstance(`/hotel/hotels/best-filter/?${params.toString()}`);
+      const res = await axiosInstance(
+        `/hotel/hotels/best-filter/?${params.toString()}`,
+      );
+      if (
+        !res?.data ||
+        typeof res.data !== 'object' ||
+        !Array.isArray(res.data.results)
+      ) {
+        throw new Error('Invalid best-filter response payload');
+      }
+      return res;
     },
     getNextPageParam: (lastPage, allPages) => {
       const totalPages = lastPage?.data?.total_pages ?? 0;
@@ -138,22 +171,6 @@ export function HotelList() {
       Array.isArray(pageItem?.data?.results) ? pageItem.data.results : [],
     );
   }, [data?.pages]);
-
-  const effectiveStartDate = useMemo(
-    () =>
-      startDate && startDate !== 'undefined'
-        ? startDate
-        : new DateObject(dateInfo).format('YYYY-MM-DD'),
-    [startDate],
-  );
-
-  const effectiveEndDate = useMemo(
-    () =>
-      endDate && endDate !== 'undefined'
-        ? endDate
-        : new DateObject(dateInfo).add(1, 'days').format('YYYY-MM-DD'),
-    [endDate],
-  );
 
   const discountedHotelSlugs = useMemo(() => {
     if (!hotels || hotels.length === 0) return [];

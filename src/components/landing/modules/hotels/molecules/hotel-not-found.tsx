@@ -3,7 +3,11 @@ import Link from 'next/link';
 
 // ------------------------------
 
-export default function HotelNotFound() {
+type Props = {
+  city?: string;
+};
+
+export default function HotelNotFound({ city }: Props = {}) {
   return (
     <div className="flex flex-col items-center gap-6 py-8">
       <Image
@@ -16,7 +20,7 @@ export default function HotelNotFound() {
 
       <div className="text-center space-y-2">
         <span className="text-cs09 font-bold lg:text-base">
-          موردی برای این شهر یافت نشد !
+          {city ? `موردی برای شهر ${city} یافت نشد !` : 'هتلی با این مشخصات یافت نشد !'}
         </span>
 
         <p className="text-zinc-500 text-cs08 font-semibold lg:text-cs85 max-w-md">
