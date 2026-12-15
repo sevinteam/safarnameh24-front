@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'پنل تحلیل و پایش سئو | زروان تریپ',
+  title: 'پنل تحلیل و پایش سئو | سفرنامه ۲۴',
   robots: {
     index: false,
     follow: false,

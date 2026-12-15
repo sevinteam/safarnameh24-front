@@ -107,7 +107,7 @@ export default function SeoAdminsDashboard() {
         {/* سایدبار مدیریت سئو */}
         <aside className="w-full shrink-0 border-b border-slate-200 bg-white lg:w-64 lg:border-b-0 lg:border-l">
           <div className="border-b border-slate-100 p-5">
-            <h1 className="text-base font-extrabold text-slate-900">آنالیز سئو زروان تریپ</h1>
+            <h1 className="text-base font-extrabold text-slate-900">آنالیز سئو سفرنامه ۲۴</h1>
             <p className="mt-1 text-xs text-slate-500">پایش زنده سلامت، کمبودها و ایندکس</p>
           </div>
 

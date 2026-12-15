@@ -48,14 +48,14 @@ function normalizeBlogImageUrl(rawUrl?: string | null): string {
   if (trimmed.startsWith('/image/') || trimmed.startsWith('/assets/')) {
     return trimmed;
   }
-  if (trimmed.startsWith('http://cps.zarvantrip.com')) {
-    return trimmed.replace('http://cps.zarvantrip.com', 'https://cps.zarvantrip.com');
+  if (trimmed.startsWith('http://cps.safarnameh24.com')) {
+    return trimmed.replace('http://cps.safarnameh24.com', 'https://cps.safarnameh24.com');
   }
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
     return trimmed;
   }
   const cleanPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
-  return `https://cps.zarvantrip.com${cleanPath}`;
+  return `https://cps.safarnameh24.com${cleanPath}`;
 }
 
 function formatArticleJalaliDate(
@@ -473,7 +473,7 @@ function ResilientArticleImage({
 
 function mapApiArticle(raw: Record<string, unknown>, index: number): BlogArticleItem {
   const slug = String(raw.slug ?? `article-${index + 1}`);
-  const title = String(raw.title ?? 'مقاله گردشگری زروان تریپ');
+  const title = String(raw.title ?? 'مقاله گردشگری سفرنامه ۲۴');
   const rawCategory = raw.category as
     | { title?: string; slug?: string }
     | string
@@ -692,8 +692,8 @@ export default function PopularArticlesSection() {
     : 'محبوب ترین مقاله ها';
 
   const sectionSubtitle = activeCategoryTitle
-    ? `پربازدیدترین و محبوب ترین مقالات دسته‌بندی ${activeCategoryTitle} در زروان تریپ`
-    : 'جدیدترین و خواندنی ترین مقاله های مجله گردشگری زروان تریپ';
+    ? `پربازدیدترین و محبوب ترین مقالات دسته‌بندی ${activeCategoryTitle} در سفرنامه ۲۴`
+    : 'جدیدترین و خواندنی ترین مقاله های مجله گردشگری سفرنامه ۲۴';
 
   return (
     <section aria-labelledby="popular-articles-heading" className="mt-8 w-full sm:mt-10">

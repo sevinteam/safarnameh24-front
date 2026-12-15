@@ -5,7 +5,7 @@ summary: توضیح کامل Route Handler پراکسی سمت سرور، تنظ
 
 # تشریح خط‌به‌خط فایل `src/app/api/v1/[...path]/route.ts`
 
-این فایل پل ارتباطی امن بین مرورگر کاربر و بک‌اند اصلی (`https://cps.zarvantrip.com/api/v1`) است.
+این فایل پل ارتباطی امن بین مرورگر کاربر و بک‌اند اصلی (`https://cps.safarnameh24.com/api/v1`) است.
 
 ## بخش ۱: نرمال‌سازی مسیر و الزام Django (`APPEND_SLASH`)
 

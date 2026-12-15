@@ -31,11 +31,11 @@ type HotelSeoApi = {
 };
 
 /**
- * پروب زنده یک مسیر روی سرور لوکال با شبیه‌سازی Host (برای بررسی zarvantrip.com vs dev.zarvantrip.com)
+ * پروب زنده یک مسیر روی سرور لوکال با شبیه‌سازی Host (برای بررسی safarnameh24.com vs dev.safarnameh24.com)
  */
 export async function probeLivePath(rawPath: string, rawHost: string): Promise<ProbeResult> {
   const cleanPath = rawPath.startsWith('/') ? rawPath : `/${rawPath}`;
-  const host = normalizeHost(rawHost) || 'zarvantrip.com';
+  const host = normalizeHost(rawHost) || 'safarnameh24.com';
   const targetUrl = `http://127.0.0.1:3000${cleanPath}`;
   const startedAt = Date.now();
 
@@ -182,7 +182,7 @@ function buildDeepGaps(
         'تنظیم alternates.languages با کلیدهای fa-IR و x-default روی URL کانونی در Metadata کل صفحات عمومی.',
       codeSnippet: `alternates: {\n  canonical: canonicalUrl,\n  languages: {\n    'fa-IR': canonicalUrl,\n    'x-default': canonicalUrl,\n  },\n}`,
       fileTarget: 'src/app/layout.tsx & src/app/(landing)/hotel/[city]/[hotel]/page.tsx',
-      affectedUrls: ['https://zarvantrip.com/', 'https://zarvantrip.com/hotel/tehran'],
+      affectedUrls: ['https://safarnameh24.com/', 'https://safarnameh24.com/hotel/tehran'],
     },
     {
       id: 'gap-images-sitemap-implemented',
@@ -195,9 +195,9 @@ function buildDeepGaps(
       whyItMatters:
         'جستجوی تصاویر گوگل (Google Images) یکی از پربازده‌ترین کانال‌های جذب مسافر برای مشاهده لابی و اتاق‌ها پیش از رزرو است.',
       howToFix: 'روت src/app/images-sitemap.xml/route.ts فعال بوده و خروجی استاندارد XML می‌دهد.',
-      codeSnippet: `<url>\n  <loc>https://zarvantrip.com/hotel/tehran/espinas-palace</loc>\n  <image:image>\n    <image:loc>https://cps.zarvantrip.com/media/...</image:loc>\n    <image:title>رزرو هتل اسپیناس پالاس در تهران</image:title>\n    <image:caption>نمای لابی و اتاق‌های هتل ۵ ستاره اسپیناس پالاس تهران</image:caption>\n  </image:image>\n</url>`,
+      codeSnippet: `<url>\n  <loc>https://safarnameh24.com/hotel/tehran/espinas-palace</loc>\n  <image:image>\n    <image:loc>https://cps.safarnameh24.com/media/...</image:loc>\n    <image:title>رزرو هتل اسپیناس پالاس در تهران</image:title>\n    <image:caption>نمای لابی و اتاق‌های هتل ۵ ستاره اسپیناس پالاس تهران</image:caption>\n  </image:image>\n</url>`,
       fileTarget: 'src/app/images-sitemap.xml/route.ts & src/app/sitemap.xml/route.ts',
-      affectedUrls: ['https://zarvantrip.com/images-sitemap.xml'],
+      affectedUrls: ['https://safarnameh24.com/images-sitemap.xml'],
     },
     {
       id: 'gap-query-param-crawl-budget',
@@ -274,7 +274,7 @@ function buildDeepGaps(
       whyItMatters:
         'نمایش مسیر سلسله‌مراتبی فارسی در اسنیپت گوگل خوانایی نتیجه را بالا برده و نرخ کلیک ارگانیک را تا ۱۸٪ افزایش می‌دهد.',
       howToFix: 'اضافه کردن اسکریپت JSON-LD استاندارد BreadcrumbList به صفحات درباره ما، تماس با ما و قوانین.',
-      codeSnippet: `{\n  "@context": "https://schema.org",\n  "@type": "BreadcrumbList",\n  "itemListElement": [\n    { "@type": "ListItem", "position": 1, "name": "خانه", "item": "https://zarvantrip.com" },\n    { "@type": "ListItem", "position": 2, "name": "قوانین و مقررات", "item": "https://zarvantrip.com/rules" }\n  ]\n}`,
+      codeSnippet: `{\n  "@context": "https://schema.org",\n  "@type": "BreadcrumbList",\n  "itemListElement": [\n    { "@type": "ListItem", "position": 1, "name": "خانه", "item": "https://safarnameh24.com" },\n    { "@type": "ListItem", "position": 2, "name": "قوانین و مقررات", "item": "https://safarnameh24.com/rules" }\n  ]\n}`,
       fileTarget: 'src/app/(landing)/rules/page.tsx & about-us/page.tsx',
       affectedUrls: ['/rules', '/about-us', '/contact-us'],
     },
@@ -318,7 +318,7 @@ function buildDeepGaps(
       whyItMatters:
         'شاخص LCP از معیارهای رسمی رتبه‌بندی گوگل در جستجوی موبایل است و مستقیماً بر نرخ تبدیل رزرو اثر دارد.',
       howToFix: 'افزودن priority و fetchPriority="high" روی تصویر اول بخش HeroSection.tsx.',
-      codeSnippet: `<Image\n  src={heroImage}\n  alt="رزرو آنلاین هتل زروان تریپ"\n  priority\n  fetchPriority="high"\n  quality={80}\n/>`,
+      codeSnippet: `<Image\n  src={heroImage}\n  alt="رزرو آنلاین هتل سفرنامه ۲۴"\n  priority\n  fetchPriority="high"\n  quality={80}\n/>`,
       fileTarget: 'src/components/landing/modules/home/HeroSection.tsx',
       affectedUrls: ['/'],
     },
@@ -335,15 +335,15 @@ function buildAuditIssues(
       severity: 'pass',
       category: 'indexing',
       fixStatus: 'fixed',
-      employerTitle: 'ایزوله‌سازی دامنه تستی dev.zarvantrip.com از نتایج گوگل',
+      employerTitle: 'ایزوله‌سازی دامنه تستی dev.safarnameh24.com از نتایج گوگل',
       employerSummary:
         'دامنه تستی به‌صورت قطعی و با هدر امنیتی HTTP از ایندکس گوگل مسدود شد تا به‌عنوان سایت کپی شناخته نشود.',
-      employerImpact: 'پاکسازی تدریجی نتایج تکراری دامنه تستی و حفظ اعتبار یکپارچه روی zarvantrip.com.',
+      employerImpact: 'پاکسازی تدریجی نتایج تکراری دامنه تستی و حفظ اعتبار یکپارچه روی safarnameh24.com.',
       devTitle: 'X-Robots-Tag: noindex, nofollow, noarchive injected at Edge Proxy for non-prod hosts',
       devDetails:
-        'فایل src/proxy.ts روی درخواست‌های dev.zarvantrip.com هدر noindex تزریق می‌کند و robots.ts خزش dev را باز می‌گذارد تا گوگل‌بات هدر را ببیند.',
+        'فایل src/proxy.ts روی درخواست‌های dev.safarnameh24.com هدر noindex تزریق می‌کند و robots.ts خزش dev را باز می‌گذارد تا گوگل‌بات هدر را ببیند.',
       filePaths: ['src/proxy.ts', 'src/app/robots.ts', 'src/lib/seo.ts'],
-      affectedUrls: ['https://dev.zarvantrip.com/'],
+      affectedUrls: ['https://dev.safarnameh24.com/'],
       metricLabel: 'هدر فعال: noindex, nofollow, noarchive',
     },
     {
@@ -375,7 +375,7 @@ function buildAuditIssues(
       devDetails:
         'تزریق canonical و languages (fa-IR و x-default) در layout.tsx، صفحات لیست و صفحات شهر/هتل.',
       filePaths: ['src/app/layout.tsx', 'src/app/(landing)/hotel/[city]/[hotel]/page.tsx'],
-      affectedUrls: ['https://zarvantrip.com/', 'https://zarvantrip.com/hotel/tehran'],
+      affectedUrls: ['https://safarnameh24.com/', 'https://safarnameh24.com/hotel/tehran'],
       metricLabel: 'Hreflang fa-IR فعال',
     },
     {
@@ -391,7 +391,7 @@ function buildAuditIssues(
       devDetails:
         'روت src/app/images-sitemap.xml/route.ts با فرمت xmlns:image و <image:caption> فارسی ایجاد و در sitemap.xml ثبت شد.',
       filePaths: ['src/app/images-sitemap.xml/route.ts', 'src/app/sitemap.xml/route.ts'],
-      affectedUrls: ['https://zarvantrip.com/images-sitemap.xml'],
+      affectedUrls: ['https://safarnameh24.com/images-sitemap.xml'],
       metricLabel: 'سایت‌مپ تصاویر فعال',
     },
     {
@@ -477,11 +477,11 @@ export async function runSeoAudit(forceRefresh = false): Promise<SeoAuditReport>
     fetchAllCitiesForSeo(),
     fetchAllHotelsForSitemap(),
     Promise.all([
-      probeLivePath('/', 'zarvantrip.com'),
-      probeLivePath('/', 'dev.zarvantrip.com'),
-      probeLivePath('/hotel/tehran', 'zarvantrip.com'),
-      probeLivePath('/hotel/pirooz', 'zarvantrip.com'),
-      probeLivePath('/hotel/zibatehranhotel', 'zarvantrip.com'),
+      probeLivePath('/', 'safarnameh24.com'),
+      probeLivePath('/', 'dev.safarnameh24.com'),
+      probeLivePath('/hotel/tehran', 'safarnameh24.com'),
+      probeLivePath('/hotel/pirooz', 'safarnameh24.com'),
+      probeLivePath('/hotel/zibatehranhotel', 'safarnameh24.com'),
     ]),
   ]);
 

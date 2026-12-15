@@ -10,13 +10,13 @@ summary: توضیح کامل کلاینت Axios احراز هویت‌شده، �
 ## بخش ۱: تعیین آدرس پایه (`getBaseUrl`)
 
 - در مرورگر (`typeof window !== 'undefined'`): همیشه به `/api/v1` درخواست می‌زند تا از Route Handler پراکسی Next.js (`src/app/api/v1/[...path]/route.ts`) عبور کند و مشکل CORS یا افشای کوکی رخ ندهد.
-- در سرور (SSR): از `NEXT_PUBLIC_API_BASE_URL` یا در dev از `127.0.0.1:8000` و در پروداکشن از `https://cps.zarvantrip.com/api/v1` استفاده می‌کند.
+- در سرور (SSR): از `NEXT_PUBLIC_API_BASE_URL` یا در dev از `127.0.0.1:8000` و در پروداکشن از `https://cps.safarnameh24.com/api/v1` استفاده می‌کند.
 - گزینه `withCredentials: true` روی کلاینت فعال است تا کوکی‌های HttpOnly ارسال شوند.
 
 ## بخش ۲: Interceptor درخواست (`request.use`)
 
 1. اگر Access Token از `getStoredAccessToken()` در `src/utils/authCookies.ts` موجود باشد و هدر `Authorization` ست نشده باشد، خودکار `Bearer ${token}` را اضافه می‌کند.
-2. اگر پراکسی موقتاً از کار افتاده باشد (`isProxyUnreachable()` فقط روی دامنه `zarvantrip.com`)، آدرس پایه را به `DIRECT_API_BASE_URL` تغییر می‌دهد و اسلش پایانی مورد نیاز Django را با `ensureTrailingSlash` اضافه می‌کند.
+2. اگر پراکسی موقتاً از کار افتاده باشد (`isProxyUnreachable()` فقط روی دامنه `safarnameh24.com`)، آدرس پایه را به `DIRECT_API_BASE_URL` تغییر می‌دهد و اسلش پایانی مورد نیاز Django را با `ensureTrailingSlash` اضافه می‌کند.
 
 ## بخش ۳: Interceptor پاسخ و رفرش هم‌زمان توکن (`response.use` و `refreshAccessToken`)
 

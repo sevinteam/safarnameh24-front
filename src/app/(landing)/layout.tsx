@@ -33,10 +33,10 @@ export const metadata: Metadata = {
     follow: true,
   },
   alternates: {
-    canonical: 'https://zarvantrip.com',
+    canonical: 'https://safarnameh24.com',
     languages: {
-      'fa-IR': 'https://zarvantrip.com',
-      'x-default': 'https://zarvantrip.com',
+      'fa-IR': 'https://safarnameh24.com',
+      'x-default': 'https://safarnameh24.com',
     },
   },
   openGraph: {

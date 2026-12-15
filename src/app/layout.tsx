@@ -192,10 +192,10 @@ export default async function RootLayout({
       <head>
         <link
           rel="preconnect"
-          href="https://cps.zarvantrip.com"
+          href="https://cps.safarnameh24.com"
           crossOrigin="anonymous"
         />
-        <link rel="dns-prefetch" href="https://cps.zarvantrip.com" />
+        <link rel="dns-prefetch" href="https://cps.safarnameh24.com" />
       </head>
       <body
         className={cn(

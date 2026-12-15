@@ -91,7 +91,7 @@ export function BestHotels() {
                       loading="lazy"
                       quality={75}
                       sizes="(max-width: 640px) 128px, 160px"
-                      alt={`لوگوی هتل ${hotel.hotel_slug.replace(/-/g, ' ')} - زروان تریپ`}
+                      alt={`لوگوی هتل ${hotel.hotel_slug.replace(/-/g, ' ')} - سفرنامه ۲۴`}
                       src={
                         hotel.image_logo_hotel.startsWith('http://')
                           ? hotel.image_logo_hotel.replace('http://', 'https://')

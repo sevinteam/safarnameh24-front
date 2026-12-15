@@ -81,8 +81,8 @@ async function fetchFromUpstream(
       method: 'GET',
       headers: {
         Accept: 'application/json, text/plain, */*',
-        Origin: 'https://zarvantrip.com',
-        Referer: 'https://zarvantrip.com/',
+        Origin: 'https://safarnameh24.com',
+        Referer: 'https://safarnameh24.com/',
       },
       cache: 'no-store',
       signal: AbortSignal.timeout(timeoutMs),
@@ -189,7 +189,7 @@ export async function getCachedPublicApiResponse(
   return promise;
 }
 
-const TARGET_BASE_URL = 'https://cps.zarvantrip.com/api/v1';
+const TARGET_BASE_URL = 'https://cps.safarnameh24.com/api/v1';
 
 export async function fetchCachedPublicJson<T = any>(
   path: string,
@@ -224,8 +224,8 @@ export async function fetchCachedPublicJson<T = any>(
       method: 'GET',
       headers: {
         Accept: 'application/json, text/plain, */*',
-        Origin: 'https://zarvantrip.com',
-        Referer: 'https://zarvantrip.com/',
+        Origin: 'https://safarnameh24.com',
+        Referer: 'https://safarnameh24.com/',
       },
       cache: 'no-store',
       signal: AbortSignal.timeout(timeoutMs),

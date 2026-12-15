@@ -51,7 +51,7 @@ export default function DeveloperToolsHub({ report, latestProbe, onRelock }: Pro
     setSchemaLoading(true);
     try {
       const res = await fetch(
-        `/api/seoadmins/probe?path=${encodeURIComponent(schemaPath)}&host=zarvantrip.com`,
+        `/api/seoadmins/probe?path=${encodeURIComponent(schemaPath)}&host=safarnameh24.com`,
       );
       if (res.ok) {
         const data = (await res.json()) as ProbeResult;
@@ -77,7 +77,7 @@ export default function DeveloperToolsHub({ report, latestProbe, onRelock }: Pro
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `zarvantrip-seo-audit-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `safarnameh24-seo-audit-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -85,7 +85,7 @@ export default function DeveloperToolsHub({ report, latestProbe, onRelock }: Pro
   const buildMarkdownJira = () => {
     const openGaps = report.gaps.filter((g) => g.status !== 'optimized');
     return [
-      '# ZarvanTrip SEO Audit & Gap Backlog',
+      '# safarnameh24 SEO Audit & Gap Backlog',
       `تاریخ گزارش: ${new Date(report.generatedAt).toLocaleString('fa-IR')}`,
       `امتیاز سلامت فعلی: ${report.summary.healthScore}/100`,
       '',
@@ -221,7 +221,7 @@ export default function DeveloperToolsHub({ report, latestProbe, onRelock }: Pro
 
           <a
             href={`https://search.google.com/test/rich-results?url=${encodeURIComponent(
-              `https://zarvantrip.com${schemaPath.startsWith('/') ? schemaPath : `/${schemaPath}`}`,
+              `https://safarnameh24.com${schemaPath.startsWith('/') ? schemaPath : `/${schemaPath}`}`,
             )}`}
             target="_blank"
             rel="noopener noreferrer"

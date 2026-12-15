@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Image, { ImageProps } from 'next/image';
 
-const MEDIA_ORIGIN = 'https://cps.zarvantrip.com';
+const MEDIA_ORIGIN = 'https://cps.safarnameh24.com';
 
 export function normalizeHotelImageUrl(raw?: unknown): string | null {
   if (typeof raw !== 'string') return null;

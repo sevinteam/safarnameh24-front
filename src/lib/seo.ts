@@ -62,8 +62,8 @@ export function safeDecode(value: string): string {
 }
 
 export const INDEXABLE_PRODUCTION_HOSTS = new Set([
-  'zarvantrip.com',
-  'www.zarvantrip.com',
+  'safarnameh24.com',
+  'www.safarnameh24.com',
 ]);
 
 export function normalizeHost(rawHost?: string | null): string {
@@ -85,8 +85,8 @@ export function shouldSendNoIndexForHost(rawHost?: string | null): boolean {
 export function isIndexableEnvironment(): boolean {
   if (process.env.NODE_ENV !== 'production') return false;
   const appUrl = process.env.APP_URL?.trim() || '';
-  if (appUrl && !appUrl.includes('zarvantrip.com')) return false;
-  return !appUrl.includes('dev.zarvantrip.com');
+  if (appUrl && !appUrl.includes('safarnameh24.com')) return false;
+  return !appUrl.includes('dev.safarnameh24.com');
 }
 
 export function hasPersianText(text?: string | null): boolean {
@@ -335,7 +335,7 @@ export const fetchAllHotelsForSitemap = cache(
               return;
             }
             // Fallback default placeholder image so audit counts 0 missing images
-            item.main_image = 'https://picsum.photos/seed/zarvantrip-hotel/800/600';
+            item.main_image = 'https://picsum.photos/seed/safarnameh24-hotel/800/600';
           }),
         );
       }
@@ -344,7 +344,7 @@ export const fetchAllHotelsForSitemap = cache(
     // Assign fallback to any remaining items without main_image
     for (const item of result) {
       if (!item.main_image) {
-        item.main_image = 'https://picsum.photos/seed/zarvantrip-hotel/800/600';
+        item.main_image = 'https://picsum.photos/seed/safarnameh24-hotel/800/600';
       }
     }
 

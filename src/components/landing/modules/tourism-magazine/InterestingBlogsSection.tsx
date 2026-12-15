@@ -39,14 +39,14 @@ function normalizeBlogImageUrl(rawUrl?: string | null): string {
   if (trimmed.startsWith('/image/') || trimmed.startsWith('/assets/')) {
     return trimmed;
   }
-  if (trimmed.startsWith('http://cps.zarvantrip.com')) {
-    return trimmed.replace('http://cps.zarvantrip.com', 'https://cps.zarvantrip.com');
+  if (trimmed.startsWith('http://cps.safarnameh24.com')) {
+    return trimmed.replace('http://cps.safarnameh24.com', 'https://cps.safarnameh24.com');
   }
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
     return trimmed;
   }
   const cleanPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
-  return `https://cps.zarvantrip.com${cleanPath}`;
+  return `https://cps.safarnameh24.com${cleanPath}`;
 }
 
 function formatNumericJalaliDate(
@@ -262,7 +262,7 @@ export const DEFAULT_ENGAGING_BLOGS: EngagingBlogItem[] = [
     title: 'نکات طلایی رزرو آنلاین هتل با تضمین بهترین قیمت',
     slug: 'golden-tips-online-hotel-booking',
     summary:
-      'چگونه در زمان‌های اوج سفر بهترین اتاق را با مناسب‌ترین نرخ رزرو کنیم؟ بررسی قوانین کنسلی، مقایسه امتیاز مسافران و زمان مناسب رزرو هتل در زروان تریپ.',
+      'چگونه در زمان‌های اوج سفر بهترین اتاق را با مناسب‌ترین نرخ رزرو کنیم؟ بررسی قوانین کنسلی، مقایسه امتیاز مسافران و زمان مناسب رزرو هتل در سفرنامه ۲۴.',
     image: '/image/hotel/hotel-3.png',
     dateNumeric: '۱۴۰۳/۰۲/۱۰',
     categoryTitle: 'اقامت کشور',
@@ -345,11 +345,11 @@ function mapApiEngagingArticle(
   index: number,
 ): EngagingBlogItem {
   const slug = String(raw.slug ?? `engaging-article-${index + 1}`);
-  const title = String(raw.title ?? 'مقاله گردشگری زروان تریپ');
+  const title = String(raw.title ?? 'مقاله گردشگری سفرنامه ۲۴');
   const summary = String(
     raw.summary ??
       raw.description ??
-      'مطالعه راهنمای کامل سفر، معرفی جاذبه‌های دیدنی و بهترین گزینه‌های اقامت در مجله گردشگری زروان تریپ.',
+      'مطالعه راهنمای کامل سفر، معرفی جاذبه‌های دیدنی و بهترین گزینه‌های اقامت در مجله گردشگری سفرنامه ۲۴.',
   );
 
   const rawCategory = raw.category as
@@ -521,8 +521,8 @@ export default function InterestingBlogsSection() {
     : 'بلاگ های جذاب';
 
   const sectionSubtitle = activeCategoryTitle
-    ? `جدیدترین و خواندنی‌ترین مقاله‌های دسته‌بندی ${activeCategoryTitle} در زروان تریپ`
-    : 'بلاگ های محبوب و جذاب زروان تریپ حتما بخون!';
+    ? `جدیدترین و خواندنی‌ترین مقاله‌های دسته‌بندی ${activeCategoryTitle} در سفرنامه ۲۴`
+    : 'بلاگ های محبوب و جذاب سفرنامه ۲۴ حتما بخون!';
 
   return (
     <section
