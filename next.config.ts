@@ -5,9 +5,6 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   output: 'standalone',
   skipTrailingSlashRedirect: true,
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   // غیرفعال کردن پریفچ یا رندر استاتیک اجباری برای جلوگیری از خطای پره‌رندر هنگام قطع بودن اتصال بیلد به بک‌اندهای داینامیک
   experimental: {
     reactDebugChannel: false,
@@ -100,6 +97,14 @@ const nextConfig: NextConfig = {
       {
         protocol: 'https',
         hostname: 'cps.safarnameh24.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'cps.zarvantrip.com',
+      },
+      {
+        protocol: 'http',
+        hostname: 'cps.zarvantrip.com',
       },
       {
         protocol: 'https',
