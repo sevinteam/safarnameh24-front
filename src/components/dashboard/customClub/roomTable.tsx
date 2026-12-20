@@ -22,7 +22,7 @@ import TakeGiftRuleDialog from './dialog/takeGiftRuleDialog';
 import GiftGainErrorDialog from './dialog/giftGainErrorDialog';
 import GiftGainedDialog from './dialog/giftGainedDialogOpened';
 import { Skeleton } from '@/components/ui/skeleton';
-import safarnameh24Logo from '../../../../public/image/logo/white.webp';
+import zarvantripLogo from '../../../../public/image/logo/white.webp';
 import CustomPagination from '../ui/customPagination';
 import EmptyTable from '../api/emptyTable';
 import useCustomerClubPoints from '@/hooks/dashboard/useCustomerClubPoints';
@@ -55,8 +55,8 @@ export default function RoomTable({
   return (
     <section
       className={cn(
-        'lg:bg-white bg-transparent overflow-hidden lg:rounded-lg lg:px-0 px-[24px]',
-        data?.length !== 0 && 'lg:border border-black/10',
+        'overflow-hidden bg-transparent px-[24px] lg:rounded-lg lg:bg-white lg:px-0',
+        data?.length !== 0 && 'border-black/10 lg:border',
         className,
       )}
     >
@@ -93,20 +93,20 @@ export default function RoomTable({
         }}
       />
       {loading ? (
-        <div className="lg:flex hidden items-center justify-between gap-3 py-5 px-3">
+        <div className="hidden items-center justify-between gap-3 px-3 py-5 lg:flex">
           <span
             onClick={() => setGiftGainedDialogOpened(true)}
-            className="block truncate text-right w-full font-bold lg:text-cs85 text-black"
+            className="block w-full truncate text-right font-bold text-black lg:text-cs85"
           >
             مشتری گرامی در این لیست امتیازاتی که به شما تعلق میگیرد قرار میگیرد.
           </span>
           <CustomPagination loading count={2} />
         </div>
       ) : data && data.length !== 0 ? (
-        <div className="lg:flex hidden items-center justify-between gap-3 py-5 px-3">
+        <div className="hidden items-center justify-between gap-3 px-3 py-5 lg:flex">
           <span
             onClick={() => setGiftGainedDialogOpened(true)}
-            className="block truncate text-right w-full font-bold lg:text-cs85 text-black"
+            className="block w-full truncate text-right font-bold text-black lg:text-cs85"
           >
             مشتری گرامی در این لیست امتیازاتی که به شما تعلق میگیرد قرار میگیرد.
           </span>
@@ -122,29 +122,29 @@ export default function RoomTable({
       )}
       {loading ? (
         <>
-          <Table dir="rtl" className="border-none lg:table hidden">
-            <TableHeader className="bg-gray-100 border-y border-y-black/10">
+          <Table dir="rtl" className="hidden border-none lg:table">
+            <TableHeader className="border-y border-y-black/10 bg-gray-100">
               <TableRow className="border-none">
-                <TableHead className="text-right p-3 w-8 truncate text-xs font-medium text-gray-400">
+                <TableHead className="w-8 truncate p-3 text-right text-xs font-medium text-gray-400">
                   ردیف
                 </TableHead>
-                <TableHead className="p-3 w-16" />
-                <TableHead className="text-right p-3 truncate text-xs font-medium text-gray-400">
+                <TableHead className="w-16 p-3" />
+                <TableHead className="truncate p-3 text-right text-xs font-medium text-gray-400">
                   اتاق
                 </TableHead>
-                <TableHead className="text-right p-3 truncate text-xs font-medium text-gray-400">
+                <TableHead className="truncate p-3 text-right text-xs font-medium text-gray-400">
                   کد تخفیف
                 </TableHead>
-                <TableHead className="text-right p-3 truncate text-xs font-medium text-gray-400">
+                <TableHead className="truncate p-3 text-right text-xs font-medium text-gray-400">
                   مبلغ تخفیف
                 </TableHead>
-                <TableHead className="text-right p-3 truncate text-xs font-medium text-gray-400">
+                <TableHead className="truncate p-3 text-right text-xs font-medium text-gray-400">
                   امتیاز مورد نیاز
                 </TableHead>
-                <TableHead className="text-right p-3 truncate text-xs font-medium text-gray-400">
+                <TableHead className="truncate p-3 text-right text-xs font-medium text-gray-400">
                   تاریخ انقضای کد تخفیف
                 </TableHead>
-                <TableHead className="w-[30%] text-right truncate text-xs font-medium" />
+                <TableHead className="w-[30%] truncate text-right text-xs font-medium" />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -158,90 +158,90 @@ export default function RoomTable({
                       : 'border-b-0',
                   )}
                 >
-                  <TableCell className="p-3 w-[30px]">
-                    <Skeleton className="rounded-[5px] h-[30px] w-full" />
+                  <TableCell className="w-[30px] p-3">
+                    <Skeleton className="h-[30px] w-full rounded-[5px]" />
                   </TableCell>
-                  <TableCell className="p-3 w-[50px]">
-                    <Skeleton className="rounded-[5px] size-[50px]" />
-                  </TableCell>
-                  <TableCell className="p-3">
-                    <Skeleton className="rounded-[5px] h-[20px] w-[100px]" />
-                  </TableCell>
-                  <TableCell className="p-3 flex items-center justify-start gap-2">
-                    <Skeleton className="rounded-[5px] h-[20px] w-[100px]" />
-                    <Skeleton className="rounded-full w-3 h-3 " />
+                  <TableCell className="w-[50px] p-3">
+                    <Skeleton className="size-[50px] rounded-[5px]" />
                   </TableCell>
                   <TableCell className="p-3">
-                    <Skeleton className="rounded-[5px] h-[20px] w-[100px]" />
+                    <Skeleton className="h-[20px] w-[100px] rounded-[5px]" />
+                  </TableCell>
+                  <TableCell className="flex items-center justify-start gap-2 p-3">
+                    <Skeleton className="h-[20px] w-[100px] rounded-[5px]" />
+                    <Skeleton className="h-3 w-3 rounded-full" />
                   </TableCell>
                   <TableCell className="p-3">
-                    <Skeleton className="rounded-[5px] h-[20px] w-[100px]" />
+                    <Skeleton className="h-[20px] w-[100px] rounded-[5px]" />
                   </TableCell>
                   <TableCell className="p-3">
-                    <Skeleton className="rounded-[5px] h-[20px] w-[100px]" />
+                    <Skeleton className="h-[20px] w-[100px] rounded-[5px]" />
                   </TableCell>
-                  <TableCell className="p-3 flex items-center justify-end gap-3">
-                    <Skeleton className="rounded-[5px] h-[40px] w-[125px]" />
+                  <TableCell className="p-3">
+                    <Skeleton className="h-[20px] w-[100px] rounded-[5px]" />
+                  </TableCell>
+                  <TableCell className="flex items-center justify-end gap-3 p-3">
+                    <Skeleton className="h-[40px] w-[125px] rounded-[5px]" />
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-          <div className="lg:hidden block mt-5">
+          <div className="mt-5 block lg:hidden">
             <div className="flex flex-col">
               {[...new Array(3)].map((item, index) => (
                 <div
                   key={index}
                   className={
-                    'bg-transparent hover:bg-transparent border-b-[1.5px] border-b-black/10 py-3 mb-3'
+                    'mb-3 border-b-[1.5px] border-b-black/10 bg-transparent py-3 hover:bg-transparent'
                   }
                 >
-                  <div className="flex items-center justify-between gap-3 mb-[25px]">
+                  <div className="mb-[25px] flex items-center justify-between gap-3">
                     <div className="flex items-center justify-start gap-[12px]">
-                      <Skeleton className="rounded-[8px] h-[60px] w-[60px]" />
+                      <Skeleton className="h-[60px] w-[60px] rounded-[8px]" />
                       <div>
-                        <Skeleton className="rounded-[8px] h-[18px] w-[100px] mb-2" />
-                        <Skeleton className="rounded-[8px] h-[18px] w-[100px]" />
+                        <Skeleton className="mb-2 h-[18px] w-[100px] rounded-[8px]" />
+                        <Skeleton className="h-[18px] w-[100px] rounded-[8px]" />
                       </div>
                     </div>
-                    <Skeleton className="rounded-[8px] h-[40px] w-[105px]" />
+                    <Skeleton className="h-[40px] w-[105px] rounded-[8px]" />
                   </div>
-                  <div className="flex items-center justify-start gap-[10px] mb-[25px]">
-                    <Skeleton className="rounded-[8px] h-[43px] w-[43px]" />
+                  <div className="mb-[25px] flex items-center justify-start gap-[10px]">
+                    <Skeleton className="h-[43px] w-[43px] rounded-[8px]" />
                     <div>
-                      <Skeleton className="rounded-[8px] h-[18px] w-[100px] mb-2" />
-                      <Skeleton className="rounded-[8px] h-[18px] w-[100px]" />
+                      <Skeleton className="mb-2 h-[18px] w-[100px] rounded-[8px]" />
+                      <Skeleton className="h-[18px] w-[100px] rounded-[8px]" />
                     </div>
                   </div>
-                  <div className="flex items-center justify-start gap-[10px] mb-[25px]">
-                    <Skeleton className="rounded-[8px] h-[43px] w-[43px]" />
+                  <div className="mb-[25px] flex items-center justify-start gap-[10px]">
+                    <Skeleton className="h-[43px] w-[43px] rounded-[8px]" />
                     <div>
-                      <Skeleton className="rounded-[8px] h-[18px] w-[100px] mb-2" />
+                      <Skeleton className="mb-2 h-[18px] w-[100px] rounded-[8px]" />
                       <div className="flex items-center justify-start gap-[10px]">
-                        <Skeleton className="rounded-[8px] h-[18px] w-[100px]" />
-                        <Skeleton className="rounded-full h-[14px] w-[14px]" />
+                        <Skeleton className="h-[18px] w-[100px] rounded-[8px]" />
+                        <Skeleton className="h-[14px] w-[14px] rounded-full" />
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center justify-start gap-[12px] mb-[25px]">
-                    <Skeleton className="rounded-[8px] h-[43px] w-[43px]" />
+                  <div className="mb-[25px] flex items-center justify-start gap-[12px]">
+                    <Skeleton className="h-[43px] w-[43px] rounded-[8px]" />
                     <div>
-                      <Skeleton className="rounded-[8px] h-[18px] w-[100px] mb-2" />
-                      <Skeleton className="rounded-[8px] h-[18px] w-[100px]" />
+                      <Skeleton className="mb-2 h-[18px] w-[100px] rounded-[8px]" />
+                      <Skeleton className="h-[18px] w-[100px] rounded-[8px]" />
                     </div>
                   </div>
-                  <div className="flex items-center justify-start gap-[12px] mb-[25px]">
-                    <Skeleton className="rounded-[8px] h-[43px] w-[43px]" />
+                  <div className="mb-[25px] flex items-center justify-start gap-[12px]">
+                    <Skeleton className="h-[43px] w-[43px] rounded-[8px]" />
                     <div>
-                      <Skeleton className="rounded-[8px] h-[18px] w-[100px] mb-2" />
-                      <Skeleton className="rounded-[8px] h-[18px] w-[100px]" />
+                      <Skeleton className="mb-2 h-[18px] w-[100px] rounded-[8px]" />
+                      <Skeleton className="h-[18px] w-[100px] rounded-[8px]" />
                     </div>
                   </div>
                   <div className="flex items-center justify-start gap-[12px]">
-                    <Skeleton className="rounded-[8px] h-[43px] w-[43px]" />
+                    <Skeleton className="h-[43px] w-[43px] rounded-[8px]" />
                     <div>
-                      <Skeleton className="rounded-[8px] h-[18px] w-[100px] mb-2" />
-                      <Skeleton className="rounded-[8px] h-[18px] w-[100px]" />
+                      <Skeleton className="mb-2 h-[18px] w-[100px] rounded-[8px]" />
+                      <Skeleton className="h-[18px] w-[100px] rounded-[8px]" />
                     </div>
                   </div>
                 </div>
@@ -256,29 +256,29 @@ export default function RoomTable({
         />
       ) : (
         <>
-          <Table dir="rtl" className="border-none lg:table hidden">
-            <TableHeader className="bg-gray-100 border-y border-y-black/10">
+          <Table dir="rtl" className="hidden border-none lg:table">
+            <TableHeader className="border-y border-y-black/10 bg-gray-100">
               <TableRow className="border-none">
-                <TableHead className="text-right p-3 w-8 truncate text-xs font-medium text-gray-400">
+                <TableHead className="w-8 truncate p-3 text-right text-xs font-medium text-gray-400">
                   ردیف
                 </TableHead>
-                <TableHead className="p-3 w-16" />
-                <TableHead className="text-right p-3 truncate text-xs font-medium text-gray-400">
+                <TableHead className="w-16 p-3" />
+                <TableHead className="truncate p-3 text-right text-xs font-medium text-gray-400">
                   اتاق
                 </TableHead>
-                <TableHead className="text-right p-3 truncate text-xs font-medium text-gray-400">
+                <TableHead className="truncate p-3 text-right text-xs font-medium text-gray-400">
                   کد تخفیف
                 </TableHead>
-                <TableHead className="text-right p-3 truncate text-xs font-medium text-gray-400">
+                <TableHead className="truncate p-3 text-right text-xs font-medium text-gray-400">
                   مبلغ تخفیف
                 </TableHead>
-                <TableHead className="text-right p-3 truncate text-xs font-medium text-gray-400">
+                <TableHead className="truncate p-3 text-right text-xs font-medium text-gray-400">
                   امتیاز مورد نیاز
                 </TableHead>
-                <TableHead className="text-right p-3 truncate text-xs font-medium text-gray-400">
+                <TableHead className="truncate p-3 text-right text-xs font-medium text-gray-400">
                   تاریخ انقضای کد تخفیف
                 </TableHead>
-                <TableHead className="w-[30%] text-right truncate text-xs font-medium" />
+                <TableHead className="w-[30%] truncate text-right text-xs font-medium" />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -292,15 +292,15 @@ export default function RoomTable({
                       : 'border-b-0',
                   )}
                 >
-                  <TableCell className="p-3 w-[30px]">
-                    <div className="rounded-[5px] bg-gray-100 flex items-center justify-center h-[30px] w-full">
-                      <span className="font-normal text-[12px] text-black block text-num-en">
+                  <TableCell className="w-[30px] p-3">
+                    <div className="flex h-[30px] w-full items-center justify-center rounded-[5px] bg-gray-100">
+                      <span className="text-num-en block text-[12px] font-normal text-black">
                         {handleZeroBeforeNumber(index + 1)}
                       </span>
                     </div>
                   </TableCell>
-                  <TableCell className="p-3 w-[50px]">
-                    <div className="rounded-[5px] border border-black/10 bg-gray-100 flex items-center justify-center size-[50px] shrink-0 overflow-hidden p-1 relative">
+                  <TableCell className="w-[50px] p-3">
+                    <div className="relative flex size-[50px] shrink-0 items-center justify-center overflow-hidden rounded-[5px] border border-black/10 bg-gray-100 p-1">
                       <Image
                         alt={
                           item.discount_type === 'hotel'
@@ -311,10 +311,10 @@ export default function RoomTable({
                         height={40}
                         src={
                           item.discount_type === 'hotel'
-                            ? item.hotel.main_image || safarnameh24Logo.src
-                            : item.room.hotel_main_image || safarnameh24Logo.src
+                            ? item.hotel.main_image || zarvantripLogo.src
+                            : item.room.hotel_main_image || zarvantripLogo.src
                         }
-                        className="w-full h-full absolute top-0 left-0 object-cover"
+                        className="absolute left-0 top-0 h-full w-full object-cover"
                       />
                     </div>
                   </TableCell>
@@ -326,7 +326,7 @@ export default function RoomTable({
                           : item.hotel.hotel_name
                       }
                     >
-                      <span className="text-xs font-medium text-gray-600 truncate block text-right max-w-[30ch]">
+                      <span className="block max-w-[30ch] truncate text-right text-xs font-medium text-gray-600">
                         {item.discount_type === 'room'
                           ? `${item.room.hotel_name} - ${item.room.title}`
                           : item.hotel.hotel_name}
@@ -334,26 +334,26 @@ export default function RoomTable({
                     </Tooltip>
                   </TableCell>
                   <TableCell className="p-3">
-                    <span className="text-xs font-medium text-gray-600 truncate block text-right">
+                    <span className="block truncate text-right text-xs font-medium text-gray-600">
                       ********
                     </span>
                   </TableCell>
                   <TableCell className="p-3">
-                    <span className="text-xs font-medium text-gray-600 truncate block text-right">
+                    <span className="block truncate text-right text-xs font-medium text-gray-600">
                       {`${numberSeparation(item.discount_value)} تومان`}
                     </span>
                   </TableCell>
                   <TableCell className="p-3">
-                    <span className="text-xs font-medium text-gray-600 truncate block text-right">
+                    <span className="block truncate text-right text-xs font-medium text-gray-600">
                       {`${numberSeparation(item.required_points)} امتیاز`}
                     </span>
                   </TableCell>
                   <TableCell className="p-3">
-                    <span className="text-xs font-medium text-gray-600 truncate block text-right">
+                    <span className="block truncate text-right text-xs font-medium text-gray-600">
                       {item.expires_at || '-'}
                     </span>
                   </TableCell>
-                  <TableCell className="p-3 flex items-center justify-end gap-3">
+                  <TableCell className="flex items-center justify-end gap-3 p-3">
                     <button
                       onClick={() => {
                         if (customerClubPoints.points >= item.required_points) {
@@ -370,10 +370,10 @@ export default function RoomTable({
                         }
                       }}
                       className={
-                        'w-[125px] h-[40px] transition-all duration-500 rounded-md flex items-center justify-center disabled:text-gray-600 disabled:bg-gray-100 text-black bg-white border border-black/20 hover:bg-gray-100'
+                        'flex h-[40px] w-[125px] items-center justify-center rounded-md border border-black/20 bg-white text-black transition-all duration-500 hover:bg-gray-100 disabled:bg-gray-100 disabled:text-gray-600'
                       }
                     >
-                      <span className="text-xs text-current font-medium">
+                      <span className="text-xs font-medium text-current">
                         دریافت جایزه
                       </span>
                     </button>
@@ -382,18 +382,18 @@ export default function RoomTable({
               ))}
             </TableBody>
           </Table>
-          <div className="lg:hidden block mt-5">
+          <div className="mt-5 block lg:hidden">
             <div className="flex flex-col">
               {data?.map((item, index) => (
                 <div
                   key={index}
                   className={
-                    'bg-transparent hover:bg-transparent border-b-[1.5px] border-b-black/10 py-3 mb-3'
+                    'mb-3 border-b-[1.5px] border-b-black/10 bg-transparent py-3 hover:bg-transparent'
                   }
                 >
-                  <div className="flex items-center justify-between gap-3 mb-[25px]">
+                  <div className="mb-[25px] flex items-center justify-between gap-3">
                     <div className="flex items-center justify-start gap-[12px]">
-                      <div className="rounded-[8px] shrink-0 border border-black/10 bg-gray-100 flex items-center justify-center w-[60px] h-[60px] overflow-hidden p-1 relative">
+                      <div className="relative flex h-[60px] w-[60px] shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-black/10 bg-gray-100 p-1">
                         <Image
                           alt={
                             item.discount_type === 'hotel'
@@ -402,29 +402,29 @@ export default function RoomTable({
                           }
                           src={
                             item.discount_type === 'hotel'
-                              ? item.hotel.main_image || safarnameh24Logo.src
-                              : item.room.hotel_main_image || safarnameh24Logo.src
+                              ? item.hotel.main_image || zarvantripLogo.src
+                              : item.room.hotel_main_image || zarvantripLogo.src
                           }
                           width={60}
                           height={60}
-                          className="w-full h-full absolute top-0 left-0 object-cover"
+                          className="absolute left-0 top-0 h-full w-full object-cover"
                         />
                       </div>
                       <div>
-                        <span className="text-black truncate block w-full mb-2 text-right font-semibold text-[12px]">
+                        <span className="mb-2 block w-full truncate text-right text-[12px] font-semibold text-black">
                           {item.discount_type === 'room'
                             ? item.room.hotel_name
                             : item.hotel.hotel_name}
                         </span>
                         {item.discount_type === 'room' && (
-                          <span className="text-gray-500 truncate block w-full text-right font-semibold text-[10px]">
+                          <span className="block w-full truncate text-right text-[10px] font-semibold text-gray-500">
                             {item.room.hotel_name}
                           </span>
                         )}
                       </div>
                     </div>
                     <button
-                      className="w-[105px] h-[40px] transition-all duration-500 shrink-0 rounded-[7px] flex items-center justify-center disabled:text-gray-600 disabled:bg-gray-100 text-black bg-white border border-black/20 hover:bg-gray-100"
+                      className="flex h-[40px] w-[105px] shrink-0 items-center justify-center rounded-[7px] border border-black/20 bg-white text-black transition-all duration-500 hover:bg-gray-100 disabled:bg-gray-100 disabled:text-gray-600"
                       onClick={() => {
                         if (customerClubPoints.points >= item.required_points) {
                           setAcceptRulesDialogOpened(true);
@@ -440,91 +440,91 @@ export default function RoomTable({
                         }
                       }}
                     >
-                      <span className="text-[10px] text-current font-semibold">
+                      <span className="text-[10px] font-semibold text-current">
                         دریافت جایزه
                       </span>
                     </button>
                   </div>
-                  <div className="flex items-center justify-start gap-[10px] mb-[25px]">
-                    <div className="h-[43px] w-[43px] rounded-[7px] bg-gray-100 flex items-center justify-center shrink-0">
+                  <div className="mb-[25px] flex items-center justify-start gap-[10px]">
+                    <div className="flex h-[43px] w-[43px] shrink-0 items-center justify-center rounded-[7px] bg-gray-100">
                       <IconsaxIcons
                         name="DocumentText"
-                        className="w-[20px] h-[20px] text-black"
+                        className="h-[20px] w-[20px] text-black"
                       />
                     </div>
                     <div>
-                      <span className="text-[12px] font-bold text-black truncate block text-right mb-1">
+                      <span className="mb-1 block truncate text-right text-[12px] font-bold text-black">
                         اتاق :
                       </span>
-                      <span className="text-[10px] font-medium text-gray-600 truncate block text-right">
+                      <span className="block truncate text-right text-[10px] font-medium text-gray-600">
                         {item.discount_type === 'room'
                           ? item.room.title
                           : item.hotel.hotel_name}
                       </span>
                     </div>
                   </div>
-                  <div className="flex items-center justify-start gap-[10px] mb-[25px]">
-                    <div className="h-[43px] w-[43px] rounded-[7px] bg-gray-100 flex items-center justify-center shrink-0">
+                  <div className="mb-[25px] flex items-center justify-start gap-[10px]">
+                    <div className="flex h-[43px] w-[43px] shrink-0 items-center justify-center rounded-[7px] bg-gray-100">
                       <IconsaxIcons
                         name="DiscountShape"
-                        className="w-[20px] h-[20px] text-black"
+                        className="h-[20px] w-[20px] text-black"
                       />
                     </div>
                     <div>
-                      <span className="text-[12px] font-bold text-black truncate block text-right mb-1">
+                      <span className="mb-1 block truncate text-right text-[12px] font-bold text-black">
                         کد تخفیف :
                       </span>
                       <div>
-                        <span className="text-[10px] font-medium text-gray-600 truncate block text-right">
+                        <span className="block truncate text-right text-[10px] font-medium text-gray-600">
                           ********
                         </span>
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center justify-start gap-[10px] mb-[25px]">
-                    <div className="h-[43px] w-[43px] rounded-[7px] bg-gray-100 flex items-center justify-center shrink-0">
+                  <div className="mb-[25px] flex items-center justify-start gap-[10px]">
+                    <div className="flex h-[43px] w-[43px] shrink-0 items-center justify-center rounded-[7px] bg-gray-100">
                       <IconsaxIcons
                         name="Money"
-                        className="w-[20px] h-[20px] text-black"
+                        className="h-[20px] w-[20px] text-black"
                       />
                     </div>
                     <div>
-                      <span className="text-[12px] font-bold text-black truncate block text-right mb-1">
+                      <span className="mb-1 block truncate text-right text-[12px] font-bold text-black">
                         مبلغ تخفیف :
                       </span>
-                      <span className="text-[10px] font-medium text-gray-600 truncate block text-right">
+                      <span className="block truncate text-right text-[10px] font-medium text-gray-600">
                         {`${numberSeparation(item.discount_value)} تومان`}
                       </span>
                     </div>
                   </div>
-                  <div className="flex items-center justify-start gap-[10px] mb-[25px]">
-                    <div className="h-[43px] w-[43px] rounded-[7px] bg-gray-100 flex items-center justify-center shrink-0">
+                  <div className="mb-[25px] flex items-center justify-start gap-[10px]">
+                    <div className="flex h-[43px] w-[43px] shrink-0 items-center justify-center rounded-[7px] bg-gray-100">
                       <IconsaxIcons
                         name="Star1"
-                        className="w-[20px] h-[20px] text-black"
+                        className="h-[20px] w-[20px] text-black"
                       />
                     </div>
                     <div>
-                      <span className="text-[12px] font-bold text-black truncate block text-right mb-1">
+                      <span className="mb-1 block truncate text-right text-[12px] font-bold text-black">
                         امتیاز مورد نیاز :
                       </span>
-                      <span className="text-[10px] font-medium text-gray-600 truncate block text-right">
+                      <span className="block truncate text-right text-[10px] font-medium text-gray-600">
                         {`${numberSeparation(item.required_points)} امتیاز`}
                       </span>
                     </div>
                   </div>
-                  <div className="flex items-center justify-start gap-[10px] mb-[25px]">
-                    <div className="h-[43px] w-[43px] rounded-[7px] bg-gray-100 flex items-center justify-center shrink-0">
+                  <div className="mb-[25px] flex items-center justify-start gap-[10px]">
+                    <div className="flex h-[43px] w-[43px] shrink-0 items-center justify-center rounded-[7px] bg-gray-100">
                       <IconsaxIcons
                         name="Calendar"
-                        className="w-[20px] h-[20px] text-black"
+                        className="h-[20px] w-[20px] text-black"
                       />
                     </div>
                     <div>
-                      <span className="text-[12px] font-bold text-black truncate block text-right mb-1">
+                      <span className="mb-1 block truncate text-right text-[12px] font-bold text-black">
                         تاریخ اعتبار کد تخفیف :
                       </span>
-                      <span className="text-[10px] font-medium text-gray-600 truncate block text-right">
+                      <span className="block truncate text-right text-[10px] font-medium text-gray-600">
                         {item.expires_at || '-'}
                       </span>
                     </div>

@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import { ReactNode } from 'react';
 
 export const metadata: Metadata = {
-  title: 'ورود و مدیریت تیکتینگ ادمین | سفرنامه ۲۴',
-  description: 'سامانه امن مدیریت تیکت‌ها و پشتیبانی آنلاین سفرنامه ۲۴ (ویژه مدیران)',
+  title: 'ورود و مدیریت تیکتینگ ادمین | زروان تریپ ',
+  description: 'سامانه امن مدیریت تیکت‌ها و پشتیبانی آنلاین زروان تریپ  (ویژه مدیران)',
   robots: {
     index: false,
     follow: false,

@@ -145,8 +145,9 @@ function InnerPage({
   const irregularPages = isReservationSubPage || isTicketPage;
   const loading = personalDataFetch.isLoading;
   const error = personalDataFetch.isError;
-  const errorStatus = (personalDataFetch.error as { response?: { status?: number } } | null)
-    ?.response?.status;
+  const errorStatus = (
+    personalDataFetch.error as { response?: { status?: number } } | null
+  )?.response?.status;
   const isUnauthorized = errorStatus === 401;
 
   useEffect(() => {
@@ -160,7 +161,9 @@ function InnerPage({
     | GETNotifications
     | { results?: GETNotifications; data?: GETNotifications }
     | undefined;
-  const normalizedNotifications: GETNotifications = Array.isArray(rawNotifications)
+  const normalizedNotifications: GETNotifications = Array.isArray(
+    rawNotifications,
+  )
     ? rawNotifications
     : rawNotifications &&
         typeof rawNotifications === 'object' &&
@@ -183,7 +186,7 @@ function InnerPage({
           <Logo onlyLogo />
           <div className="mb-6 mt-3 w-full">
             <span className="mb-0 block truncate text-center text-cs08 font-bold text-black">
-              safarnameh24
+              zarvantrip
             </span>
 
             <span className="block truncate text-center text-cs08 font-bold text-gray-500">

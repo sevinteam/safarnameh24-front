@@ -33,8 +33,8 @@ export default function MobileHeader() {
   const router = useRouter();
   const pathname = usePathname();
 
-  const title = data?.data?.header_title || 'سفرنامه ۲۴ | رزرو آنلاین هتل';
-  const subtitle = data?.data?.header_sub_title || 'Safarnameh24 Hotel';
+  const title = data?.data?.header_title || 'زروان تریپ  | رزرو آنلاین هتل';
+  const subtitle = data?.data?.header_sub_title || 'zarvantrip Hotel';
 
   const noDisplayCondition = useMemo(() => {
     return (

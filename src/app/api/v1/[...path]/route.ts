@@ -6,7 +6,7 @@ import {
   isPublicCacheablePath,
 } from '@/lib/publicApiCache';
 
-const TARGET_BASE_URL = 'https://cps.safarnameh24.com/api/v1';
+const TARGET_BASE_URL = 'https://cps.zarvantrip.com/api/v1';
 const UPSTREAM_COOLDOWN_MS = 2_000;
 const endpointCooldownUntil = new Map<string, number>();
 
@@ -25,7 +25,10 @@ async function proxyHandler(
   const targetUrl = `${TARGET_BASE_URL}/${targetPath}${search}`;
   const isReadOnlyMethod = req.method === 'GET' || req.method === 'HEAD';
 
-  if (isReadOnlyMethod && Date.now() < (endpointCooldownUntil.get(targetUrl) ?? 0)) {
+  if (
+    isReadOnlyMethod &&
+    Date.now() < (endpointCooldownUntil.get(targetUrl) ?? 0)
+  ) {
     return NextResponse.json(
       {
         error: 'Backend request timed out',
@@ -124,8 +127,8 @@ async function proxyHandler(
     }
   });
 
-  requestHeaders.set('origin', 'https://safarnameh24.com');
-  requestHeaders.set('referer', 'https://safarnameh24.com/');
+  requestHeaders.set('origin', 'https://zarvantrip.com');
+  requestHeaders.set('referer', 'https://zarvantrip.com/');
 
   const originHeader = req.headers.get('origin') || '';
   const refererHeader = req.headers.get('referer') || '';
@@ -136,7 +139,7 @@ async function proxyHandler(
     originHeader.startsWith('https://') ||
     refererHeader.startsWith('https://') ||
     hostHeader.endsWith('.run.app') ||
-    hostHeader.endsWith('safarnameh24.com');
+    hostHeader.endsWith('zarvantrip.com');
 
   let body: any = undefined;
   if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -238,8 +241,7 @@ async function proxyHandler(
     const responseData = await res.arrayBuffer();
 
     const isTokenEndpoint =
-      res.ok &&
-      (targetPath === 'token/' || targetPath === 'token/refresh/');
+      res.ok && (targetPath === 'token/' || targetPath === 'token/refresh/');
 
     if (
       isTokenEndpoint &&
@@ -251,14 +253,25 @@ async function proxyHandler(
           const text = new TextDecoder().decode(responseData);
           const parsed = text ? JSON.parse(text) : {};
           if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-            if (extractedTokens.access && !parsed.access && !parsed.access_token) {
+            if (
+              extractedTokens.access &&
+              !parsed.access &&
+              !parsed.access_token
+            ) {
               parsed.access = extractedTokens.access;
             }
-            if (extractedTokens.refresh && !parsed.refresh && !parsed.refresh_token) {
+            if (
+              extractedTokens.refresh &&
+              !parsed.refresh &&
+              !parsed.refresh_token
+            ) {
               parsed.refresh = extractedTokens.refresh;
             }
             if (!contentType) {
-              responseHeaders.set('content-type', 'application/json; charset=utf-8');
+              responseHeaders.set(
+                'content-type',
+                'application/json; charset=utf-8',
+              );
             }
             return new NextResponse(JSON.stringify(parsed), {
               status: res.status,

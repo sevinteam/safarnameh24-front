@@ -64,7 +64,7 @@ export function BestSellingHotels() {
       <TopBarConfig
         title={{
           type: 'single',
-          text: 'هتل های پرفروش و جذاب سفرنامه ۲۴',
+          text: 'هتل های پرفروش و جذاب زروان تریپ ',
         }}
         arraylength={hotels.length}
         prevClickFunc={() => swiperRef.current?.slidePrev()}

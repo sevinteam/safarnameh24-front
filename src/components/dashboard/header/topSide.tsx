@@ -24,7 +24,7 @@ const urlTitles: urlTitleType[] = [
   {
     type: 'normal',
     href: '/dashboard',
-    title: 'داشبورد سفرنامه ۲۴',
+    title: 'داشبورد زروان تریپ ',
   },
   {
     type: 'normal',

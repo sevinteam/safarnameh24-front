@@ -218,7 +218,7 @@ export default function PostStayReviewPage({
   const submitMutation = useMutation({
     mutationFn: () => {
       const payload = {
-        guest_name: guestName.trim() || 'مسافر سفرنامه ۲۴',
+        guest_name: guestName.trim() || 'مسافر زروان تریپ ',
         stars,
         avatar_style: avatarStyle,
         text: text.trim(),
@@ -368,7 +368,7 @@ export default function PostStayReviewPage({
                 href="/"
                 className="flex h-11 items-center justify-center rounded-xl border border-zinc-200 bg-white px-6 text-xs font-bold text-zinc-700 transition-colors hover:bg-zinc-50 whitespace-nowrap"
               >
-                صفحه اصلی سفرنامه ۲۴
+                صفحه اصلی زروان تریپ 
               </Link>
             </div>
           </div>
@@ -422,7 +422,7 @@ export default function PostStayReviewPage({
 
             <p className="max-w-xl text-sm font-medium leading-7 text-zinc-500">
               خوشحال می‌شویم تجربه واقعی خود از اقامت در این هتل را با مسافران
-              سفرنامه ۲۴ به اشتراک بگذارید.
+              زروان تریپ  به اشتراک بگذارید.
             </p>
           </div>
 
@@ -444,7 +444,7 @@ export default function PostStayReviewPage({
                 <span>نام مسافر</span>
               </div>
               <div className="mt-1 truncate text-xs font-extrabold text-zinc-800 lg:text-sm">
-                {guestName.trim() || reviewData.guest_name || 'مسافر سفرنامه ۲۴'}
+                {guestName.trim() || reviewData.guest_name || 'مسافر زروان تریپ '}
               </div>
             </div>
           </div>

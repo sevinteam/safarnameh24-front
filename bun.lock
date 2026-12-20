@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "safarnameh24",
+      "name": "zarvantrip",
       "dependencies": {
         "@emoji-mart/react": "^1.1.1",
         "@hookform/rlvers": "^3.10.0",

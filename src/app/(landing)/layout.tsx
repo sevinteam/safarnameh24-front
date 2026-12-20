@@ -13,21 +13,21 @@ import {
 
 // متا دیتای عمومی برای صفحات لندینگ
 export const metadata: Metadata = {
-  metadataBase: new URL('https://safarnameh24.com'),
+  metadataBase: new URL('https://zarvantrip.com'),
   title: {
-    default: 'سفرنامه ۲۴| مرجع رزرو آنلاین هتل‌های داخلی و خارجی',
-    template: '%s', // حذف پسوند تکراری سفرنامه ۲۴
+    default: 'زروان تریپ | مرجع رزرو آنلاین هتل‌های داخلی و خارجی',
+    template: '%s', // حذف پسوند تکراری زروان تریپ 
   },
   description:
-    'با سفرنامه ۲۴، بهترین هتل‌ها را با قیمت مناسب رزرو کنید. اقامتی راحت و بی‌دغدغه در هتل‌های منتخب با پشتیبانی ۲۴ ساعته.',
+    'با زروان تریپ ، بهترین هتل‌ها را با قیمت مناسب رزرو کنید. اقامتی راحت و بی‌دغدغه در هتل‌های منتخب با پشتیبانی ۲۴ ساعته.',
   keywords: [
     'رزرو هتل',
-    'سفرنامه ۲۴',
-    'safarnameh24',
+    'زروان تریپ ',
+    'zarvantrip',
     'بهترین هتل ها',
     'رزرو آنلاین هتل',
   ],
-  authors: [{ name: 'safarnameh24 Team' }],
+  authors: [{ name: 'zarvantrip Team' }],
   robots: {
     index: true,
     follow: true,
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: 'website',
-    siteName: 'safarnameh24',
+    siteName: 'zarvantrip',
     locale: 'fa_IR',
   },
 };

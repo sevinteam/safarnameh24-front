@@ -1,7 +1,4 @@
-import axios, {
-  AxiosError,
-  InternalAxiosRequestConfig,
-} from 'axios';
+import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import {
   clearAuthCookies,
   clearAuthTokens,
@@ -18,10 +15,7 @@ import {
   isProxyUnreachable,
   markProxyUnreachable,
 } from './proxyFallback';
-import {
-  reportBackendFailure,
-  reportBackendSuccess,
-} from './backendStatus';
+import { reportBackendFailure, reportBackendSuccess } from './backendStatus';
 
 interface RetryableRequest extends InternalAxiosRequestConfig {
   _retry?: boolean;
@@ -36,7 +30,7 @@ const getBaseUrl = () => {
     process.env.NEXT_PUBLIC_API_BASE_URL ||
     (process.env.NODE_ENV === 'development'
       ? 'http://127.0.0.1:8000/api/v1'
-      : 'https://cps.safarnameh24.com/api/v1')
+      : 'https://cps.zarvantrip.com/api/v1')
   );
 };
 
@@ -112,9 +106,7 @@ axiosInstance.interceptors.response.use(
   },
 
   async (error: AxiosError) => {
-    const originalRequest = error.config as
-      | RetryableRequest
-      | undefined;
+    const originalRequest = error.config as RetryableRequest | undefined;
 
     if (
       typeof window !== 'undefined' &&

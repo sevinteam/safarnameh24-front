@@ -66,7 +66,7 @@ export default function UserCreditCard({
               data={{
                 bankIcon: 'unknown',
                 holderName: '-',
-                bankName: 'safarnameh24',
+                bankName: 'zarvantrip',
                 iban: '************************',
                 number: '****************',
               }}

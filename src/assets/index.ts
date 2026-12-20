@@ -1,2 +1,2 @@
-import logo from './logo-3.jpg';
+import logo from './logo-3.avif';
 export default logo;

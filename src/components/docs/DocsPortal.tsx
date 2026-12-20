@@ -451,7 +451,7 @@ export function DocsPortal({ initialNeedsSetup, envConfigured }: Props) {
               <h1 className="text-xl font-black text-white tracking-tight">
                 {needsSetup
                   ? 'تنظیم رمز عبور مستندات'
-                  : 'مستندات فنی سفرنامه ۲۴'}
+                  : 'مستندات فنی زروان تریپ '}
               </h1>
             </div>
           </div>
@@ -566,7 +566,7 @@ export function DocsPortal({ initialNeedsSetup, envConfigured }: Props) {
             <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
               <Image
                 src={logo}
-                alt="لوگوی سفرنامه ۲۴"
+                alt="لوگوی زروان تریپ "
                 width={36}
                 height={36}
                 className="size-9 object-contain"
@@ -576,7 +576,7 @@ export function DocsPortal({ initialNeedsSetup, envConfigured }: Props) {
                   isDarkMode ? 'text-white' : 'text-slate-900'
                 }`}
               >
-                مستندات فنی سفرنامه ۲۴
+                مستندات فنی زروان تریپ 
               </span>
             </div>
           </div>

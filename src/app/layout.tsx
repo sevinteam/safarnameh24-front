@@ -51,9 +51,15 @@ const interFont = localFont({
 const iranSansFont = localFont({
   src: [
     { path: '../../public/font/woff2/IRANSansX-LightD4.woff2', weight: '400' },
-    { path: '../../public/font/woff2/IRANSansX-RegularD4.woff2', weight: '500' },
+    {
+      path: '../../public/font/woff2/IRANSansX-RegularD4.woff2',
+      weight: '500',
+    },
     { path: '../../public/font/woff2/IRANSansX-MediumD4.woff2', weight: '600' },
-    { path: '../../public/font/woff2/IRANSansX-DemiBoldD4.woff2', weight: '700' },
+    {
+      path: '../../public/font/woff2/IRANSansX-DemiBoldD4.woff2',
+      weight: '700',
+    },
     { path: '../../public/font/woff2/IRANSansX-BoldD4.woff2', weight: '800' },
     { path: '../../public/font/woff2/IRANSansX-BlackD4.woff2', weight: '900' },
   ],
@@ -68,7 +74,7 @@ export const metadata: Metadata = {
     template: '%s',
   },
   description:
-    'رزرو آنلاین هتل‌های داخلی و خارجی در سفرنامه ۲۴ با تضمین بهترین قیمت، تخفیف‌های ویژه، بررسی امکانات و نظرات مسافران و صدور آنی واچر با پشتیبانی ۲۴ ساعته.',
+    'رزرو آنلاین هتل‌های داخلی و خارجی در زروان تریپ  با تضمین بهترین قیمت، تخفیف‌های ویژه، بررسی امکانات و نظرات مسافران و صدور آنی واچر با پشتیبانی ۲۴ ساعته.',
   applicationName: SITE_NAME,
   alternates: {
     canonical: SITE_URL,
@@ -91,7 +97,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: `${SITE_NAME} | رزرو آنلاین هتل با بهترین قیمت`,
     description:
-      'انتخاب و رزرو آنلاین بهترین هتل‌های ایران و جهان با تخفیف ویژه و پشتیبانی ۲۴ ساعته در سفرنامه ۲۴.',
+      'انتخاب و رزرو آنلاین بهترین هتل‌های ایران و جهان با تخفیف ویژه و پشتیبانی ۲۴ ساعته در زروان تریپ .',
     url: SITE_URL,
     siteName: SITE_NAME,
     locale: 'fa_IR',
@@ -107,7 +113,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: `${SITE_NAME} | رزرو آنلاین هتل با بهترین قیمت`,
     description:
-      'رزرو آنلاین بهترین هتل‌های ایران و جهان با تضمین قیمت و صدور آنی واچر در سفرنامه ۲۴.',
+      'رزرو آنلاین بهترین هتل‌های ایران و جهان با تضمین قیمت و صدور آنی واچر در زروان تریپ .',
     images: [DEFAULT_OG_IMAGE],
   },
 };
@@ -145,7 +151,7 @@ export default async function RootLayout({
         },
         description:
           mainConfig?.footer_description?.replace(/\s+/g, ' ').trim() ||
-          'سفرنامه ۲۴، سامانه رزرو آنلاین هتل در ایران با پشتیبانی ۲۴ ساعته.',
+          'زروان تریپ ، سامانه رزرو آنلاین هتل در ایران با پشتیبانی ۲۴ ساعته.',
         email,
         telephone: phone,
         address: {
@@ -212,7 +218,7 @@ export default async function RootLayout({
               {`
                 (function(w,d,s,l,i){
                   var h=w.location&&w.location.hostname;
-                  if(h!=='safarnameh24.com'&&h!=='www.safarnameh24.com'){return;}
+                  if(h!=='zarvantrip.com'&&h!=='www.zarvantrip.com'){return;}
                   w[l]=w[l]||[];w[l].push({'gtm.start':
                   new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
                   j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=

@@ -6,14 +6,14 @@ import MagazineView from '@/components/landing/modules/tourism-magazine/Magazine
 export const metadata: Metadata = {
   title: `مجله گردشگری و راهنمای سفر | ${SITE_NAME}`,
   description:
-    'جدیدترین مقالات راهنمای سفر، معرفی هتل‌های لوکس، جاذبه‌های گردشگری شهرهای ایران و جهان و نکات کاربردی رزرو هتل در مجله گردشگری سفرنامه ۲۴.',
+    'جدیدترین مقالات راهنمای سفر، معرفی هتل‌های لوکس، جاذبه‌های گردشگری شهرهای ایران و جهان و نکات کاربردی رزرو هتل در مجله گردشگری زروان تریپ .',
   keywords: [
     'مجله گردشگری',
     'وبلاگ سفر',
     'راهنمای سفر',
     'جاذبه‌های گردشگری',
     'معرفی هتل',
-    'سفرنامه ۲۴',
+    'زروان تریپ ',
   ],
   alternates: {
     canonical: `${SITE_URL}/blog`,
@@ -23,18 +23,18 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: `مجله گردشگری سفرنامه ۲۴ | راهنمای جامع سفر و هتل`,
+    title: `مجله گردشگری زروان تریپ  | راهنمای جامع سفر و هتل`,
     description:
       'خواندنی‌ترین مقالات گردشگری، راهنمای سفر به شهرهای مختلف و بررسی تخصصی هتل‌ها.',
     url: `${SITE_URL}/blog`,
     siteName: SITE_NAME,
     locale: 'fa_IR',
     type: 'website',
-    images: [{ url: DEFAULT_OG_IMAGE, alt: 'مجله گردشگری سفرنامه ۲۴' }],
+    images: [{ url: DEFAULT_OG_IMAGE, alt: 'مجله گردشگری زروان تریپ ' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: `مجله گردشگری سفرنامه ۲۴`,
+    title: `مجله گردشگری زروان تریپ `,
     description: 'راهنمای سفر، جاذبه‌های گردشگری و معرفی بهترین هتل‌ها.',
     images: [DEFAULT_OG_IMAGE],
   },
@@ -50,7 +50,7 @@ export default function BlogPage() {
         url: `${SITE_URL}/blog`,
         name: `مجله گردشگری ${SITE_NAME}`,
         description:
-          'مقالات راهنمای سفر و معرفی هتل‌های ایران و جهان در مجله سفرنامه ۲۴.',
+          'مقالات راهنمای سفر و معرفی هتل‌های ایران و جهان در مجله زروان تریپ .',
         publisher: {
           '@type': 'TravelAgency',
           name: SITE_NAME,

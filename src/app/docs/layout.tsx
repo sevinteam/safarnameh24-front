@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { isLocalDocsAllowed } from '@/lib/docs-auth';
 
 export const metadata: Metadata = {
-  title: 'مستندات فنی سفرنامه ۲۴ (لوکال)',
+  title: 'مستندات فنی زروان تریپ  (لوکال)',
   robots: {
     index: false,
     follow: false,

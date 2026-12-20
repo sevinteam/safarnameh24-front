@@ -63,7 +63,7 @@ export function ReservationStatusProvider({
     const connect = () => {
       if (isCancelled) return;
       const socket = new WebSocket(
-        `wss://cps.safarnameh24.com/ws/${trackingCode}/`,
+        `wss://cps.zarvantrip.com/ws/${trackingCode}/`,
       );
       activeSocket = socket;
       setWs(socket);

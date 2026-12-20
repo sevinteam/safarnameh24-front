@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const TARGET_BASE_URL = 'https://cps.safarnameh24.com/api/v1';
+const TARGET_BASE_URL = 'https://cps.zarvantrip.com/api/v1';
 
 const SECURITY_HEADERS: Record<string, string> = {
   'Cache-Control': 'no-store, no-cache, must-revalidate, private',
@@ -23,8 +23,8 @@ async function probeDjango(
 ): Promise<DjangoProbeResult> {
   const headers = new Headers({
     Accept: 'application/json',
-    Origin: 'https://safarnameh24.com',
-    Referer: 'https://safarnameh24.com/',
+    Origin: 'https://zarvantrip.com',
+    Referer: 'https://zarvantrip.com/',
   });
 
   if (authHeader) {
@@ -48,9 +48,11 @@ async function probeDjango(
       if (contentType.includes('application/json')) {
         const parsed = await res.json();
         if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          data = (parsed.data && typeof parsed.data === 'object'
-            ? parsed.data
-            : parsed) as Record<string, unknown>;
+          data = (
+            parsed.data && typeof parsed.data === 'object'
+              ? parsed.data
+              : parsed
+          ) as Record<string, unknown>;
         }
       }
     } catch {
@@ -72,7 +74,9 @@ async function probeDjango(
   }
 }
 
-function hasExplicitNonAdminFlag(profile: Record<string, unknown> | null): boolean {
+function hasExplicitNonAdminFlag(
+  profile: Record<string, unknown> | null,
+): boolean {
   if (!profile) return false;
   const hasStaffField = 'is_staff' in profile;
   const hasSuperField = 'is_superuser' in profile;
@@ -111,11 +115,13 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const [profileProbe, ticketsAdminProbe, reviewAdminProbe] = await Promise.all([
-    probeDjango('natural-profiles/', authHeader, cookieHeader),
-    probeDjango('tickets/admin/', authHeader, cookieHeader),
-    probeDjango('hotel/reviews/admin/init/', authHeader, cookieHeader),
-  ]);
+  const [profileProbe, ticketsAdminProbe, reviewAdminProbe] = await Promise.all(
+    [
+      probeDjango('natural-profiles/', authHeader, cookieHeader),
+      probeDjango('tickets/admin/', authHeader, cookieHeader),
+      probeDjango('hotel/reviews/admin/init/', authHeader, cookieHeader),
+    ],
+  );
 
   if (
     profileProbe.networkError &&
@@ -127,7 +133,8 @@ export async function GET(req: NextRequest) {
         authenticated: false,
         isAdmin: false,
         code: 'UPSTREAM_UNAVAILABLE',
-        message: 'ارتباط با سرور احراز هویت برقرار نشد. دسترسی تا زمان اتصال قفل است.',
+        message:
+          'ارتباط با سرور احراز هویت برقرار نشد. دسترسی تا زمان اتصال قفل است.',
       },
       { status: 504, headers: SECURITY_HEADERS },
     );
@@ -146,7 +153,8 @@ export async function GET(req: NextRequest) {
         authenticated: false,
         isAdmin: false,
         code: 'NOT_AUTHENTICATED',
-        message: 'نشست کاربری شما منقضی شده یا معتبر نیست. لطفاً مجدداً وارد شوید.',
+        message:
+          'نشست کاربری شما منقضی شده یا معتبر نیست. لطفاً مجدداً وارد شوید.',
       },
       { status: 401, headers: SECURITY_HEADERS },
     );

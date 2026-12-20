@@ -322,7 +322,7 @@ export default function SubscriptionPicker({
           <div className="w-full overflow-hidden">
             <span className="mb-1 block truncate text-right text-[12px] font-semibold text-black lg:text-cs75">
               {isGoldLevel
-                ? 'مشتری پرمیوم سفرنامه ۲۴ (سطح طلایی)'
+                ? 'مشتری پرمیوم زروان تریپ  (سطح طلایی)'
                 : 'مدیریت و تمدید اشتراک'}
             </span>
             <p className="truncate text-right text-[10px] font-bold text-black/50 lg:text-cs75 lg:font-semibold">
@@ -378,7 +378,7 @@ export default function SubscriptionPicker({
                     کارت طلایی VIP
                   </span>
                   <span className="block text-[10px] text-white/70">
-                    سفرنامه ۲۴
+                    زروان تریپ 
                   </span>
                 </div>
               </div>
@@ -416,7 +416,7 @@ export default function SubscriptionPicker({
                 تو به مرحله آخر رسیدی و مشتری پرمیوم مایی!
               </h3>
               <p className="text-right text-[11px] font-medium leading-6 text-black/65 lg:text-xs">
-                با رسیدن به اشتراک طلایی، به بالاترین سطح باشگاه مشتریان سفرنامه ۲۴
+                با رسیدن به اشتراک طلایی، به بالاترین سطح باشگاه مشتریان زروان تریپ 
                 تریپ دست پیدا کرده‌اید و بسته بالاتری برای ارتقا وجود ندارد.
               </p>
             </div>
@@ -452,7 +452,7 @@ export default function SubscriptionPicker({
             <div className="flex h-[175px] w-full flex-col items-center justify-between gap-3 rounded-xl bg-gray-300 bg-gradient-to-bl from-transparent to-cs-red p-4 text-white">
               <div className="w-full">
                 <span className="block flex-1 truncate text-left text-cs75 font-semibold text-white">
-                  اشتراک سفرنامه ۲۴
+                  اشتراک زروان تریپ 
                 </span>
               </div>
               <div className="w-full">
@@ -492,7 +492,7 @@ export default function SubscriptionPicker({
                   >
                     <div className="w-full">
                       <span className="block flex-1 truncate text-left text-cs75 font-semibold text-white">
-                        اشتراک سفرنامه ۲۴
+                        اشتراک زروان تریپ 
                       </span>
                     </div>
                     <div className="w-full">

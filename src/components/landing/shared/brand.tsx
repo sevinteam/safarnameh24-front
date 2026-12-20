@@ -17,7 +17,7 @@ type Props = {
 export function Brand(props: Props) {
   const { className, imageClassName } = props;
 
-  const title = 'سفرنامه ۲۴';
+  const title = 'زروان تریپ ';
   const subtitle = 'آژانس رزرو آنلاین هتل';
 
   return (

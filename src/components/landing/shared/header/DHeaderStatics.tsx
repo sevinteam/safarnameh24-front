@@ -24,12 +24,15 @@ export default function DHeaderStatics() {
     queryFn: () => generalInstance('/config/main'),
   });
 
-  const title = data?.data?.header_title || 'سفرنامه ۲۴ | رزرو آنلاین هتل';
-  const subtitle = data?.data?.header_sub_title || 'Safarnameh24 Hotel';
+  const title = data?.data?.header_title || 'زروان تریپ  | رزرو آنلاین هتل';
+  const subtitle = data?.data?.header_sub_title || 'zarvantrip Hotel';
 
   return (
-    <Link href={'/'} className="flex items-center gap-3.5 hover:opacity-100 transition-none">
-      <div className="flex-center size-16 p-1 overflow-hidden rounded-cs-10 transition-none">
+    <Link
+      href={'/'}
+      className="flex items-center gap-3.5 transition-none hover:opacity-100"
+    >
+      <div className="flex-center size-16 overflow-hidden rounded-cs-10 p-1 transition-none">
         <Image
           src={logo}
           alt="logo"
@@ -46,8 +49,10 @@ export default function DHeaderStatics() {
         </div>
       ) : (
         <div className="max-w-48 space-y-0.5 text-cs08 text-zinc-800 transition-none">
-          <span className="block truncate font-extrabold text-zinc-800 hover:text-zinc-800 hover:opacity-100 transition-none">{title}</span>
-          <span className="block truncate font-inter font-semibold capitalize text-zinc-800 hover:text-zinc-800 hover:opacity-100 transition-none">
+          <span className="block truncate font-extrabold text-zinc-800 transition-none hover:text-zinc-800 hover:opacity-100">
+            {title}
+          </span>
+          <span className="block truncate font-inter font-semibold capitalize text-zinc-800 transition-none hover:text-zinc-800 hover:opacity-100">
             {subtitle}
           </span>
         </div>

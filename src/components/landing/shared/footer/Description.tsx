@@ -17,31 +17,31 @@ export default function Description() {
     queryFn: () => generalInstance('/config/main'),
   });
 
-  const title = data?.data?.footer_title || 'سفرنامه ۲۴ | Safarnameh24';
+  const title = data?.data?.footer_title || 'زروان تریپ  | zarvantrip';
   const desc =
     data?.data?.footer_description ||
-    'سفرنامه ۲۴، سامانه رزرو آنلاین هتل در ایران است. هتل‌ها و اقامتگاه‌های شهرهای مختلف را بررسی کنید، امکانات و قیمت‌ها را مقایسه کنید و متناسب با نیازتان با پشتیبانی ۲۴ ساعته رزرو انجام دهید.';
+    'زروان تریپ ، سامانه رزرو آنلاین هتل در ایران است. هتل‌ها و اقامتگاه‌های شهرهای مختلف را بررسی کنید، امکانات و قیمت‌ها را مقایسه کنید و متناسب با نیازتان با پشتیبانی ۲۴ ساعته رزرو انجام دهید.';
 
   return (
-    <div className="w-full flex flex-col items-center">
+    <div className="flex w-full flex-col items-center">
       {status === 'pending' ? (
-        <Skeleton className="w-1/2 h-5" />
+        <Skeleton className="h-5 w-1/2" />
       ) : (
-        <span className="text-zinc-700 text-cs09 font-inter font-bold capitalize">
+        <span className="font-inter text-cs09 font-bold capitalize text-zinc-700">
           {title}
         </span>
       )}
 
-      <div className="bg-cs-red w-5/6 h-[2px] mt-3 mb-1 rounded-full lg:bg-zinc-300"></div>
+      <div className="mb-1 mt-3 h-[2px] w-5/6 rounded-full bg-cs-red lg:bg-zinc-300"></div>
 
       {status === 'pending' ? (
-        <div className="w-full h-20 grid gap-2 mt-3">
+        <div className="mt-3 grid h-20 w-full gap-2">
           <Skeleton />
           <Skeleton />
           <Skeleton />
         </div>
       ) : (
-        <p className="text-zinc-600 text-cs75/5 text-justify font-semibold mt-3 lg:line-clamp-6">
+        <p className="mt-3 text-justify text-cs75/5 font-semibold text-zinc-600 lg:line-clamp-6">
           {desc}
         </p>
       )}

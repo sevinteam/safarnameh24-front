@@ -122,7 +122,7 @@ export default function ReservationFactorPage({
         >
           <div className="pointer-events-none absolute inset-0 z-0 h-[297mm] w-[210mm] select-none print:fixed print:inset-0 print:h-[297mm] print:w-[210mm]">
             <Image
-              alt="سربرگ واچر سفرنامه ۲۴"
+              alt="سربرگ واچر زروان تریپ "
               src={VOUCHER_LETTERHEAD_SRC}
               fill
               priority

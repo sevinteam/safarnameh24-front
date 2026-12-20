@@ -64,8 +64,8 @@ export default function PriceCalendar(props: Props) {
           </div>
 
           <div className="grid text-cs85 font-bold">
-            <span>سفرنامه ۲۴</span>
-            <span className="capitalize">safarnameh24</span>
+            <span>زروان تریپ </span>
+            <span className="capitalize">zarvantrip</span>
           </div>
 
           <SheetClose className="mr-auto">
