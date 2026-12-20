@@ -1,9 +1,8 @@
 import Link from 'next/link';
 import loader from '@/styles/loader.module.css';
 
-import { LogIn } from 'lucide-react';
+import { Lightbulb, LogIn } from 'lucide-react';
 import { VscError } from 'react-icons/vsc';
-import { FaRegLightbulb } from 'react-icons/fa';
 import { HiExternalLink } from 'react-icons/hi';
 
 type Props = {
@@ -75,7 +74,7 @@ export function PassengersNotebookList(props: Props) {
           </div>
         ) : (
           <div className="h-full -mt-12 px-6 flex flex-col items-center justify-center">
-            <FaRegLightbulb color="#444" size={50} />
+            <Lightbulb className="text-[#444]" size={50} />
             <p className="text-zinc-800 text-cs85 font-bold mt-6 mb-1">
               لیست مسافران شما خالی میباشد !
             </p>

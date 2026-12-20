@@ -28,11 +28,11 @@ export function Brand(props: Props) {
       <Image
         priority
         quality={80}
-        sizes="56px"
+        sizes="80px"
         src={logo}
         alt={title}
         className={cn(
-          'aspect-square w-14 shrink-0 overflow-hidden rounded-xl',
+          'h-12 w-auto shrink-0 object-contain',
           imageClassName,
         )}
       />

@@ -59,8 +59,38 @@ const PUBLIC_CACHEABLE_PREFIXES = [
   'city/',
 ];
 
-let upstreamUnreachableUntil = 0;
-const UPSTREAM_UNREACHABLE_COOLDOWN_MS = 20_000;
+const endpointCooldownUntil = new Map<string, number>();
+const ENDPOINT_COOLDOWN_MS = 3_000;
+const hostCooldownUntil = new Map<string, number>();
+const HOST_COOLDOWN_MS =
+  process.env.NODE_ENV === 'development' ? 60_000 : 15_000;
+
+function getUrlOrigin(targetUrl: string): string {
+  try {
+    return new URL(targetUrl).origin;
+  } catch {
+    return targetUrl;
+  }
+}
+
+function isHostCoolingDown(targetUrl: string): boolean {
+  const until = hostCooldownUntil.get(getUrlOrigin(targetUrl)) ?? 0;
+  return Date.now() < until;
+}
+
+function markHostDown(targetUrl: string): void {
+  hostCooldownUntil.set(getUrlOrigin(targetUrl), Date.now() + HOST_COOLDOWN_MS);
+}
+
+function markHostUp(targetUrl: string): void {
+  hostCooldownUntil.delete(getUrlOrigin(targetUrl));
+}
+
+function getEffectiveTimeout(timeoutMs: number): number {
+  return process.env.NODE_ENV === 'development'
+    ? Math.min(timeoutMs, 1800)
+    : timeoutMs;
+}
 
 export function isPublicCacheablePath(targetPath: string): boolean {
   if (!targetPath) return false;
@@ -68,62 +98,93 @@ export function isPublicCacheablePath(targetPath: string): boolean {
   return PUBLIC_CACHEABLE_PREFIXES.some((prefix) => normalized.startsWith(prefix));
 }
 
+function getAlternateUrl(targetUrl: string): string | null {
+  if (targetUrl.includes('cps.zarvantrip.com')) {
+    return targetUrl.replace('cps.zarvantrip.com', 'cps.zarvantrip.com');
+  }
+  if (targetUrl.includes('cps.zarvantrip.com')) {
+    return targetUrl.replace('cps.zarvantrip.com', 'cps.zarvantrip.com');
+  }
+  return null;
+}
+
+async function doFetch(url: string, timeoutMs: number): Promise<CachedApiResponse | null> {
+  const res = await fetch(url, {
+    method: 'GET',
+    headers: {
+      Accept: 'application/json, text/plain, */*',
+      Origin: 'https://zarvantrip.com',
+      Referer: 'https://zarvantrip.com/',
+    },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+
+  if (!res.ok && res.status !== 404) {
+    return null;
+  }
+
+  const bodyText = await res.text();
+  const contentType = res.headers.get('content-type') || 'application/json';
+  return {
+    bodyText,
+    contentType,
+    status: res.status,
+    fetchedAt: Date.now(),
+  };
+}
+
 async function fetchFromUpstream(
   targetUrl: string,
-  timeoutMs = 15000,
+  timeoutMs = 12000,
 ): Promise<CachedApiResponse | null> {
-  if (Date.now() < upstreamUnreachableUntil) {
-    return null;
+  const cooldown = endpointCooldownUntil.get(targetUrl) ?? 0;
+  if (Date.now() < cooldown) {
+    return cacheStore.get(targetUrl) ?? null;
   }
 
-  try {
-    const res = await fetch(targetUrl, {
-      method: 'GET',
-      headers: {
-        Accept: 'application/json, text/plain, */*',
-        Origin: 'https://zarvantrip.com',
-        Referer: 'https://zarvantrip.com/',
-      },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(timeoutMs),
-    });
+  const effectiveTimeout = getEffectiveTimeout(timeoutMs);
 
-    upstreamUnreachableUntil = 0;
-
-    if (!res.ok && res.status !== 404) {
-      return null;
+  if (!isHostCoolingDown(targetUrl)) {
+    try {
+      const entry = await doFetch(targetUrl, effectiveTimeout);
+      if (entry) {
+        markHostUp(targetUrl);
+        endpointCooldownUntil.delete(targetUrl);
+        cacheStore.set(targetUrl, entry);
+        return entry;
+      }
+      // HTTP response received (host is reachable)
+      markHostUp(targetUrl);
+    } catch {
+      markHostDown(targetUrl);
     }
-
-    const bodyText = await res.text();
-    const contentType = res.headers.get('content-type') || 'application/json';
-    const entry: CachedApiResponse = {
-      bodyText,
-      contentType,
-      status: res.status,
-      fetchedAt: Date.now(),
-    };
-    cacheStore.set(targetUrl, entry);
-    return entry;
-  } catch (err) {
-    const msg = err instanceof Error ? err.message.toLowerCase() : '';
-    const name = err instanceof Error ? err.name : '';
-    if (
-      name === 'TimeoutError' ||
-      name === 'AbortError' ||
-      msg.includes('timeout') ||
-      msg.includes('aborted') ||
-      msg.includes('fetch failed')
-    ) {
-      upstreamUnreachableUntil = Date.now() + UPSTREAM_UNREACHABLE_COOLDOWN_MS;
-    }
-    return null;
   }
+
+  const altUrl = getAlternateUrl(targetUrl);
+  if (altUrl && !isHostCoolingDown(altUrl)) {
+    try {
+      const entry = await doFetch(altUrl, Math.min(effectiveTimeout, 6000));
+      if (entry) {
+        markHostUp(altUrl);
+        endpointCooldownUntil.delete(targetUrl);
+        cacheStore.set(targetUrl, entry);
+        return entry;
+      }
+      markHostUp(altUrl);
+    } catch {
+      markHostDown(altUrl);
+    }
+  }
+
+  endpointCooldownUntil.set(targetUrl, Date.now() + ENDPOINT_COOLDOWN_MS);
+  return cacheStore.get(targetUrl) ?? null;
 }
 
 export async function getCachedPublicApiResponse(
   targetUrl: string,
   _targetPath: string,
-  timeoutMs = 15000,
+  timeoutMs = 12000,
 ): Promise<PublicApiCacheResult | null> {
   const cached = cacheStore.get(targetUrl);
   const now = Date.now();
@@ -151,8 +212,14 @@ export async function getCachedPublicApiResponse(
     }
   }
 
-  if (Date.now() < upstreamUnreachableUntil) {
-    return null;
+  const cooldown = endpointCooldownUntil.get(targetUrl) ?? 0;
+  if (Date.now() < cooldown && cached) {
+    return {
+      bodyText: cached.bodyText,
+      contentType: cached.contentType,
+      status: cached.status,
+      cacheStatus: 'STALE',
+    };
   }
 
   const existingInFlight = inFlightRequests.get(targetUrl);
@@ -215,30 +282,60 @@ export async function fetchCachedPublicJson<T = any>(
     return null;
   }
 
-  if (Date.now() < upstreamUnreachableUntil) {
+  const cooldown = endpointCooldownUntil.get(targetUrl) ?? 0;
+  if (Date.now() < cooldown) {
     return null;
   }
 
-  try {
-    const res = await fetch(targetUrl, {
-      method: 'GET',
-      headers: {
-        Accept: 'application/json, text/plain, */*',
-        Origin: 'https://zarvantrip.com',
-        Referer: 'https://zarvantrip.com/',
-      },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(timeoutMs),
-    });
+  const effectiveTimeout = getEffectiveTimeout(timeoutMs);
 
-    upstreamUnreachableUntil = 0;
+  if (!isHostCoolingDown(targetUrl)) {
+    try {
+      const res = await fetch(targetUrl, {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json, text/plain, */*',
+          Origin: 'https://zarvantrip.com',
+          Referer: 'https://zarvantrip.com/',
+        },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(effectiveTimeout),
+      });
 
-    if (!res.ok) return null;
-    const json = (await res.json()) as T;
-    return json;
-  } catch {
-    upstreamUnreachableUntil = Date.now() + UPSTREAM_UNREACHABLE_COOLDOWN_MS;
-    return null;
+      markHostUp(targetUrl);
+      endpointCooldownUntil.delete(targetUrl);
+
+      if (!res.ok) return null;
+      const json = (await res.json()) as T;
+      return json;
+    } catch {
+      markHostDown(targetUrl);
+    }
   }
+
+  const altUrl = getAlternateUrl(targetUrl);
+  if (altUrl && !isHostCoolingDown(altUrl)) {
+    try {
+      const altRes = await fetch(altUrl, {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json, text/plain, */*',
+          Origin: 'https://zarvantrip.com',
+          Referer: 'https://zarvantrip.com/',
+        },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(Math.min(effectiveTimeout, 6000)),
+      });
+      markHostUp(altUrl);
+      if (altRes.ok) {
+        endpointCooldownUntil.delete(targetUrl);
+        return (await altRes.json()) as T;
+      }
+    } catch {
+      markHostDown(altUrl);
+    }
+  }
+  endpointCooldownUntil.set(targetUrl, Date.now() + ENDPOINT_COOLDOWN_MS);
+  return null;
 }
 

@@ -51,15 +51,9 @@ const interFont = localFont({
 const iranSansFont = localFont({
   src: [
     { path: '../../public/font/woff2/IRANSansX-LightD4.woff2', weight: '400' },
-    {
-      path: '../../public/font/woff2/IRANSansX-RegularD4.woff2',
-      weight: '500',
-    },
+    { path: '../../public/font/woff2/IRANSansX-RegularD4.woff2', weight: '500' },
     { path: '../../public/font/woff2/IRANSansX-MediumD4.woff2', weight: '600' },
-    {
-      path: '../../public/font/woff2/IRANSansX-DemiBoldD4.woff2',
-      weight: '700',
-    },
+    { path: '../../public/font/woff2/IRANSansX-DemiBoldD4.woff2', weight: '700' },
     { path: '../../public/font/woff2/IRANSansX-BoldD4.woff2', weight: '800' },
     { path: '../../public/font/woff2/IRANSansX-BlackD4.woff2', weight: '900' },
   ],

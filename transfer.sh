@@ -2,7 +2,7 @@
 [ -n "${ZSH_VERSION:-}" ] && exec bash "$0" "$@"
 set -euo pipefail
 
-TARGET_BRANCH="${1:-safarnameh24}"
+TARGET_BRANCH="${1:-zarvantrip}"
 SCRIPT_NAME="$(basename "$0")"
 
 if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then

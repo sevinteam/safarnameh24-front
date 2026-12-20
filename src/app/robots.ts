@@ -28,6 +28,8 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
           '/',
           '/hotel',
           '/hotel/',
+          '/blog',
+          '/blog/',
           '/about-us',
           '/contact-us',
           '/rules',
@@ -37,6 +39,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
           '/city-sitemap.xml',
           '/hotels-sitemap.xml',
           '/images-sitemap.xml',
+          '/blog-sitemap.xml',
         ],
         disallow: [
           '/seoadmins/',

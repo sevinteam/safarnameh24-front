@@ -1,4 +1,7 @@
-import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import axios, {
+  AxiosError,
+  InternalAxiosRequestConfig,
+} from 'axios';
 import {
   clearAuthCookies,
   clearAuthTokens,
@@ -15,7 +18,10 @@ import {
   isProxyUnreachable,
   markProxyUnreachable,
 } from './proxyFallback';
-import { reportBackendFailure, reportBackendSuccess } from './backendStatus';
+import {
+  reportBackendFailure,
+  reportBackendSuccess,
+} from './backendStatus';
 
 interface RetryableRequest extends InternalAxiosRequestConfig {
   _retry?: boolean;
@@ -106,7 +112,9 @@ axiosInstance.interceptors.response.use(
   },
 
   async (error: AxiosError) => {
-    const originalRequest = error.config as RetryableRequest | undefined;
+    const originalRequest = error.config as
+      | RetryableRequest
+      | undefined;
 
     if (
       typeof window !== 'undefined' &&

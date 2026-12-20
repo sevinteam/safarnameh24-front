@@ -96,7 +96,7 @@ export default function SeoAdminsDashboard() {
     { key: 'overview', label: 'نمای کلی و نمودارها', icon: BarChart3 },
     { key: 'gaps', label: 'کمبودها و خلاءهای سئو', icon: AlertTriangle },
     { key: 'issues', label: 'مشکلات و ریدایرکت‌ها', icon: CheckCircle2 },
-    { key: 'coverage', label: 'پوشش شهرها و هتل‌ها', icon: Table2 },
+    { key: 'coverage', label: 'پوشش شهرها، هتل‌ها و وبلاگ', icon: Table2 },
     { key: 'inspector', label: 'تست زنده URL', icon: Globe },
     { key: 'devtools', label: 'ابزارهای برنامه‌نویس', icon: Wrench, locked: !devUnlocked },
   ];
@@ -233,7 +233,11 @@ export default function SeoAdminsDashboard() {
                 )}
 
                 {activeSection === 'coverage' && (
-                  <SeoCoverageTables cities={report.cities} sampledHotels={report.sampledHotels} />
+                  <SeoCoverageTables
+                    cities={report.cities}
+                    sampledHotels={report.sampledHotels}
+                    blogArticles={report.blogArticles}
+                  />
                 )}
 
                 {activeSection === 'inspector' && (

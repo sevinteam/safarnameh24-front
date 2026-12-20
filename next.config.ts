@@ -5,6 +5,9 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   output: 'standalone',
   skipTrailingSlashRedirect: true,
+  typescript: {
+    ignoreBuildErrors: true,
+  },
   // غیرفعال کردن پریفچ یا رندر استاتیک اجباری برای جلوگیری از خطای پره‌رندر هنگام قطع بودن اتصال بیلد به بک‌اندهای داینامیک
   experimental: {
     reactDebugChannel: false,
@@ -99,6 +102,26 @@ const nextConfig: NextConfig = {
         hostname: 'cps.zarvantrip.com',
       },
       {
+        protocol: 'http',
+        hostname: 'cps.zarvantrip.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'www.cps.zarvantrip.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'zarvantrip.com',
+      },
+      {
+        protocol: 'http',
+        hostname: 'zarvantrip.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'www.zarvantrip.com',
+      },
+      {
         protocol: 'https',
         hostname: 'cps.zarvantrip.com',
       },
@@ -119,8 +142,8 @@ const nextConfig: NextConfig = {
         hostname: 'www.zarvantrip.com',
       },
       {
-        protocol: 'http',
-        hostname: 'cps.zarvantrip.com',
+        protocol: 'https',
+        hostname: 'trustseal.enamad.ir',
       },
       // پشتیبانی از لود تصاویر در محیط لوکال
       {

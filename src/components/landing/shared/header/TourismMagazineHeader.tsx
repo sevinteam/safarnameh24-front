@@ -30,13 +30,6 @@ type RecentSearchItem = {
 
 const RECENT_SEARCHES_STORAGE_KEY = 'zarvan_blog_recent_searches';
 
-const DEFAULT_CATEGORIES: CategoryItem[] = [
-  { id: 'danestani', title: 'دانستنی سفر', slug: 'danestani' },
-  { id: 'mag', title: 'مجله گردشگری', slug: 'mag' },
-  { id: 'jahangardi', title: 'جهانگردی', slug: 'jahangardi' },
-  { id: 'irangardi', title: 'ایران گردی', slug: 'irangardi' },
-];
-
 function TourismMagazineHeaderContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -70,12 +63,12 @@ function TourismMagazineHeaderContent() {
     }
   };
 
-  // Fetch dynamic categories from backend if available
+  // Fetch dynamic categories from backend
   const { data: rawCategories } = useQuery<any>({
     queryKey: ['tourism-magazine-categories'],
     queryFn: async () => {
       try {
-        const response = await generalInstance.get('/config/tourism-categories/');
+        const response = await generalInstance.get('/blog/categories/');
         return response.data;
       } catch {
         return null;
@@ -84,12 +77,13 @@ function TourismMagazineHeaderContent() {
     staleTime: 1000 * 60 * 10,
   });
 
-  const categories: CategoryItem[] =
-    Array.isArray(rawCategories?.data) && rawCategories.data.length > 0
+  const categories: CategoryItem[] = Array.isArray(rawCategories?.results)
+    ? rawCategories.results
+    : Array.isArray(rawCategories?.data)
       ? rawCategories.data
-      : Array.isArray(rawCategories) && rawCategories.length > 0
+      : Array.isArray(rawCategories)
         ? rawCategories
-        : DEFAULT_CATEGORIES;
+        : [];
 
   const executeSearch = (queryText: string) => {
     const trimmed = queryText.trim();
@@ -106,7 +100,8 @@ function TourismMagazineHeaderContent() {
         ...recentSearches.filter((item) => item.query !== trimmed),
       ].slice(0, 8);
       persistRecentSearches(updated);
-      router.push(`/blog?q=${encodeURIComponent(trimmed)}`);
+      const targetUrl = `/blog?view=articles&q=${encodeURIComponent(trimmed)}`;
+      router.push(targetUrl);
     } else {
       router.push('/blog');
     }
@@ -166,6 +161,7 @@ function TourismMagazineHeaderContent() {
             {/* صفحه اصلی (Default) */}
             <Link
               href="/blog"
+              prefetch={false}
               className={`relative py-2 text-sm font-extrabold transition-colors duration-200 ${
                 !activeCategory
                   ? 'text-zinc-900'
@@ -186,6 +182,7 @@ function TourismMagazineHeaderContent() {
                 <Link
                   key={idx}
                   href={`/blog?category=${encodeURIComponent(catSlug)}`}
+                  prefetch={false}
                   className={`relative py-2 text-sm font-bold transition-colors duration-200 ${
                     isActive
                       ? 'text-zinc-900'
@@ -226,11 +223,11 @@ function TourismMagazineHeaderContent() {
       </header>
 
       {/* Mobile Header */}
-      <header className="sticky top-0 z-30 mx-4 mt-2 flex flex-col gap-3 rounded-2xl bg-white p-3.5 shadow-sm border border-zinc-100 lg:hidden">
-        <div className="flex items-center justify-between">
+      <header className="sticky top-2 z-30 mx-5 mt-2 flex flex-col gap-2 rounded-2xl border border-zinc-200/75 bg-white/95 px-3 py-2.5 shadow-sm backdrop-blur-md lg:hidden">
+        <div className="flex items-center justify-between gap-2">
           {/* Logo & Magazine title */}
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex-center size-11 overflow-hidden rounded-lg">
+          <Link href="/" className="flex min-w-0 items-center gap-2">
+            <div className="flex-center size-9 shrink-0 overflow-hidden rounded-lg">
               <Image
                 src={logo}
                 alt="لوگو زروان تریپ "
@@ -239,26 +236,24 @@ function TourismMagazineHeaderContent() {
                 className="aspect-auto w-full object-contain"
               />
             </div>
-            <div className="flex flex-col">
-              <span className="text-xs font-bold text-zinc-800">
-                مجله گردشگری زروان تریپ 
-              </span>
-            </div>
+            <span className="truncate text-xs font-bold text-zinc-800">
+              مجله گردشگری زروان تریپ 
+            </span>
           </Link>
 
           {/* Action buttons */}
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => setIsSearchOpen(true)}
-              className="flex h-9 items-center justify-center rounded-[9px] bg-zinc-100 px-3 text-xs font-bold text-zinc-700 transition hover:bg-zinc-200"
+              className="flex h-9 items-center justify-center whitespace-nowrap rounded-[9px] bg-zinc-100 px-2.5 text-[11px] font-bold text-zinc-700 transition hover:bg-zinc-200 sm:px-3 sm:text-xs"
               aria-label="جستجو"
             >
               <span>جستجو</span>
             </button>
             <Link
               href="/hotel"
-              className="flex h-9 items-center justify-center rounded-[9px] bg-zinc-100 px-3 text-xs font-bold text-zinc-800 hover:bg-zinc-200"
+              className="flex h-9 items-center justify-center whitespace-nowrap rounded-[9px] bg-zinc-100 px-2.5 text-[11px] font-bold text-zinc-800 hover:bg-zinc-200 sm:px-3 sm:text-xs"
             >
               <span>رزرو هتل</span>
             </Link>
@@ -266,12 +261,13 @@ function TourismMagazineHeaderContent() {
         </div>
 
         {/* Mobile Horizontal Category Bar */}
-        <div className="flex items-center gap-4 overflow-x-auto pb-1 scrollbar-none border-t border-zinc-100 pt-2 text-xs font-bold">
+        <div className="scrollbar-hide flex items-center gap-3.5 overflow-x-auto border-t border-zinc-100 pt-1.5 text-[11px] font-bold sm:gap-4 sm:text-xs">
           <Link
             href="/blog"
-            className={`whitespace-nowrap pb-1 border-b-2 transition-colors ${
+            prefetch={false}
+            className={`flex min-h-[30px] shrink-0 items-center whitespace-nowrap border-b-2 pb-1 transition-colors ${
               !activeCategory
-                ? 'border-red-600 text-zinc-900 font-extrabold'
+                ? 'border-red-600 font-extrabold text-zinc-900'
                 : 'border-transparent text-zinc-500'
             }`}
           >
@@ -285,9 +281,10 @@ function TourismMagazineHeaderContent() {
               <Link
                 key={idx}
                 href={`/blog?category=${encodeURIComponent(catSlug)}`}
-                className={`whitespace-nowrap pb-1 border-b-2 transition-colors ${
+                prefetch={false}
+                className={`flex min-h-[30px] shrink-0 items-center whitespace-nowrap border-b-2 pb-1 transition-colors ${
                   isActive
-                    ? 'border-red-600 text-zinc-900 font-extrabold'
+                    ? 'border-red-600 font-extrabold text-zinc-900'
                     : 'border-transparent text-zinc-500'
                 }`}
               >
@@ -303,7 +300,7 @@ function TourismMagazineHeaderContent() {
         <SheetContent
           side="right"
           dir="rtl"
-          className="w-[88vw] sm:w-[400px] sm:max-w-[400px] border-l-0 bg-white p-6 shadow-2xl data-[state=closed]:duration-300 data-[state=open]:duration-300"
+          className="w-[90vw] max-w-[380px] sm:w-[400px] sm:max-w-[400px] border-l-0 bg-white p-5 sm:p-6 shadow-2xl data-[state=closed]:duration-300 data-[state=open]:duration-300"
         >
           <SheetDescription className="sr-only">
             جستجو در مقالات مجله گردشگری زروان تریپ 
@@ -315,15 +312,20 @@ function TourismMagazineHeaderContent() {
               <div className="flex-center size-12 shrink-0 overflow-hidden rounded-xl">
                 <Image
                   src={logo}
-                  alt="لوگو زروان تریپ "
+                  alt="لوگو زروان تریپ"
                   width={96}
                   height={96}
                   className="aspect-auto w-full object-contain"
                 />
               </div>
-              <SheetTitle className="text-sm font-extrabold text-zinc-900">
-                مجله گردشگری زروان تریپ 
-              </SheetTitle>
+              <div className="flex flex-col text-right">
+                <SheetTitle className="text-xs font-extrabold text-zinc-900 sm:text-sm">
+                  وبلاگ زروان تریپ
+                </SheetTitle>
+                <span className="text-[10px] font-medium text-zinc-400">
+                  Agency Safarname 24 Mag
+                </span>
+              </div>
             </div>
 
             <button
@@ -374,7 +376,7 @@ function TourismMagazineHeaderContent() {
                         setSearchQuery(item.query);
                         executeSearch(item.query);
                       }}
-                      className="flex flex-1 flex-col items-start text-right group"
+                      className="group flex min-h-[44px] flex-1 flex-col items-start justify-center text-right"
                     >
                       <span className="text-xs font-bold text-zinc-800 group-hover:text-zinc-950">
                         {item.query}
@@ -388,7 +390,7 @@ function TourismMagazineHeaderContent() {
                       type="button"
                       onClick={() => handleDeleteRecentSearch(item.id)}
                       aria-label="حذف جستجو"
-                      className="flex size-8 shrink-0 items-center justify-center rounded-md bg-cs-red/10 text-[#f30f26] transition hover:bg-cs-red/20"
+                      className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-cs-red/10 text-[#f30f26] transition hover:bg-cs-red/20 sm:size-8 sm:rounded-md"
                     >
                       <Trash2 className="size-4" />
                     </button>

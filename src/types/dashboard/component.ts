@@ -455,6 +455,7 @@ export interface FilterFavPageComponentPropsType {
 export interface BlogComponentPropsType {
   onLikeClick: () => void;
   actualId: number;
+  slug?: string;
   image: string;
   title: string;
   desc: string;

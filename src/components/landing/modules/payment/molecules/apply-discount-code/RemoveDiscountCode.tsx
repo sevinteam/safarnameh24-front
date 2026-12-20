@@ -7,7 +7,7 @@ import {
 import { CSSVars } from '@/types/landing';
 import { axiosInstance } from '@/utils/axios';
 
-import { FaRegTrashAlt } from 'react-icons/fa';
+import { Trash2 } from 'lucide-react';
 import loader from '@/styles/loader.module.css';
 
 import { useMutation } from '@tanstack/react-query';
@@ -62,7 +62,7 @@ export function RemoveDiscountCode(props: Props) {
             style={{ '--spinner-color': '#fff', scale: '0.4' } as CSSVars}
           />
         ) : (
-          <FaRegTrashAlt color="#fff" size={18} />
+          <Trash2 className="text-white" size={18} />
         )}
       </TooltipTrigger>
 

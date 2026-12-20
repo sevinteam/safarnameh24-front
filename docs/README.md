@@ -19,3 +19,6 @@
 - `07-dashboard-panels.md` — داشبورد مسافر و پنل‌های ادمین
 - `08-contexts-hooks-utils.md` — کانتکست‌ها، هوک‌ها و سرویس‌های API
 - `09-seo-sitemaps.md` — سئو، سایت‌مپ ماژولار و اسکیما
+- `10-local-docs-portal.md` — پورتال مستندات لوکال
+- `11-custom-and-commercial-features.md` — قابلیت‌های اختصاصی و تجاری
+- `12-blog-magazine-module.md` — ماژول مجله گردشگری، وبلاگ، TinyMCE، فونت‌ها و سئوی داینامیک جنگو

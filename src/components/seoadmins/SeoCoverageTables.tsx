@@ -2,16 +2,17 @@
 
 import { useState } from 'react';
 import { Search } from 'lucide-react';
-import type { CityCoverageRow, HotelSampleSeoRow } from '@/types/seoadmins';
+import type { BlogArticleSeoRow, CityCoverageRow, HotelSampleSeoRow } from '@/types/seoadmins';
 import { toFaNum } from './formatters';
 
 type Props = {
   cities: CityCoverageRow[];
   sampledHotels: HotelSampleSeoRow[];
+  blogArticles: BlogArticleSeoRow[];
 };
 
-export default function SeoCoverageTables({ cities, sampledHotels }: Props) {
-  const [view, setView] = useState<'cities' | 'hotels'>('cities');
+export default function SeoCoverageTables({ cities, sampledHotels, blogArticles }: Props) {
+  const [view, setView] = useState<'cities' | 'hotels' | 'blog'>('cities');
   const [query, setQuery] = useState('');
 
   const q = query.trim().toLowerCase();
@@ -26,6 +27,14 @@ export default function SeoCoverageTables({ cities, sampledHotels }: Props) {
       h.name.toLowerCase().includes(q) ||
       h.slug.toLowerCase().includes(q) ||
       h.cityName.toLowerCase().includes(q),
+  );
+
+  const filteredBlogArticles = blogArticles.filter(
+    (b) =>
+      !q ||
+      b.title.toLowerCase().includes(q) ||
+      b.slug.toLowerCase().includes(q) ||
+      b.categoryTitle.toLowerCase().includes(q),
   );
 
   return (
@@ -50,6 +59,15 @@ export default function SeoCoverageTables({ cities, sampledHotels }: Props) {
           >
             نمونه متادیتای هتل‌ها ({toFaNum(sampledHotels.length)})
           </button>
+          <button
+            type="button"
+            onClick={() => setView('blog')}
+            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+              view === 'blog' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            مقالات وبلاگ ({toFaNum(blogArticles.length)})
+          </button>
         </div>
 
         <div className="relative w-full sm:w-64">
@@ -58,7 +76,7 @@ export default function SeoCoverageTables({ cities, sampledHotels }: Props) {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="جستجوی نام شهر، هتل یا اسلاگ..."
+            placeholder="جستجوی نام شهر، هتل، مقاله یا اسلاگ..."
             className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-3 pr-9 text-xs text-slate-900 focus:border-slate-400 focus:outline-none"
           />
         </div>
@@ -112,7 +130,7 @@ export default function SeoCoverageTables({ cities, sampledHotels }: Props) {
               ))}
             </tbody>
           </table>
-        ) : (
+        ) : view === 'hotels' ? (
           <table className="w-full text-right text-xs">
             <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
               <tr>
@@ -149,6 +167,61 @@ export default function SeoCoverageTables({ cities, sampledHotels }: Props) {
                   <td className="px-4 py-3">{h.hasCanonical ? '✓' : '—'}</td>
                 </tr>
               ))}
+            </tbody>
+          </table>
+        ) : (
+          <table className="w-full text-right text-xs">
+            <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+              <tr>
+                <th className="px-4 py-3 font-semibold">عنوان مقاله</th>
+                <th className="px-4 py-3 font-semibold">دسته</th>
+                <th className="px-4 py-3 font-semibold">سئوی جنگو</th>
+                <th className="px-4 py-3 font-semibold">Title</th>
+                <th className="px-4 py-3 font-semibold">Desc</th>
+                <th className="px-4 py-3 font-semibold">کلمه کلیدی</th>
+                <th className="px-4 py-3 font-semibold">تصویر/OG</th>
+                <th className="px-4 py-3 font-semibold">FAQ</th>
+                <th className="px-4 py-3 font-semibold">اسکیما</th>
+                <th className="px-4 py-3 font-semibold">ایندکس</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {filteredBlogArticles.length === 0 ? (
+                <tr>
+                  <td colSpan={10} className="px-4 py-10 text-center text-slate-500">
+                    هنوز مقاله منتشرشده‌ای از بک‌اند وبلاگ دریافت نشده است. پس از ثبت مقاله با وضعیت «منتشر شده» در پنل جنگو، آمار سئوی آن اینجا نمایش داده می‌شود.
+                  </td>
+                </tr>
+              ) : (
+                filteredBlogArticles.map((b) => (
+                  <tr key={b.slug} className="hover:bg-slate-50">
+                    <td className="px-4 py-3 font-bold text-slate-900">
+                      <a href={b.url} target="_blank" rel="noopener noreferrer" className="hover:text-blue-600">
+                        {b.title}
+                      </a>
+                    </td>
+                    <td className="px-4 py-3 text-slate-600">{b.categoryTitle}</td>
+                    <td className="px-4 py-3">
+                      <span className={b.hasSeoMeta ? 'font-semibold text-emerald-700' : 'text-amber-600'}>
+                        {b.hasSeoMeta ? 'ثبت‌شده' : 'پیش‌فرض'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">{b.hasTitleTag ? '✓' : '—'}</td>
+                    <td className="px-4 py-3">{b.hasDescription ? '✓' : '—'}</td>
+                    <td className="px-4 py-3">{b.hasFocusKeyword ? '✓' : '—'}</td>
+                    <td className="px-4 py-3">{b.hasImage ? '✓' : '—'}</td>
+                    <td className="px-4 py-3">{b.hasFaqSchema ? '✓' : '—'}</td>
+                    <td className="px-4 py-3 font-mono text-[11px] text-slate-600" dir="ltr">
+                      {b.schemaType}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={b.noIndex ? 'font-semibold text-red-600' : 'font-medium text-emerald-700'}>
+                        {b.noIndex ? 'NoIndex' : 'فعال'}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         )}

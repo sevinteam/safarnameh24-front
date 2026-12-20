@@ -1,7 +1,6 @@
 'use client';
 
-import { FaTelegram } from 'react-icons/fa';
-import { FaInstagram } from 'react-icons/fa';
+import { Instagram, Send } from 'lucide-react';
 import { IoLogoWhatsapp } from 'react-icons/io5';
 
 type Props = {
@@ -25,9 +24,9 @@ export default function SharingItem(props: Props) {
     <div className="bg-white h-16 text-cs85 px-3 flex items-center gap-4 rounded-cs-10 shadow-[0_0.5rem_1rem_rgba(0,0,0,0.03)]">
       <div className="w-11 flex-center aspect-square border rounded-lg">
         {icon === 'instagram' ? (
-          <FaInstagram color="#555" size={22} />
+          <Instagram className="text-[#555]" size={22} />
         ) : icon === 'telegram' ? (
-          <FaTelegram color="#555" size={22} />
+          <Send className="text-[#555]" size={22} />
         ) : (
           <IoLogoWhatsapp color="#555" size={22} />
         )}

@@ -10,25 +10,71 @@ const TARGET_BASE_URL = 'https://cps.zarvantrip.com/api/v1';
 const UPSTREAM_COOLDOWN_MS = 2_000;
 const endpointCooldownUntil = new Map<string, number>();
 
+function getSafeFallbackResponse(targetPath: string): NextResponse | null {
+  const p = targetPath.toLowerCase().replace(/\/+$/, '');
+  if (p === 'config/coming-soon') {
+    return NextResponse.json(
+      { data: { is_active: false }, fallback: true },
+      { status: 200, headers: { 'cache-control': 'no-store' } },
+    );
+  }
+  if (p === 'config/banners') {
+    return NextResponse.json(
+      { page_title: 'صفحه اصلی', banners: [], fallback: true },
+      { status: 200, headers: { 'cache-control': 'no-store' } },
+    );
+  }
+  if (
+    p === 'config/header-menus' ||
+    p === 'config/quick-access' ||
+    p === 'config/licenses' ||
+    p === 'config/social-media' ||
+    p === 'hotel/cities/homepage' ||
+    p === 'hotel/hotels/amazing-hotels'
+  ) {
+    return NextResponse.json([], {
+      status: 200,
+      headers: { 'cache-control': 'no-store' },
+    });
+  }
+  if (p === 'hotels/recommended-hotels' || p === 'hotel/hotels') {
+    return NextResponse.json(
+      { count: 0, results: [], data: [], fallback: true },
+      { status: 200, headers: { 'cache-control': 'no-store' } },
+    );
+  }
+  if (p === 'config/main' || p === 'config/contact-info') {
+    return NextResponse.json(
+      { data: {}, fallback: true },
+      { status: 200, headers: { 'cache-control': 'no-store' } },
+    );
+  }
+  return null;
+}
+
 async function proxyHandler(
   req: NextRequest,
   { params }: { params: Promise<{ path: string[] }> },
 ) {
   const resolvedParams = await params;
   const path = resolvedParams.path ? resolvedParams.path.join('/') : '';
-  const search = req.nextUrl.search;
+  let search = req.nextUrl.search;
 
   // Always ensure trailing slash for Django API endpoints unless it is a file with extension
   const isFile = /\.[a-zA-Z0-9]+$/.test(path);
   const targetPath =
     isFile || !path ? path : path.endsWith('/') ? path : `${path}/`;
+
+  if (targetPath === 'config/banners/' && (!search || !search.includes('path='))) {
+    search = search ? `${search}&path=/` : '?path=/';
+  }
+
   const targetUrl = `${TARGET_BASE_URL}/${targetPath}${search}`;
   const isReadOnlyMethod = req.method === 'GET' || req.method === 'HEAD';
 
-  if (
-    isReadOnlyMethod &&
-    Date.now() < (endpointCooldownUntil.get(targetUrl) ?? 0)
-  ) {
+  if (isReadOnlyMethod && Date.now() < (endpointCooldownUntil.get(targetUrl) ?? 0)) {
+    const fallbackRes = getSafeFallbackResponse(targetPath);
+    if (fallbackRes) return fallbackRes;
     return NextResponse.json(
       {
         error: 'Backend request timed out',
@@ -160,18 +206,41 @@ async function proxyHandler(
         ? AbortSignal.any([req.signal, timeoutSignal])
         : timeoutSignal;
 
-    const res = await fetchWithTransientRetry(
-      targetUrl,
-      {
-        method: req.method,
-        headers: requestHeaders,
-        body,
-        cache: 'no-store',
-        signal,
-      },
-      isReadOnlyMethod ? 1 : 0,
-      180,
-    );
+    let res: Response;
+    try {
+      res = await fetchWithTransientRetry(
+        targetUrl,
+        {
+          method: req.method,
+          headers: requestHeaders,
+          body,
+          cache: 'no-store',
+          signal,
+        },
+        isReadOnlyMethod ? 1 : 0,
+        180,
+      );
+    } catch (primaryErr) {
+      if (isReadOnlyMethod) {
+        const altUrl = targetUrl.includes('cps.zarvantrip.com')
+          ? targetUrl.replace('cps.zarvantrip.com', 'cps.zarvantrip.com')
+          : targetUrl.replace('cps.zarvantrip.com', 'cps.zarvantrip.com');
+        res = await fetchWithTransientRetry(
+          altUrl,
+          {
+            method: req.method,
+            headers: requestHeaders,
+            body,
+            cache: 'no-store',
+            signal: AbortSignal.timeout(8000),
+          },
+          0,
+          100,
+        );
+      } else {
+        throw primaryErr;
+      }
+    }
 
     endpointCooldownUntil.delete(targetUrl);
 
@@ -241,7 +310,8 @@ async function proxyHandler(
     const responseData = await res.arrayBuffer();
 
     const isTokenEndpoint =
-      res.ok && (targetPath === 'token/' || targetPath === 'token/refresh/');
+      res.ok &&
+      (targetPath === 'token/' || targetPath === 'token/refresh/');
 
     if (
       isTokenEndpoint &&
@@ -253,25 +323,14 @@ async function proxyHandler(
           const text = new TextDecoder().decode(responseData);
           const parsed = text ? JSON.parse(text) : {};
           if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-            if (
-              extractedTokens.access &&
-              !parsed.access &&
-              !parsed.access_token
-            ) {
+            if (extractedTokens.access && !parsed.access && !parsed.access_token) {
               parsed.access = extractedTokens.access;
             }
-            if (
-              extractedTokens.refresh &&
-              !parsed.refresh &&
-              !parsed.refresh_token
-            ) {
+            if (extractedTokens.refresh && !parsed.refresh && !parsed.refresh_token) {
               parsed.refresh = extractedTokens.refresh;
             }
             if (!contentType) {
-              responseHeaders.set(
-                'content-type',
-                'application/json; charset=utf-8',
-              );
+              responseHeaders.set('content-type', 'application/json; charset=utf-8');
             }
             return new NextResponse(JSON.stringify(parsed), {
               status: res.status,
@@ -294,7 +353,13 @@ async function proxyHandler(
       headers: responseHeaders,
     });
   } catch (err: unknown) {
-    if (req.signal?.aborted) {
+    if (
+      req.signal?.aborted ||
+      (err instanceof Error &&
+        (err.name === 'AbortError' ||
+          err.message.includes('aborted') ||
+          (err as any)?.cause?.name === 'AbortError'))
+    ) {
       return new NextResponse(null, { status: 499 });
     }
 
@@ -309,15 +374,14 @@ async function proxyHandler(
       endpointCooldownUntil.set(targetUrl, Date.now() + UPSTREAM_COOLDOWN_MS);
     }
 
-    const message = err instanceof Error ? err.message : 'Network error';
-    console.warn(`API Proxy Warning (${targetPath}):`, message);
-
-    if (isComingSoonPath) {
-      return NextResponse.json(
-        { data: { is_active: false }, fallback: true },
-        { status: 200, headers: { 'cache-control': 'no-store' } },
-      );
+    if (isReadOnlyMethod) {
+      const fallbackRes = getSafeFallbackResponse(targetPath);
+      if (fallbackRes) {
+        return fallbackRes;
+      }
     }
+
+    const message = err instanceof Error ? err.message : 'Network error';
 
     return NextResponse.json(
       {

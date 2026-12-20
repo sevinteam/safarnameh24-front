@@ -224,7 +224,7 @@ function analyzeSourceCode(sourceCode: string): FileCodeAnalysis {
   }
 
   const endpointsSet = new Set<string>();
-  const apiRegex = /['"`](\/(?:hotel|hotels|config|user|finance|ticket|auth|token|api)[^'"`\s]*)/g;
+  const apiRegex = /['"`](\/(?:hotel|hotels|blog|config|user|finance|ticket|auth|token|api)[^'"`\s]*)/g;
   while ((m = apiRegex.exec(sourceCode)) !== null) {
     endpointsSet.add(m[1]);
   }

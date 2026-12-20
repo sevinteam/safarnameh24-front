@@ -6,6 +6,8 @@ import { useQuery } from '@tanstack/react-query';
 import { CollectionListItem } from './CollectionListItem';
 import { CollectionListLoading } from './CollectionListLoading';
 
+import { FallbackSavedArticle } from '@/utils/blogFavoriteFallback';
+
 type Collection = {
   id: number;
   name: string;
@@ -17,13 +19,26 @@ type ApiResponse = { data: Collection[] };
 
 type Props = {
   hotelId?: number;
+  itemId?: number;
+  itemType?: 'hotel' | 'article';
+  articleMeta?: Omit<FallbackSavedArticle, 'savedAt'>;
+  onSaved?: () => void;
   closeCollectionList: () => void;
 };
 
 // -----------------------------
 
 export function CollectionList(props: Props) {
-  const { closeCollectionList, hotelId } = props;
+  const {
+    closeCollectionList,
+    hotelId,
+    itemId,
+    itemType = 'hotel',
+    articleMeta,
+    onSaved,
+  } = props;
+
+  const resolvedItemId = itemId ?? hotelId;
 
   const { data, status } = useQuery<ApiResponse>({
     queryKey: ['hotel-favorite-collections'],
@@ -39,6 +54,10 @@ export function CollectionList(props: Props) {
           <CollectionListItem
             {...collection}
             hotelId={hotelId}
+            itemId={resolvedItemId}
+            itemType={itemType}
+            articleMeta={articleMeta}
+            onSaved={onSaved}
             key={collection.id}
             closeCollectionList={closeCollectionList}
           />

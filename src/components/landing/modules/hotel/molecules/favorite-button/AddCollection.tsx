@@ -23,12 +23,13 @@ import { CSSVars } from '@/types/landing';
 type Props = {
   open: boolean;
   onOpenChange: React.Dispatch<React.SetStateAction<boolean>>;
+  onCreated?: () => void;
 };
 
 // -----------------------------
 
 export function AddCollection(props: Props) {
-  const { open, onOpenChange } = props;
+  const { open, onOpenChange, onCreated } = props;
 
   const queryClient = useQueryClient();
   const callReactions = useCallReactions();
@@ -53,9 +54,13 @@ export function AddCollection(props: Props) {
       queryClient.invalidateQueries({
         queryKey: ['hotel-favorite-collections'],
       });
+      queryClient.invalidateQueries({
+        queryKey: ['favorites', 'collections'],
+      });
 
       onOpenChange(false);
       callReactions({ type: 'success', context: 'add-collection' });
+      onCreated?.();
     },
     onError: (error) => {
       callReactions({

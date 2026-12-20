@@ -19,12 +19,13 @@ summary: تشریح فایل‌به‌فایل سیستم سئو (seo.ts, seo-ci
 | `src/lib/seo-enhancer.ts` | تابع کمکی `generateEnhancedHotelSeo` برای تولید خودکار عنوان، توضیحات، کلیدواژه و ساختار پایه Schema `Hotel` بر اساس ستاره، شهر و تگ‌های هتل. | قابل استفاده برای ماژول‌های جدید یا پیش‌نمایش سئو. |
 | `src/lib/seoAuditEngine.ts` | موتور پایش و عیب‌یابی زنده سئو برای پنل `/seoadmins`: جمع‌آوری لیست شهرها و هتل‌ها، بررسی کمبودهای باقی‌مانده و پروب زنده مسیرها روی `zarvantrip.com` و `dev.zarvantrip.com`. | ساختار ساده و قابل فهم با توضیحات دوگانه (کارفرما + برنامه‌نویس). |
 | `src/components/landing/shared/CitySeoDirectory.tsx` | کامپوننت نمایش قابل مشاهده راهنمای شهر، highlights، برچسب‌های بک‌اند، لیست هتل‌های برتر قابل رزرو، سوالات متداول شهر و لینک شهرهای پرطرفدار. | از کلاس `sr-only` خارج شده و به‌صورت باکس تمیز و خوانا در انتهای `/hotel` و `/hotel/[city]` رندر می‌شود. |
-| `src/app/robots.ts` | تولید پویا و Host-Aware فایل `/robots.txt`: روی `dev.zarvantrip.com` خزش را باز می‌گذارد تا ربات هدر `X-Robots-Tag: noindex` را بخواند و صفحات تکراری تستی را حذف کند؛ روی `zarvantrip.com` تمام سایت‌مپ‌ها (از جمله `images-sitemap.xml`) را معرفی و مسیرهای خصوصی (`/seoadmins/`, `/admins/`, `/docs/`, پارامترهای فیلتر) را مسدود می‌کند. | هر پارامتر فیلتر جدیدی که فقط حالت نمایش لیست را تغییر می‌دهد باید به `disallow` اضافه شود تا Crawl Budget هدر نرود. |
-| `src/app/sitemap.xml/route.ts` | روت `<sitemapindex>` مادر که آدرس `pages-sitemap.xml`، `city-sitemap.xml`، `hotels-sitemap.xml` و `images-sitemap.xml` را با هدر کش Edge معرفی می‌کند (`revalidate = 3600`). | در Google Search Console فقط همین آدرس `/sitemap.xml` را ثبت کنید. |
+| `src/app/robots.ts` | تولید پویا و Host-Aware فایل `/robots.txt`: روی `dev.zarvantrip.com` خزش را باز می‌گذارد تا ربات هدر `X-Robots-Tag: noindex` را بخواند و صفحات تکراری تستی را حذف کند؛ روی `zarvantrip.com` تمام سایت‌مپ‌ها (از جمله `images-sitemap.xml` و `blog-sitemap.xml`) و مسیرهای `/blog` و `/blog/` را معرفی و مسیرهای خصوصی (`/seoadmins/`, `/admins/`, `/docs/`, پارامترهای فیلتر) را مسدود می‌کند. | هر پارامتر فیلتر جدیدی که فقط حالت نمایش لیست را تغییر می‌دهد باید به `disallow` اضافه شود تا Crawl Budget هدر نرود. |
+| `src/app/sitemap.xml/route.ts` | روت `<sitemapindex>` مادر که آدرس `pages-sitemap.xml`، `city-sitemap.xml`، `hotels-sitemap.xml`، `images-sitemap.xml` و `blog-sitemap.xml` را با هدر کش Edge معرفی می‌کند (`revalidate = 3600`). | در Google Search Console فقط همین آدرس `/sitemap.xml` را ثبت کنید. |
 | `src/app/pages-sitemap.xml/route.ts` | سایت‌مپ صفحات ثابت (`/`, `/hotel`, `/blog`, `/about-us`, `/contact-us`, `/rules`, `/privacypolicy`) همراه با `image:image` لوگوی سایت برای صفحه اصلی. | با اضافه شدن صفحه استاتیک عمومی جدید، URL آن را اینجا اضافه کنید. |
 | `src/app/city-sitemap.xml/route.ts` | سایت‌مپ پویا تمام شهرهای ایران از `fetchAllCitiesForSeo` با لینک `/hotel/{slug}` و تصویر شهر. | شهرهای جدید بک‌اند خودکار وارد این فایل می‌شوند. |
 | `src/app/hotels-sitemap.xml/route.ts` | سایت‌مپ پویا کل هتل‌های فعال از `fetchAllHotelsForSitemap` با فرمت آدرس `/hotel/{city.slug}/{hotel.slug}`، اولویت `0.90` و تگ `image:image` تصویر اصلی هتل. | به‌محض ثبت هتل جدید در بک‌اند و پاک شدن کش ساعتی (`revalidate = 3600`)، هتل خودکار وارد سایت‌مپ می‌شود. |
 | `src/app/images-sitemap.xml/route.ts` | سایت‌مپ اختصاصی تصاویر هتل‌ها با فرمت استاندارد Google Image Sitemap شامل `<image:loc>`, `<image:title>` و `<image:caption>` فارسی و هدر Edge Cache. | تمام تصاویر شاخص هتل‌ها را برای رتبه‌گیری در سرچ عکس گوگل خروجی می‌دهد. |
+| `src/app/blog-sitemap.xml/route.ts` | سایت‌مپ پویا مقالات وبلاگ تغذیه‌شده از `/blog/sitemap/` جنگو (با Fallback روی `/blog/articles/`)، حذف خودکار مقالات `no_index=true` و تولید `<image:image>`, `priority`, `changefreq` و `lastmod`. | پس از انتشار مقاله جدید در پنل جنگو، خودکار در این سایت‌مپ قرار می‌گیرد. |
 
 ## ۲. قوانین ریدایرکت ۳۰۸، Hreflang، ایزوله‌سازی دامنه تستی و Canonical
 
@@ -40,9 +41,11 @@ summary: تشریح فایل‌به‌فایل سیستم سئو (seo.ts, seo-ci
 - `src/app/(landing)/page.tsx` -> `FAQPage` (۲۲ سوال متداول رزرو هتل)
 - `src/app/(landing)/hotel/page.tsx` و `hotel/[city]/page.tsx` -> `CollectionPage` + `BreadcrumbList` + `ItemList` + `FAQPage`
 - `src/app/(landing)/hotel/[city]/[hotel]/page.tsx` -> `Hotel` + `ReserveAction` + `AggregateRating` + `Review` + `AggregateOffer` (به ریال) + `BreadcrumbList` + `FAQPage`
+- `src/app/(landing)/blog/page.tsx` -> `Blog` + `BreadcrumbList` (متصل به `/blog/seo/` جنگو)
+- `src/app/(landing)/blog/[slug]/page.tsx` -> `BlogPosting` / `Article` / `NewsArticle` / `HowTo` (بر اساس `seo_meta.schema_type`) + `BreadcrumbList` + `FAQPage` اختیاری از `seo_meta.faq_schema`
 
 ## ۴. داشبورد آنالیز سئو (`/seoadmins`)
 
-- **نمای کارفرما و پنل برنامه‌نویس:** کارفرما می‌تواند نمودارها، امتیاز سلامت، وضعیت حل مشکلات و کمبودها را به زبان ساده ببیند؛ دسترسی به **پنل برنامه‌نویس** (شامل مسیر فایل‌ها، نمونه‌کد اصلاحی، شبیه‌ساز قوانین `robots.txt`، نمایشگر خام `JSON-LD` و خروجی JSON/Markdown) با رمز عبور `alirezazzz9419@` محافظت شده است.
+- **نمای کارفرما و پنل برنامه‌نویس:** کارفرما می‌تواند نمودارها، امتیاز سلامت، وضعیت حل مشکلات و کمبودها را به زبان ساده ببیند؛ دسترسی به **پنل برنامه‌نویس** (شامل مسیر فایل‌ها، نمونه‌کد اصلاحی، شبیه‌ساز قوانین `robots.txt`، نمایشگر خام `JSON-LD` و خروجی JSON/Markdown) با رمز عبور محافظت شده است.
+- **آنالیز زنده وبلاگ:** وضعیت `blog-sitemap.xml`، اتصال `/blog/seo/`، پوشش متادیتای `BlogSEOMeta` هر مقاله، نبود دیتای فیک و `404` واقعی، و تب اختصاصی «مقالات وبلاگ» در جدول پوشش متادیتا به‌همراه مسیرهای سریع `/blog` و `/blog-sitemap.xml` در ابزار تست زنده URL اضافه شده‌اند.
 - **تست زنده URL:** ابزار `/api/seoadmins/probe` امکان تست هم‌زمان پاسخ سرور روی `zarvantrip.com` و `dev.zarvantrip.com` را فراهم می‌کند.
-

@@ -23,8 +23,11 @@ const responseSample = {
   },
 };
 
-export default function useCallReactions() {
+export default function useCallReactions(
+  itemType: 'hotel' | 'article' = 'hotel',
+) {
   const isDesktop = useMediaQuery('(min-width: 640px)');
+  const itemLabel = itemType === 'article' ? 'مقاله' : 'هتل';
 
   const callReaction = ({ error, type, context }: CallReactionArgs) => {
     const title = responseSample.title[type];
@@ -34,8 +37,8 @@ export default function useCallReactions() {
         : context === 'add-collection'
           ? responseSample.description.addCollection
           : context === 'favorite-saved'
-            ? responseSample.description.favorite.saved
-            : responseSample.description.favorite.unsaved;
+            ? `${itemLabel} شما به لیست مورد نظر اضافه شد`
+            : `${itemLabel} شما از لیست مورد نظر حذف شد`;
 
     if (isDesktop) {
       showCustomToast({ type, title, subtitle });

@@ -3,10 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
+    "dev": "rm -f .next/dev/lock && NODE_OPTIONS='--max-old-space-size=2048' NEXT_TELEMETRY_DISABLED=1 next dev -p 3000 -H 0.0.0.0",
+    "build": "NODE_ENV=production NODE_OPTIONS='--max-old-space-size=2048' next build",
+    "start": "next start -p ${PORT:-3000} -H 0.0.0.0",
+    "lint": "eslint src"
   },
   "dependencies": {
     "@emoji-mart/react": "^1.1.1",

@@ -18,6 +18,7 @@ export default function Blog({
   title,
   className,
   actualId,
+  slug,
   onLikeClick,
 }: BlogComponentPropsType): ReactNode {
   // Returning JSX
@@ -42,9 +43,10 @@ export default function Blog({
         </button>
         <Image
           src={image}
-          alt="hotel"
+          alt={title || 'تصویر مقاله'}
           width={300}
           height={300}
+          referrerPolicy="no-referrer"
           className="full-size object-cover"
         />
       </div>
@@ -57,7 +59,7 @@ export default function Blog({
         </p>
         <div className="h-9 text-cs75 mt-2 flex-between items-center">
           <Link
-            href={`/blogs/${actualId}`}
+            href={slug ? `/blog/${slug}` : `/blog/${actualId}`}
             className="h-full bg-zinc-100 px-4 flex-center rounded-lg transition-colors duration-200 ease-in-out hover:bg-[#252525] hover:text-zinc-100"
           >
             مطالعه بیشتر

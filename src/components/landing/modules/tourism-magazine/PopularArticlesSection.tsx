@@ -8,6 +8,12 @@ import { useQuery } from '@tanstack/react-query';
 import moment from 'jalali-moment';
 import { BookOpen } from 'lucide-react';
 import { generalInstance } from '@/utils/services';
+import {
+  CategoryTab,
+  DEFAULT_BANNER_CATEGORIES,
+  normalizeApiCategoriesTree,
+  SubcategoryTab,
+} from './blogArticlesData';
 
 export type BlogArticleItem = {
   id: string | number;
@@ -47,6 +53,9 @@ function normalizeBlogImageUrl(rawUrl?: string | null): string {
   }
   if (trimmed.startsWith('/image/') || trimmed.startsWith('/assets/')) {
     return trimmed;
+  }
+  if (trimmed.startsWith('http://cps.zarvantrip.com')) {
+    return trimmed.replace('http://cps.zarvantrip.com', 'https://cps.zarvantrip.com');
   }
   if (trimmed.startsWith('http://cps.zarvantrip.com')) {
     return trimmed.replace('http://cps.zarvantrip.com', 'https://cps.zarvantrip.com');
@@ -562,11 +571,10 @@ function OverlayArticleCard({
 export default function PopularArticlesSection() {
   const searchParams = useSearchParams();
   const activeCategory = searchParams.get('category')?.trim() || '';
+  const activeSubcategory = searchParams.get('subcategory')?.trim() || '';
   const searchQuery = searchParams.get('q')?.trim() || '';
 
-  const { data: apiCategories } = useQuery<
-    Array<{ title: string; slug: string }>
-  >({
+  const { data: apiCategories } = useQuery<CategoryTab[]>({
     queryKey: ['blog-banner-categories'],
     queryFn: async () => {
       try {
@@ -576,10 +584,10 @@ export default function PopularArticlesSection() {
           : Array.isArray(response.data)
             ? response.data
             : [];
-        return rawList.map((cat: Record<string, unknown>, idx: number) => ({
-          title: String(cat.title ?? 'دسته‌بندی'),
-          slug: String(cat.slug ?? cat.id ?? idx),
-        }));
+        if (rawList.length === 0) return [];
+        return normalizeApiCategoriesTree(
+          rawList as Array<Record<string, unknown>>,
+        );
       } catch {
         return [];
       }
@@ -588,19 +596,66 @@ export default function PopularArticlesSection() {
     retry: false,
   });
 
+  const allCategoryTabs = useMemo<CategoryTab[]>(() => {
+    if (apiCategories && apiCategories.length > 0) {
+      return [DEFAULT_BANNER_CATEGORIES[0], ...apiCategories];
+    }
+    return [DEFAULT_BANNER_CATEGORIES[0]];
+  }, [apiCategories]);
+
+  const { activeParentTab, activeSubcategoryTab } = useMemo<{
+    activeParentTab: CategoryTab | null;
+    activeSubcategoryTab: SubcategoryTab | null;
+  }>(() => {
+    if (!activeCategory && !activeSubcategory) {
+      return { activeParentTab: null, activeSubcategoryTab: null };
+    }
+
+    const directParent = allCategoryTabs.find(
+      (cat) => cat.slug === activeCategory && cat.slug !== '',
+    );
+    if (directParent) {
+      const subMatch = activeSubcategory
+        ? directParent.subcategories?.find(
+            (sub) => sub.slug === activeSubcategory,
+          ) ?? null
+        : null;
+      return { activeParentTab: directParent, activeSubcategoryTab: subMatch };
+    }
+
+    for (const tab of allCategoryTabs) {
+      const matchedSub = tab.subcategories?.find(
+        (sub) =>
+          sub.slug === activeSubcategory || sub.slug === activeCategory,
+      );
+      if (matchedSub) {
+        return { activeParentTab: tab, activeSubcategoryTab: matchedSub };
+      }
+    }
+
+    return { activeParentTab: null, activeSubcategoryTab: null };
+  }, [allCategoryTabs, activeCategory, activeSubcategory]);
+
   const activeCategoryTitle = useMemo(() => {
+    if (activeParentTab?.title) return activeParentTab.title;
     if (!activeCategory) return '';
-    const fromApi = apiCategories?.find((cat) => cat.slug === activeCategory);
-    if (fromApi?.title) return fromApi.title;
     return CATEGORY_LABELS[activeCategory] || activeCategory;
-  }, [activeCategory, apiCategories]);
+  }, [activeParentTab, activeCategory]);
+
+  const activeSubcategoryTitle = useMemo(() => {
+    if (activeSubcategoryTab?.title) return activeSubcategoryTab.title;
+    return activeSubcategory;
+  }, [activeSubcategoryTab, activeSubcategory]);
+
+  const effectiveCategorySlug =
+    activeSubcategoryTab?.slug || activeSubcategory || activeParentTab?.slug || activeCategory;
 
   const { data: apiArticles } = useQuery<BlogArticleItem[]>({
-    queryKey: ['blog-popular-articles', activeCategory, searchQuery],
+    queryKey: ['blog-popular-articles', effectiveCategorySlug, searchQuery],
     queryFn: async () => {
       try {
         const baseParams: Record<string, string | boolean> = {};
-        if (activeCategory) baseParams.category = activeCategory;
+        if (effectiveCategorySlug) baseParams.category = effectiveCategorySlug;
         if (searchQuery) baseParams.q = searchQuery;
 
         const popularRes = await generalInstance.get('/blog/articles/', {
@@ -617,7 +672,7 @@ export default function PopularArticlesSection() {
         }
 
         const mostViewedRes = await generalInstance.get('/blog/articles/', {
-          params: { ...baseParams, sort: 'view' },
+          params: { ...baseParams, sort: 'popular' },
         });
         const mostViewedList = Array.isArray(mostViewedRes.data?.results)
           ? mostViewedRes.data.results
@@ -648,85 +703,65 @@ export default function PopularArticlesSection() {
   });
 
   const articles = useMemo<BlogArticleItem[]>(() => {
-    if (apiArticles && apiArticles.length > 0) {
-      return apiArticles;
-    }
-
-    let fallback = DEFAULT_POPULAR_ARTICLES;
-    if (activeCategory) {
-      const catFiltered = fallback.filter(
-        (item) =>
-          item.categorySlug === activeCategory ||
-          item.categoryTitle === activeCategoryTitle ||
-          item.categoryTitle.includes(activeCategory),
-      );
-      if (catFiltered.length > 0) {
-        fallback = catFiltered;
-      }
-    }
-
-    if (searchQuery) {
-      const normalizedQuery = searchQuery.toLowerCase();
-      const queryFiltered = fallback.filter(
-        (item) =>
-          item.title.toLowerCase().includes(normalizedQuery) ||
-          item.categoryTitle.toLowerCase().includes(normalizedQuery),
-      );
-      if (queryFiltered.length > 0) {
-        fallback = queryFiltered;
-      }
-    }
-
-    return fallback;
-  }, [apiArticles, activeCategory, activeCategoryTitle, searchQuery]);
+    return apiArticles ?? [];
+  }, [apiArticles]);
 
   const topRightArticle = articles[0];
-  const bottomRightArticle = articles[1] ?? articles[0];
-  const centerFeaturedArticle = articles[2] ?? articles[0];
+  const bottomRightArticle = articles[1];
+  const centerFeaturedArticle = articles[2];
   const sidebarArticles = (
-    articles.length > 3 ? articles.slice(3) : articles
+    articles.length > 3 ? articles.slice(3) : []
   ).slice(0, 5);
 
-  const sectionHeading = activeCategoryTitle
-    ? `محبوب ترین مقالات ${activeCategoryTitle}`
-    : 'محبوب ترین مقاله ها';
+  const sectionHeading = activeSubcategoryTitle
+    ? `محبوب ترین مقالات ${activeCategoryTitle} — ${activeSubcategoryTitle}`
+    : activeCategoryTitle
+      ? `محبوب ترین مقالات ${activeCategoryTitle}`
+      : 'محبوب ترین مقاله ها';
 
-  const sectionSubtitle = activeCategoryTitle
-    ? `پربازدیدترین و محبوب ترین مقالات دسته‌بندی ${activeCategoryTitle} در زروان تریپ`
-    : 'جدیدترین و خواندنی ترین مقاله های مجله گردشگری زروان تریپ';
+  const sectionSubtitle = activeSubcategoryTitle
+    ? `پربازدیدترین و محبوب ترین مقالات زیردسته ${activeSubcategoryTitle} در زروان تریپ`
+    : activeCategoryTitle
+      ? `پربازدیدترین و محبوب ترین مقالات دسته‌بندی ${activeCategoryTitle} در زروان تریپ`
+      : 'جدیدترین و خواندنی ترین مقاله های مجله گردشگری زروان تریپ';
 
   return (
-    <section aria-labelledby="popular-articles-heading" className="mt-8 w-full sm:mt-10">
+    <section aria-labelledby="popular-articles-heading" className="mt-6 w-full sm:mt-10">
       {/* Section Header (Right-Aligned in RTL) */}
-      <div className="mb-5 text-right sm:mb-6">
+      <div className="mb-4 text-right sm:mb-6">
         <h2
           id="popular-articles-heading"
-          className="text-lg font-extrabold tracking-tight text-zinc-900 sm:text-xl"
+          className="text-base font-extrabold tracking-tight text-zinc-900 sm:text-xl"
         >
           {sectionHeading}
         </h2>
-        <p className="mt-1.5 text-xs font-medium text-zinc-400 sm:text-sm">
+        <p className="mt-1 text-xs font-medium text-zinc-500 sm:mt-1.5 sm:text-sm sm:text-zinc-400">
           {sectionSubtitle}
         </p>
       </div>
 
       {/* 3-Column Bento Grid (RTL: Right Stacked -> Center Tall -> Left Compact List) */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_1.06fr_1fr]">
-        {/* Column 1 (Rightmost in RTL): 2 Vertically Stacked Overlay Cards */}
-        <div className="flex flex-col gap-5 lg:h-[430px] xl:h-[464px]">
+      {articles.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-zinc-200 bg-white px-6 py-12 text-center text-sm font-semibold text-zinc-400">
+          هنوز مقاله محبوبی در بک‌اند ثبت نشده است.
+        </div>
+      ) : (
+      <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-[1fr_1.06fr_1fr]">
+        {/* Column 1 (Rightmost in RTL): 2 Stacked Overlay Cards (2-col on sm tablet, stacked on mobile & lg+) */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:flex lg:h-[430px] lg:flex-col lg:gap-5 xl:h-[464px]">
           {topRightArticle && (
             <OverlayArticleCard
               article={topRightArticle}
-              sizes="(max-width: 1024px) 100vw, 33vw"
+              sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 33vw"
               priority
-              className="h-[210px] w-full sm:h-[230px] lg:h-auto lg:min-h-0 lg:flex-1"
+              className="h-[190px] w-full sm:h-[220px] lg:h-auto lg:min-h-0 lg:flex-1"
             />
           )}
           {bottomRightArticle && (
             <OverlayArticleCard
               article={bottomRightArticle}
-              sizes="(max-width: 1024px) 100vw, 33vw"
-              className="h-[210px] w-full sm:h-[230px] lg:h-auto lg:min-h-0 lg:flex-1"
+              sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 33vw"
+              className="h-[190px] w-full sm:h-[220px] lg:h-auto lg:min-h-0 lg:flex-1"
             />
           )}
         </div>
@@ -735,22 +770,22 @@ export default function PopularArticlesSection() {
         {centerFeaturedArticle && (
           <OverlayArticleCard
             article={centerFeaturedArticle}
-            sizes="(max-width: 1024px) 100vw, 36vw"
+            sizes="(max-width: 1024px) 92vw, 36vw"
             priority
-            className="h-[340px] w-full sm:h-[400px] lg:h-[430px] xl:h-[464px]"
+            className="h-[220px] w-full sm:h-[320px] lg:h-[430px] xl:h-[464px]"
           />
         )}
 
-        {/* Column 3 (Leftmost in RTL): Vertical List of up to 5 Compact Article Rows (No Scroll) */}
-        <div className="flex flex-col gap-4 lg:h-[430px] lg:gap-[15px] xl:h-[464px] xl:gap-[18.5px]">
+        {/* Column 3 (Leftmost in RTL): Vertical List of up to 5 Compact Article Rows */}
+        <div className="flex flex-col divide-y divide-zinc-100 lg:h-[430px] lg:gap-[15px] lg:divide-y-0 xl:h-[464px] xl:gap-[18.5px]">
           {sidebarArticles.map((article) => (
             <Link
               key={article.id}
               href={`/blog/${encodeURIComponent(article.slug)}`}
-              className="group flex shrink-0 items-center gap-3.5 text-right"
+              className="group flex min-h-[78px] shrink-0 items-center gap-3.5 py-2.5 text-right first:pt-0 last:pb-0 lg:min-h-0 lg:py-0"
             >
               {/* Square Thumbnail (Right edge in RTL) */}
-              <div className="relative size-[74px] shrink-0 overflow-hidden rounded-xl bg-zinc-100 xl:size-[78px]">
+              <div className="relative size-[72px] shrink-0 overflow-hidden rounded-xl bg-zinc-100 sm:size-[74px] xl:size-[78px]">
                 <ResilientArticleImage
                   src={article.image}
                   alt={article.title}
@@ -761,20 +796,22 @@ export default function PopularArticlesSection() {
 
               {/* Title, Date, Category (Left of thumbnail in RTL) */}
               <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
-                <h3 className="truncate text-[13px] font-extrabold text-zinc-900 transition-colors duration-200 group-hover:text-[#4E5EE8] xl:text-[13.5px]">
+                <h3 className="line-clamp-2 text-[13px] font-extrabold leading-5 text-zinc-900 transition-colors duration-200 group-hover:text-[#4E5EE8] lg:line-clamp-1 lg:truncate xl:text-[13.5px]">
                   {article.title}
                 </h3>
-                <span className="text-[11px] font-medium text-zinc-400 xl:text-xs">
-                  {article.dateLabel}
-                </span>
-                <span className="text-[11px] font-medium text-zinc-400 xl:text-xs">
-                  {article.categoryTitle}
-                </span>
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-zinc-400 lg:flex-col lg:items-start lg:gap-1 xl:text-xs">
+                  <span>{article.dateLabel}</span>
+                  <span aria-hidden="true" className="lg:hidden">
+                    ·
+                  </span>
+                  <span>{article.categoryTitle}</span>
+                </div>
               </div>
             </Link>
           ))}
         </div>
       </div>
+      )}
     </section>
   );
 }

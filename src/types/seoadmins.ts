@@ -63,6 +63,23 @@ export type HotelSampleSeoRow = {
   url: string;
 };
 
+export type BlogArticleSeoRow = {
+  slug: string;
+  title: string;
+  categoryTitle: string;
+  hasImage: boolean;
+  hasSeoMeta: boolean;
+  hasTitleTag: boolean;
+  hasDescription: boolean;
+  hasFocusKeyword: boolean;
+  hasCanonical: boolean;
+  hasFaqSchema: boolean;
+  noIndex: boolean;
+  schemaType: string;
+  sitemapPriority: number;
+  url: string;
+};
+
 export type SeoGapItem = {
   id: string;
   title: string;
@@ -97,6 +114,11 @@ export type SeoAuditReport = {
     hotelsMissingImage: number;
     nonPersianCities: number;
     nonPersianHotels: number;
+    totalBlogArticles: number;
+    blogArticlesWithSeo: number;
+    blogArticlesMissingImage: number;
+    blogArticlesNoIndex: number;
+    blogHomeSeoConfigured: boolean;
     criticalCount: number;
     warningCount: number;
     passCount: number;
@@ -112,6 +134,7 @@ export type SeoAuditReport = {
     hotelSitemapCount: number;
     pagesSitemapCount: number;
     imagesSitemapCount: number;
+    blogSitemapCount: number;
   };
   charts: {
     hotelsByCity: Array<{ slug: string; city: string; count: number }>;
@@ -124,4 +147,5 @@ export type SeoAuditReport = {
   gaps: SeoGapItem[];
   cities: CityCoverageRow[];
   sampledHotels: HotelSampleSeoRow[];
+  blogArticles: BlogArticleSeoRow[];
 };

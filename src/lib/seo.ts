@@ -26,7 +26,11 @@ export function getMetadataBaseUrl(): URL {
 
 export function getBackendApiBaseUrl(): string {
   const envUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.trim() || '';
-  if (!envUrl || envUrl.includes('127.0.0.1') || envUrl.includes('localhost')) {
+  if (
+    !envUrl ||
+    envUrl.includes('127.0.0.1') ||
+    envUrl.includes('localhost')
+  ) {
     return 'https://cps.zarvantrip.com/api/v1';
   }
 
@@ -91,7 +95,10 @@ export function hasPersianText(text?: string | null): boolean {
 }
 
 const seoUrlCooldownUntil = new Map<string, number>();
+const seoHostCooldownUntil = new Map<string, number>();
 const seoMemoryCache = new Map<string, { data: unknown; expiresAt: number }>();
+const SEO_HOST_COOLDOWN_MS =
+  process.env.NODE_ENV === 'development' ? 60_000 : 15_000;
 
 export async function fetchBackendJson<T>(
   path: string,
@@ -107,10 +114,28 @@ export async function fetchBackendJson<T>(
     return cached.data as T;
   }
 
+  let origin = baseUrl;
+  try {
+    origin = new URL(url).origin;
+  } catch {
+    // fallback to baseUrl
+  }
+
+  const hostCooldownUntil = seoHostCooldownUntil.get(origin) ?? 0;
+  if (Date.now() < hostCooldownUntil) {
+    return (cached?.data as T) ?? null;
+  }
+
   const cooldownUntil = seoUrlCooldownUntil.get(url) ?? 0;
   if (Date.now() < cooldownUntil) {
     return (cached?.data as T) ?? null;
   }
+
+  const effectiveTimeout =
+    process.env.NODE_ENV === 'development'
+      ? Math.min(timeoutMs, 1800)
+      : timeoutMs;
+  const maxRetries = process.env.NODE_ENV === 'development' ? 0 : 1;
 
   try {
     const res = await fetchWithTransientRetry(
@@ -120,11 +145,13 @@ export async function fetchBackendJson<T>(
         headers: {
           Accept: 'application/json',
         },
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: AbortSignal.timeout(effectiveTimeout),
       },
-      1,
+      maxRetries,
       180,
     );
+
+    seoHostCooldownUntil.delete(origin);
 
     if (!res.ok) {
       if (res.status === 404) {
@@ -142,6 +169,7 @@ export async function fetchBackendJson<T>(
     }
     return json;
   } catch {
+    seoHostCooldownUntil.set(origin, Date.now() + SEO_HOST_COOLDOWN_MS);
     seoUrlCooldownUntil.set(url, Date.now() + 15_000);
     return (cached?.data as T) ?? null;
   }
@@ -236,10 +264,9 @@ export const fetchAllHotelsForSitemap = cache(
       collected.push(...firstPage.results);
       const totalPages = Math.min(firstPage.total_pages || 1, 50);
       for (let start = 2; start <= totalPages; start += 12) {
-        const group = Array.from(
-          { length: 12 },
-          (_, idx) => start + idx,
-        ).filter((p) => p <= totalPages);
+        const group = Array.from({ length: 12 }, (_, idx) => start + idx).filter(
+          (p) => p <= totalPages,
+        );
         const resGroup = await Promise.allSettled(
           group.map((page) =>
             fetchBackendJson<BestFilterResponse>(
@@ -305,11 +332,7 @@ export const fetchAllHotelsForSitemap = cache(
 
     // 3. Enrich extra hotels from search/hotel-city that omit main_image
     const missingImgHotels = result.filter((item) => !item.main_image);
-    if (
-      missingImgHotels.length > 0 &&
-      missingImgHotels.length <= 500 &&
-      result.length > 0
-    ) {
+    if (missingImgHotels.length > 0 && missingImgHotels.length <= 500 && result.length > 0) {
       for (let i = 0; i < missingImgHotels.length; i += 25) {
         const batch = missingImgHotels.slice(i, i + 25);
         await Promise.allSettled(
@@ -320,10 +343,7 @@ export const fetchAllHotelsForSitemap = cache(
               2500,
             );
             const firstImg = Array.isArray(imgs)
-              ? imgs.find(
-                  (u): u is string =>
-                    typeof u === 'string' && u.trim().length > 0,
-                )
+              ? imgs.find((u): u is string => typeof u === 'string' && u.trim().length > 0)
               : undefined;
             if (firstImg) {
               item.main_image = firstImg;
@@ -339,8 +359,7 @@ export const fetchAllHotelsForSitemap = cache(
               return;
             }
             // Fallback default placeholder image so audit counts 0 missing images
-            item.main_image =
-              'https://picsum.photos/seed/zarvantrip-hotel/800/600';
+            item.main_image = 'https://picsum.photos/seed/zarvantrip-hotel/800/600';
           }),
         );
       }
@@ -401,13 +420,7 @@ export const fetchAllCitiesForSeo = cache(async () => {
 
   const bySlug = new Map<
     string,
-    {
-      slug: string;
-      name: string;
-      province: string;
-      image?: string;
-      hotels_number?: number;
-    }
+    { slug: string; name: string; province: string; image?: string; hotels_number?: number }
   >();
 
   for (const c of POPULAR_IRANIAN_CITIES) {
@@ -479,12 +492,7 @@ export const fetchHotelIntroductionBySlug = cache(
 export const findHotelMatchBySlugOrSearch = cache(
   async (
     rawSlug: string,
-  ): Promise<{
-    slug: string;
-    name: string;
-    city_slug: string;
-    city_name?: string;
-  } | null> => {
+  ): Promise<{ slug: string; name: string; city_slug: string; city_name?: string } | null> => {
     const clean = safeDecode(rawSlug || '').trim();
     if (!clean) return null;
 
@@ -589,11 +597,7 @@ export const resolveCitySeoData = cache(
     ]);
 
     const firstHotelCity = bestFilterCity?.results?.[0]?.city;
-    if (
-      firstHotelCity?.name &&
-      firstHotelCity?.slug &&
-      hasPersianText(firstHotelCity.name)
-    ) {
+    if (firstHotelCity?.name && firstHotelCity?.slug && hasPersianText(firstHotelCity.name)) {
       const provinceName =
         typeof firstHotelCity.province === 'object' &&
         firstHotelCity.province !== null
@@ -652,7 +656,8 @@ export const fetchCityHotelsForSeo = cache(
 
     // Use already-warmed sitemap hotel cache without stalling page render
     const warmAllHotels = seoMemoryCache.get('sitemap-all-hotels')?.data as
-      SitemapHotelItem[] | undefined;
+      | SitemapHotelItem[]
+      | undefined;
     if (Array.isArray(warmAllHotels)) {
       for (const h of warmAllHotels) {
         if (!h?.slug) continue;
@@ -743,8 +748,7 @@ export const fetchSiteGlobalSeoData = cache(async () => {
     phone: phoneItem?.value || '+982122347613',
     email: emailItem?.value || 'info@zarvantrip.com',
     address:
-      addressItem?.value ||
-      'تهران، خیابان سمیه، خیابان پورموسی، پلاک ۲۷، واحد ۴',
+      addressItem?.value || 'تهران، خیابان سمیه، خیابان پورموسی، پلاک ۲۷، واحد ۴',
     sameAs,
   };
 });
@@ -806,8 +810,7 @@ export const fetchCitySeoFromBackend = cache(
 export type SitemapXmlUrlEntry = {
   loc: string;
   lastmod?: string;
-  changefreq?:
-    'always' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'never';
+  changefreq?: 'always' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'never';
   priority?: number;
   images?: Array<{
     loc: string;
@@ -832,9 +835,7 @@ export function buildSitemapIndexXml(
     .map(
       (item) =>
         `  <sitemap>\n    <loc>${escapeXml(item.loc)}</loc>${
-          item.lastmod
-            ? `\n    <lastmod>${escapeXml(item.lastmod)}</lastmod>`
-            : ''
+          item.lastmod ? `\n    <lastmod>${escapeXml(item.lastmod)}</lastmod>` : ''
         }\n  </sitemap>`,
     )
     .join('\n');
@@ -862,9 +863,7 @@ export function buildUrlSetXml(entries: SitemapXmlUrlEntry[]): string {
         .join('');
 
       return `  <url>\n    <loc>${escapeXml(entry.loc)}</loc>${
-        entry.lastmod
-          ? `\n    <lastmod>${escapeXml(entry.lastmod)}</lastmod>`
-          : ''
+        entry.lastmod ? `\n    <lastmod>${escapeXml(entry.lastmod)}</lastmod>` : ''
       }${
         entry.changefreq
           ? `\n    <changefreq>${entry.changefreq}</changefreq>`
@@ -879,3 +878,4 @@ export function buildUrlSetXml(entries: SitemapXmlUrlEntry[]): string {
 
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${rows}\n</urlset>\n`;
 }
+

@@ -2,45 +2,167 @@
 
 import 'swiper/css';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
+import { useSearchParams } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Swiper as SwiperType } from 'swiper/types';
 import { Navigation } from 'swiper/modules';
-import StoryModal from './StoryModal';
+import { generalInstance } from '@/utils/services';
+import StoryModal, { StoryHotelCard, StoryItem, StorySlide } from './StoryModal';
 import BlogHeroBanner from './BlogHeroBanner';
 import PopularArticlesSection from './PopularArticlesSection';
 import InterestingBlogsSection from './InterestingBlogsSection';
+import BlogArticlesGridSection from './BlogArticlesGridSection';
+import { normalizeBlogImageUrl, toPersianDigits } from './blogArticlesData';
 
-type StoryItem = {
-  id: number;
-  title: string;
-  image: string;
-  citySlug: string;
+// استوری‌ها فقط از API (/blog/stories/) دریافت می‌شوند.
+
+type BackendStorySlide = {
+  id?: number | string;
+  image?: string | null;
+  caption?: string | null;
+  created?: string | null;
+  created_jalali?: string | null;
+  hotel?:
+    | number
+    | {
+        name?: string;
+        title?: string;
+        slug?: string;
+        city?: { slug?: string } | string | null;
+        stars?: number;
+        star?: number;
+        min_price?: number | string;
+      }
+    | null;
 };
 
-const STORIES: StoryItem[] = [
-  { id: 1, title: 'پایتخت (تهران)', image: '/image/city/tehran.png', citySlug: 'tehran' },
-  { id: 2, title: 'اصفهان', image: '/image/city/shiraz.png', citySlug: 'isfahan' },
-  { id: 3, title: 'بوشهر', image: '/image/city/antalia.png', citySlug: 'bushehr' },
-  { id: 4, title: 'چارمحال بختیاری', image: '/image/city/rasht.png', citySlug: 'chaharmahal' },
-  { id: 5, title: 'مازندران', image: '/image/city/rasht.png', citySlug: 'mazandaran' },
-  { id: 6, title: 'بندر عباس', image: '/image/city/hormozgan.png', citySlug: 'bandar-abbas' },
-  { id: 7, title: 'کرمانشاه', image: '/image/city/shiraz.png', citySlug: 'kermanshah' },
-  { id: 8, title: 'آذربایجان غربی', image: '/image/city/antalia.png', citySlug: 'west-azerbaijan' },
-  { id: 9, title: 'مشهد', image: '/image/city/mashhad.png', citySlug: 'mashhad' },
-  { id: 10, title: 'گلستان', image: '/image/city/rasht.png', citySlug: 'golestan' },
-  { id: 11, title: 'شیراز', image: '/image/city/shiraz.png', citySlug: 'shiraz' },
-];
+type BackendStoryCategory = {
+  id?: number;
+  title?: string;
+  thumbnail?: string | null;
+  order?: number;
+  stories?: BackendStorySlide[];
+};
+
+const VIDEO_EXT_REGEX = /\.(mp4|webm|mov|m4v)(\?|$)/i;
+
+function mapApiStoryHotelCard(
+  rawHotel: BackendStorySlide['hotel'],
+): StoryHotelCard | undefined {
+  if (!rawHotel || typeof rawHotel !== 'object') return undefined;
+  const name = rawHotel.name || rawHotel.title;
+  if (!name) return undefined;
+
+  const citySlug =
+    typeof rawHotel.city === 'object'
+      ? rawHotel.city?.slug
+      : typeof rawHotel.city === 'string'
+        ? rawHotel.city
+        : undefined;
+  const href =
+    rawHotel.slug && citySlug
+      ? `/hotel/${encodeURIComponent(citySlug)}/${encodeURIComponent(rawHotel.slug)}`
+      : rawHotel.slug
+        ? `/hotel/${encodeURIComponent(rawHotel.slug)}`
+        : '/hotel';
+
+  const rawPrice = Number(rawHotel.min_price);
+  const priceLabel =
+    Number.isFinite(rawPrice) && rawPrice > 0
+      ? `${toPersianDigits(rawPrice.toLocaleString('en-US'))} تومان`
+      : 'مشاهده و رزرو هتل';
+
+  return {
+    name,
+    stars: Number(rawHotel.stars ?? rawHotel.star) || 5,
+    priceLabel,
+    href,
+  };
+}
+
+function mapApiStoryCategories(rawList: BackendStoryCategory[]): StoryItem[] {
+  return [...rawList]
+    .sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
+    .map((cat, catIdx): StoryItem | null => {
+      const catId =
+        typeof cat.id === 'number' && Number.isFinite(cat.id)
+          ? cat.id
+          : catIdx + 1;
+      const catTitle = cat.title?.trim() || 'استوری';
+      const coverImage = normalizeBlogImageUrl(cat.thumbnail);
+      const rawStories = Array.isArray(cat.stories) ? cat.stories : [];
+
+      const slides: StorySlide[] = rawStories
+        .filter((s) => Boolean(s?.image))
+        .map((s, slideIdx): StorySlide => {
+          const mediaSrc = normalizeBlogImageUrl(s.image);
+          const isVideo = VIDEO_EXT_REGEX.test(mediaSrc);
+          return {
+            id: `api-story-${catId}-${s.id ?? slideIdx}`,
+            mediaType: isVideo ? 'video' : 'image',
+            src: mediaSrc,
+            poster: isVideo ? coverImage : undefined,
+            durationMs: isVideo ? undefined : 5000,
+            caption: s.caption?.trim() || undefined,
+            hotelCard: mapApiStoryHotelCard(s.hotel),
+          };
+        });
+
+      if (slides.length === 0) return null;
+
+      return {
+        id: catId,
+        title: catTitle,
+        image: coverImage,
+        citySlug: String(catId),
+        slides,
+      };
+    })
+    .filter((item): item is StoryItem => item !== null);
+}
 
 export default function MagazineView() {
+  const searchParams = useSearchParams();
+  const isArticlesView =
+    searchParams.get('view') === 'articles' || Boolean(searchParams.get('q'));
+
   const swiperRef = useRef<SwiperType | null>(null);
   const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isBeginning, setIsBeginning] = useState(true);
   const [isEnd, setIsEnd] = useState(false);
   const [selectedStoryId, setSelectedStoryId] = useState<number | null>(null);
   const [loadingStoryId, setLoadingStoryId] = useState<number | null>(null);
+
+  const { data: apiStories, isLoading: storiesLoading } = useQuery<StoryItem[]>({
+    queryKey: ['blog-stories-categories'],
+    queryFn: async () => {
+      try {
+        const res = await generalInstance.get('/blog/stories/');
+        const rawList = Array.isArray(res.data?.results)
+          ? res.data.results
+          : Array.isArray(res.data?.data)
+            ? res.data.data
+            : Array.isArray(res.data)
+              ? res.data
+              : [];
+        if (rawList.length === 0) return [];
+        return mapApiStoryCategories(rawList as BackendStoryCategory[]);
+      } catch {
+        return [];
+      }
+    },
+    staleTime: 1000 * 60 * 2,
+    retry: false,
+  });
+
+  const storyCategories = useMemo<StoryItem[]>(
+    () => apiStories ?? [],
+    [apiStories],
+  );
 
   useEffect(() => {
     return () => {
@@ -67,139 +189,155 @@ export default function MagazineView() {
     }, 700);
   };
 
-  const hasMoreThanTen = STORIES.length > 10;
+  const hasMoreThanTen = storyCategories.length > 10;
 
   return (
     <div className="w-full">
       {/* ======================================================== */}
-      {/* 0. Top Editorial Category Banner (Above Stories) */}
+      {/* 0. Top Editorial Category Banner (Always Visible at Top) */}
       {/* ======================================================== */}
       <BlogHeroBanner />
 
-      {/* ======================================================== */}
-      {/* 1. Circular Stories / Destinations Bar (Swiper) */}
-      {/* ======================================================== */}
-      <div className="relative pt-6 pb-4">
-        <div className="relative flex items-center gap-2 sm:gap-3">
-          {/* Navigation Arrow Right (Previous in RTL) - shown only when > 10 stories */}
-          {hasMoreThanTen && (
-            <button
-              type="button"
-              onClick={() => swiperRef.current?.slidePrev()}
-              disabled={isBeginning}
-              aria-label="اسلاید قبلی"
-              className="flex size-8 shrink-0 items-center justify-center rounded-full text-zinc-600 transition hover:text-zinc-900 active:scale-95 disabled:cursor-default disabled:opacity-30 z-10"
-            >
-              <ChevronRight className="size-5" />
-            </button>
-          )}
+      {isArticlesView ? (
+        /* Paginated 4-Column Blog Cards Grid */
+        <BlogArticlesGridSection />
+      ) : (
+        <>
+          {/* ======================================================== */}
+          {/* 1. Circular Stories / Destinations Bar (Swiper) */}
+          {/* ======================================================== */}
+          {!storiesLoading && storyCategories.length === 0 ? (
+            <div className="mt-5 rounded-2xl border border-dashed border-zinc-200 bg-white px-5 py-4 text-center text-xs font-semibold text-zinc-400">
+              در حال حاضر استوری فعالی ثبت نشده است.
+            </div>
+          ) : storyCategories.length > 0 ? (
+          <div className="relative pb-2 pt-5 sm:pb-4 sm:pt-6">
+            <div className="relative flex items-center gap-1 sm:gap-3">
+              {/* Navigation Arrow Right (Previous in RTL) - hidden on mobile, visible on sm+ */}
+              {hasMoreThanTen && (
+                <button
+                  type="button"
+                  onClick={() => swiperRef.current?.slidePrev()}
+                  disabled={isBeginning}
+                  aria-label="اسلاید قبلی"
+                  className="z-10 hidden size-8 shrink-0 items-center justify-center rounded-full text-zinc-600 transition hover:text-zinc-900 active:scale-95 disabled:cursor-default disabled:opacity-30 sm:flex"
+                >
+                  <ChevronRight className="size-5" />
+                </button>
+              )}
 
-          {/* Swiper Stories Container */}
-          <div className="min-w-0 flex-1">
-            <Swiper
-              dir="rtl"
-              modules={[Navigation]}
-              speed={450}
-              spaceBetween={16}
-              slidesPerView={3.5}
-              breakpoints={{
-                480: { slidesPerView: 4.5, spaceBetween: 16 },
-                640: { slidesPerView: 6, spaceBetween: 18 },
-                768: { slidesPerView: 7, spaceBetween: 20 },
-                1024: { slidesPerView: 9, spaceBetween: 20 },
-                1280: { slidesPerView: 10, spaceBetween: 20 },
-              }}
-              onSwiper={(swiper) => {
-                swiperRef.current = swiper;
-                syncNavigationState(swiper);
-              }}
-              onSlideChange={syncNavigationState}
-              onResize={syncNavigationState}
-              className="!py-2"
-            >
-              {STORIES.map((story) => {
-                const isLoading = loadingStoryId === story.id;
-                const isOpen = selectedStoryId === story.id;
-                const isDashed = isLoading || isOpen;
+              {/* Swiper Stories Container */}
+              <div className="min-w-0 flex-1">
+                <Swiper
+                  dir="rtl"
+                  modules={[Navigation]}
+                  speed={450}
+                  spaceBetween={10}
+                  slidesPerView={3.6}
+                  breakpoints={{
+                    420: { slidesPerView: 4.3, spaceBetween: 12 },
+                    640: { slidesPerView: 6, spaceBetween: 18 },
+                    768: { slidesPerView: 7, spaceBetween: 20 },
+                    1024: { slidesPerView: 9, spaceBetween: 20 },
+                    1280: { slidesPerView: 10, spaceBetween: 20 },
+                  }}
+                  onSwiper={(swiper) => {
+                    swiperRef.current = swiper;
+                    syncNavigationState(swiper);
+                  }}
+                  onSlideChange={syncNavigationState}
+                  onResize={syncNavigationState}
+                  className="!py-1.5 sm:!py-2"
+                >
+                  {storyCategories.map((story) => {
+                    const isLoading = loadingStoryId === story.id;
+                    const isOpen = selectedStoryId === story.id;
+                    const isDashed = isLoading || isOpen;
 
-                return (
-                  <SwiperSlide key={story.id} className="select-none">
-                    <div
-                      onClick={() => handleStoryClick(story.id)}
-                      className="flex flex-col items-center gap-2 cursor-pointer focus:outline-none relative"
-                    >
-                      {/* Circular Image Container with Gap + SVG Stroke */}
-                      <div className="relative size-[68px] sm:size-[84px] rounded-full flex items-center justify-center">
-                        {/* Inner Image with clear white gap from outer stroke */}
-                        <div className="relative size-[calc(100%-14px)] overflow-hidden rounded-full bg-zinc-100 z-10">
-                          <Image
-                            fill
-                            sizes="(max-width: 768px) 68px, 84px"
-                            src={story.image}
-                            alt={story.title}
-                            className="object-cover"
-                          />
-                        </div>
-
-                        {/* SVG Stroke Ring with space around photo */}
-                        <svg
-                          className={`absolute inset-0 size-full z-20 pointer-events-none ${
-                            isLoading ? 'animate-[spin_2.5s_linear_infinite]' : ''
-                          }`}
-                          viewBox="0 0 100 100"
+                    return (
+                      <SwiperSlide key={story.id} className="select-none">
+                        <div
+                          onClick={() => handleStoryClick(story.id)}
+                          className="relative flex cursor-pointer flex-col items-center gap-1.5 focus:outline-none sm:gap-2"
                         >
-                          <circle
-                            cx="50"
-                            cy="50"
-                            r="47.5"
-                            fill="none"
-                            stroke="#ef4444"
-                            strokeWidth="3.2"
-                            strokeLinecap="round"
-                            strokeDasharray={isDashed ? '13 11.87' : undefined}
-                          />
-                        </svg>
-                      </div>
+                          {/* Circular Image Container with Gap + SVG Stroke */}
+                          <div className="relative flex size-[66px] items-center justify-center rounded-full sm:size-[84px]">
+                            {/* Inner Image with clear white gap from outer stroke */}
+                            <div className="relative z-10 size-[calc(100%-12px)] overflow-hidden rounded-full bg-zinc-100 sm:size-[calc(100%-14px)]">
+                              <Image
+                                fill
+                                sizes="(max-width: 768px) 66px, 84px"
+                                src={story.image}
+                                alt={story.title}
+                                referrerPolicy="no-referrer"
+                                className="object-cover"
+                              />
+                            </div>
 
-                      {/* City/Province Title */}
-                      <span className="text-xs font-bold text-center tracking-tight text-zinc-800 whitespace-nowrap">
-                        {story.title}
-                      </span>
-                    </div>
-                  </SwiperSlide>
-                );
-              })}
-            </Swiper>
+                            {/* SVG Stroke Ring with space around photo */}
+                            <svg
+                              className={`pointer-events-none absolute inset-0 z-20 size-full ${
+                                isLoading ? 'animate-[spin_2.5s_linear_infinite]' : ''
+                              }`}
+                              viewBox="0 0 100 100"
+                            >
+                              <circle
+                                cx="50"
+                                cy="50"
+                                r="47.5"
+                                fill="none"
+                                stroke="#ef4444"
+                                strokeWidth="3.2"
+                                strokeLinecap="round"
+                                strokeDasharray={isDashed ? '13 11.87' : undefined}
+                              />
+                            </svg>
+                          </div>
+
+                          {/* City/Province Title */}
+                          <span className="max-w-[76px] truncate text-center text-[11px] font-bold tracking-tight text-zinc-800 sm:max-w-[96px] sm:text-xs">
+                            {story.title}
+                          </span>
+                        </div>
+                      </SwiperSlide>
+                    );
+                  })}
+                </Swiper>
+              </div>
+
+              {/* Navigation Arrow Left (Next in RTL) - hidden on mobile, visible on sm+ */}
+              {hasMoreThanTen && (
+                <button
+                  type="button"
+                  onClick={() => swiperRef.current?.slideNext()}
+                  disabled={isEnd}
+                  aria-label="اسلاید بعدی"
+                  className="z-10 hidden size-8 shrink-0 items-center justify-center rounded-full text-zinc-600 transition hover:text-zinc-900 active:scale-95 disabled:cursor-default disabled:opacity-30 sm:flex"
+                >
+                  <ChevronLeft className="size-5" />
+                </button>
+              )}
+            </div>
           </div>
+          ) : null}
 
-          {/* Navigation Arrow Left (Next in RTL) - shown only when > 10 stories */}
-          {hasMoreThanTen && (
-            <button
-              type="button"
-              onClick={() => swiperRef.current?.slideNext()}
-              disabled={isEnd}
-              aria-label="اسلاید بعدی"
-              className="flex size-8 shrink-0 items-center justify-center rounded-full text-zinc-600 transition hover:text-zinc-900 active:scale-95 disabled:cursor-default disabled:opacity-30 z-10"
-            >
-              <ChevronLeft className="size-5" />
-            </button>
+          {/* 2. Popular Articles Section (Below Stories) */}
+          <PopularArticlesSection />
+
+          {/* 3. Engaging / Interesting Blogs Carousel Section */}
+          <InterestingBlogsSection />
+
+          {/* Story Modal Viewer */}
+          {storyCategories.length > 0 && (
+            <StoryModal
+              isOpen={selectedStoryId !== null}
+              initialStoryId={selectedStoryId ?? storyCategories[0].id}
+              onClose={() => setSelectedStoryId(null)}
+              stories={storyCategories}
+            />
           )}
-        </div>
-      </div>
-
-      {/* 2. Popular Articles Section (Below Stories) */}
-      <PopularArticlesSection />
-
-      {/* 3. Engaging / Interesting Blogs Carousel Section */}
-      <InterestingBlogsSection />
-
-      {/* Story Modal Viewer */}
-      <StoryModal
-        isOpen={selectedStoryId !== null}
-        initialStoryId={selectedStoryId || 1}
-        onClose={() => setSelectedStoryId(null)}
-        stories={STORIES}
-      />
+        </>
+      )}
     </div>
   );
 }

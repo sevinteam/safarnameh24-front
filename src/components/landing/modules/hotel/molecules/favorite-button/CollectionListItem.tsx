@@ -5,11 +5,20 @@ import loader from '@/styles/loader.module.css';
 import useCallReactions from './helpers/useCallReactions';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Gallery } from 'iconsax-react';
+import {
+  FallbackSavedArticle,
+  saveFallbackArticleToCollection,
+  useFallbackBlogFavorites,
+} from '@/utils/blogFavoriteFallback';
 
 type Props = {
   id: number;
   name: string;
   hotelId?: number;
+  itemId?: number;
+  itemType?: 'hotel' | 'article';
+  articleMeta?: Omit<FallbackSavedArticle, 'savedAt'>;
+  onSaved?: () => void;
   thumbnail: string;
   item_count: number;
   closeCollectionList: () => void;
@@ -21,24 +30,53 @@ export function CollectionListItem(props: Props) {
   const {
     name,
     hotelId,
+    itemId,
+    itemType = 'hotel',
+    articleMeta,
+    onSaved,
     thumbnail,
     item_count,
     id: collectionId,
     closeCollectionList,
   } = props;
 
+  const targetId = itemId ?? hotelId;
   const queryClient = useQueryClient();
-  const callReactions = useCallReactions();
+  const callReactions = useCallReactions(itemType);
+  const fallbackStore = useFallbackBlogFavorites();
+
+  const fallbackItems = fallbackStore[String(collectionId)] ?? [];
+  const totalCount = (item_count || 0) + fallbackItems.length;
+  const previewThumb = thumbnail || fallbackItems[0]?.thumbnail || '';
 
   const { mutate, status } = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
+      if (
+        itemType === 'article' &&
+        (typeof targetId !== 'number' || !Number.isFinite(targetId)) &&
+        articleMeta
+      ) {
+        saveFallbackArticleToCollection(collectionId, articleMeta);
+        return { fallback: true };
+      }
+
       return axiosInstance.post(`favorite/collections/${collectionId}/items/`, {
-        id: hotelId,
-        type: 'hotel',
+        id: targetId,
+        type: itemType,
       });
     },
     onSuccess: () => {
-      queryClient.refetchQueries({ queryKey: ['hotel-favorite-status'] });
+      if (itemType === 'article') {
+        queryClient.refetchQueries({ queryKey: ['article-favorite-status'] });
+      } else {
+        queryClient.refetchQueries({ queryKey: ['hotel-favorite-status'] });
+      }
+      queryClient.invalidateQueries({
+        queryKey: ['hotel-favorite-collections'],
+      });
+      queryClient.invalidateQueries({ queryKey: ['favorites', 'collections'] });
+      queryClient.invalidateQueries({ queryKey: ['favorites', 'list'] });
+      onSaved?.();
       closeCollectionList();
       callReactions({ type: 'success', context: 'favorite-saved' });
     },
@@ -50,11 +88,12 @@ export function CollectionListItem(props: Props) {
   return (
     <button onClick={() => mutate()} className="h-16 flex gap-4">
       <div className="relative bg-zinc-100 w-16 aspect-square flex-center overflow-hidden rounded-cs-10">
-        {thumbnail ? (
+        {previewThumb ? (
           <Image
             fill
-            src={thumbnail}
+            src={previewThumb}
             alt={name ? `تصویر مجموعه ${name}` : 'تصویر مجموعه علاقه‌مندی‌ها'}
+            referrerPolicy="no-referrer"
             className="full-size object-cover"
           />
         ) : (
@@ -66,9 +105,9 @@ export function CollectionListItem(props: Props) {
         <span className="max-w-48 text-zinc-800 font-bold truncate">
           {name}
         </span>
-        {item_count ? (
+        {totalCount ? (
           <div className="text-zinc-500 text-cs08 flex gap-1">
-            <span>{item_count}</span>
+            <span>{totalCount}</span>
             <span>مورد</span>
           </div>
         ) : (

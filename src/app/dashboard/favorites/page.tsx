@@ -6,6 +6,7 @@ import Collection from '@/components/dashboard/favorites/collection';
 import ErrorTable from '@/components/dashboard/api/errorTable';
 import EmptyTable from '@/components/dashboard/api/emptyTable';
 import { useApiQuery } from '@/hooks/dashboard/useApiQuery';
+import { useFallbackBlogFavorites } from '@/utils/blogFavoriteFallback';
 
 type RawCollectionItem = {
   id: number | string;
@@ -18,6 +19,7 @@ type RawCollectionItem = {
 
 export default function DashboardFavoritesPage(): ReactNode {
   const [deleteState, setDeleteState] = useState<boolean>(false);
+  const fallbackStore = useFallbackBlogFavorites();
 
   const getData = useApiQuery<any>({
     url: '/favorite/collections/',
@@ -44,9 +46,13 @@ export default function DashboardFavoritesPage(): ReactNode {
       : Array.isArray(item?.images)
         ? item.images
         : [];
+    const fallbackThumbs = (fallbackStore[String(item.id)] ?? [])
+      .map((article) => article.thumbnail)
+      .filter(Boolean);
+    const mergedThumbs = [...sourceThumbs, ...fallbackThumbs];
 
     const images = [0, 1, 2].map(
-      (idx) => sourceThumbs[idx] || 'EmptyCollectionImage',
+      (idx) => mergedThumbs[idx] || 'EmptyCollectionImage',
     );
 
     return {

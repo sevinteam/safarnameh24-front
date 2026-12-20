@@ -23,6 +23,10 @@ export async function GET() {
       loc: `${SITE_URL}/images-sitemap.xml`,
       lastmod,
     },
+    {
+      loc: `${SITE_URL}/blog-sitemap.xml`,
+      lastmod,
+    },
   ]);
 
   return new NextResponse(xml, {

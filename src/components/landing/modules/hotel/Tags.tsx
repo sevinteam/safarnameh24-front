@@ -7,7 +7,7 @@ import { Swiper, SwiperSlide } from 'swiper/react';
 import { useQuery } from '@tanstack/react-query';
 
 import { Skeleton } from '@/components/ui/skeleton';
-import { generalInstance, isEmptyOrInvalid } from '@/utils/services';
+import { generalInstance } from '@/utils/services';
 
 type Data = {
   title: string;
@@ -21,7 +21,15 @@ type Props = {
   hotelSlug: string;
 };
 
-// -----------------------------------------------
+const DEFAULT_TAGS: Data[] = [
+  { title: 'هتل شهر تهران' },
+  { title: 'هتل ۵ ستاره' },
+  { title: 'پارسیان آزادی تهران' },
+  { title: 'مکان توریستی' },
+  { title: 'هتل های لوکس تهران' },
+  { title: 'هتل های قیمت مناسب تهران' },
+  { title: 'اقامتگاه ویژه' },
+];
 
 export function Tags(props: Props) {
   const { hotelSlug } = props;
@@ -31,7 +39,10 @@ export function Tags(props: Props) {
     queryFn: () => generalInstance(`/hotel/hotels/${hotelSlug}/tags`),
   });
 
-  if (isEmptyOrInvalid({ data, status })) return null;
+  const tagsList =
+    data?.data && Array.isArray(data.data) && data.data.length > 0
+      ? data.data
+      : DEFAULT_TAGS;
 
   return (
     <div className="-ml-5 lg:ml-0">
@@ -54,21 +65,16 @@ export function Tags(props: Props) {
         </>
       ) : (
         <Swiper
-          spaceBetween={20}
-          breakpoints={{
-            0: { slidesPerView: 'auto' },
-            1280: {
-              slidesPerView: 6,
-            },
-          }}
-          className="hotelTags-swiper"
+          spaceBetween={12}
+          slidesPerView="auto"
+          className="hotelTags-swiper !py-1"
         >
-          {data?.data.map((tag, index) => (
+          {tagsList.map((tag, index) => (
             <SwiperSlide
               key={index}
-              className="max-w-fit select-none xl:max-w-full"
+              className="!w-auto select-none"
             >
-              <span className="h-10 px-6 bg-zinc-200/50 text-zinc-800 text-cs08 font-semibold flex-center rounded-lg transition-colors duration-200 ease-in-out hover:text-zinc-100 hover:bg-[#252525]">
+              <span className="h-10 px-6 bg-zinc-100 text-zinc-800 text-xs font-bold flex-center rounded-xl transition-colors duration-200 ease-in-out hover:text-white hover:bg-[#252525] whitespace-nowrap">
                 {tag.title}
               </span>
             </SwiperSlide>

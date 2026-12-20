@@ -99,6 +99,8 @@ export default function SeoKpiCards({ summary, domainChecks }: Props) {
           <span>·</span>
           <span>هتل: <strong>{toFaNum(domainChecks.hotelSitemapCount)}</strong></span>
           <span>·</span>
+          <span>وبلاگ: <strong>{toFaNum(domainChecks.blogSitemapCount)}</strong></span>
+          <span>·</span>
           <span>تصاویر: <strong>{toFaNum(domainChecks.imagesSitemapCount)}</strong></span>
           <span>·</span>
           <span>صفحات: <strong>{toFaNum(domainChecks.pagesSitemapCount)}</strong></span>

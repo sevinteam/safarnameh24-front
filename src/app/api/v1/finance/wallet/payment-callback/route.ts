@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const BACKEND_WALLET_CALLBACK =
-  'https://cps.zarvantrip.com/api/v1/finance/wallet/payment-callback/';
+const BACKEND_WALLET_CALLBACK = 'https://cps.zarvantrip.com/api/v1/finance/wallet/payment-callback/';
 
 async function forwardWalletCallback(req: NextRequest, method: 'GET' | 'POST') {
   try {

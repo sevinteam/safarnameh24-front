@@ -15,6 +15,10 @@ import Blog from '@/components/dashboard/favoritesId/blog';
 import { Skeleton } from '@/components/ui/skeleton';
 import IconsaxIcons from '@/components/icons/iconsaxIcons';
 import DeleteItemDialog from '@/components/dashboard/favoritesId/dialog/deleteItemDialog';
+import {
+  removeFallbackArticleFromCollection,
+  useFallbackBlogFavorites,
+} from '@/utils/blogFavoriteFallback';
 
 // Creating and exporting favorites (single one , with id) page as default
 export default function FavoritesPage(): ReactNode {
@@ -29,6 +33,9 @@ export default function FavoritesPage(): ReactNode {
   const [savedType, setSavedType] = useState<'savedHotels' | 'savedBlogs'>(
     'savedHotels',
   );
+  const fallbackStore = useFallbackBlogFavorites();
+  const collectionKey = Array.isArray(id) ? id[0] : String(id ?? '');
+  const fallbackBlogs = fallbackStore[collectionKey] ?? [];
 
   // Fetching the data
   const getData = useApiQuery<GETFavoritesSingle>({
@@ -49,11 +56,26 @@ export default function FavoritesPage(): ReactNode {
     handleRefetch();
   }, [paginationNumber]);
 
+  const backendItems = getData.data?.results?.items ?? [];
+  const backendBlogs = backendItems.filter((item) => item.type === 'article');
+  const existingSlugs = new Set(backendBlogs.map((item) => item.slug));
+  const mergedFallbackBlogs = fallbackBlogs.filter(
+    (item) => !existingSlugs.has(item.slug),
+  );
+
   const itemToRender = !getData.data
     ? []
     : savedType === 'savedHotels'
-      ? getData.data.results.items.filter((item) => item.type === 'hotel')
-      : getData.data.results.items.filter((item) => item.type === 'article');
+      ? backendItems.filter((item) => item.type === 'hotel')
+      : backendBlogs;
+
+  const effectiveCount =
+    (getData.data?.count ?? 0) + mergedFallbackBlogs.length;
+  const hasBlogsToRender =
+    savedType === 'savedBlogs' &&
+    (itemToRender.length > 0 || mergedFallbackBlogs.length > 0);
+  const hasHotelsToRender =
+    savedType === 'savedHotels' && itemToRender.length > 0;
 
   // Returning JSX
   return (
@@ -70,7 +92,7 @@ export default function FavoritesPage(): ReactNode {
       ) : getData.isError ? (
         <ErrorTable refetch={getData.refetch} />
       ) : !getData.isError && !getData.isLoading && getData.data ? (
-        getData.data.count === 0 ? (
+        effectiveCount === 0 ? (
           <EmptyTable
             className="lg:col-span-4 col-span-1 lg:bg-transparent border-none"
             title="هیچ آیتمی فعلا ندارید!"
@@ -83,7 +105,7 @@ export default function FavoritesPage(): ReactNode {
               loading={false}
               onChange={setSavedType}
             />
-            {itemToRender.length === 0 ? (
+            {!(hasHotelsToRender || hasBlogsToRender) ? (
               <EmptyTable
                 className="lg:col-span-4 col-span-1 lg:bg-transparent border-none"
                 title="هیچ آیتمی فعلا ندارید!"
@@ -145,9 +167,10 @@ export default function FavoritesPage(): ReactNode {
                     ) : savedType === 'savedBlogs' &&
                       item.type === 'article' ? (
                       <Blog
-                        key={index}
+                        key={`backend-blog-${item.id}-${index}`}
                         desc={item.summary}
                         actualId={item.id}
+                        slug={item.slug}
                         onLikeClick={() => {
                           setDeleteDialogOpened(true);
                           setDeleteDialogId(item.actual_id);
@@ -160,6 +183,24 @@ export default function FavoritesPage(): ReactNode {
                       false
                     ),
                   )}
+                  {savedType === 'savedBlogs' &&
+                    mergedFallbackBlogs.map((item, idx) => (
+                      <Blog
+                        key={`fallback-blog-${item.slug}-${idx}`}
+                        desc={item.summary}
+                        actualId={idx + 1}
+                        slug={item.slug}
+                        onLikeClick={() => {
+                          removeFallbackArticleFromCollection(
+                            collectionKey,
+                            item.slug,
+                          );
+                        }}
+                        createdAt={item.publishedDate || item.savedAt}
+                        image={item.thumbnail}
+                        title={item.title}
+                      />
+                    ))}
                 </div>
                 {getData.data.count > 18 && (
                   <div className="flex items-center lg:justify-end justify-center">

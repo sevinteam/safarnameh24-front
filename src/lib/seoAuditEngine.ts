@@ -12,6 +12,7 @@ import {
 } from '@/lib/seo';
 import { findPopularCity } from '@/lib/seo-cities';
 import type {
+  BlogArticleSeoRow,
   CityCoverageRow,
   HotelSampleSeoRow,
   ProbeResult,
@@ -29,6 +30,55 @@ type HotelSeoApi = {
   canonical_url?: string;
   no_index?: boolean;
 };
+
+type BlogSeoMetaApi = {
+  title_tag?: string | null;
+  description?: string | null;
+  focus_keyword?: string | null;
+  canonical_url?: string | null;
+  og_image?: string | null;
+  no_index?: boolean;
+  schema_type?: string | null;
+  sitemap_priority?: number | string | null;
+  faq_schema?: Array<{ question?: string; answer?: string }> | null;
+};
+
+type BlogArticleAuditApi = {
+  slug?: string;
+  title?: string;
+  thumbnail?: string | null;
+  image?: string | null;
+  category?: { title?: string } | string | null;
+  seo_meta?: BlogSeoMetaApi | null;
+};
+
+async function fetchBlogArticlesForAudit(): Promise<BlogArticleAuditApi[]> {
+  const dedicated = await fetchBackendJson<
+    BlogArticleAuditApi[] | { results?: BlogArticleAuditApi[]; data?: BlogArticleAuditApi[] }
+  >('/blog/sitemap/', 180, 3500);
+
+  const list = Array.isArray(dedicated)
+    ? dedicated
+    : Array.isArray(dedicated?.results)
+      ? dedicated.results
+      : Array.isArray(dedicated?.data)
+        ? dedicated.data
+        : null;
+
+  if (list && list.length > 0) return list;
+
+  const fallback = await fetchBackendJson<
+    BlogArticleAuditApi[] | { results?: BlogArticleAuditApi[]; data?: BlogArticleAuditApi[] }
+  >('/blog/articles/?page_size=100', 180, 3500);
+
+  return Array.isArray(fallback)
+    ? fallback
+    : Array.isArray(fallback?.results)
+      ? fallback.results
+      : Array.isArray(fallback?.data)
+        ? fallback.data
+        : [];
+}
 
 /**
  * پروب زنده یک مسیر روی سرور لوکال با شبیه‌سازی Host (برای بررسی zarvantrip.com vs dev.zarvantrip.com)
@@ -163,9 +213,18 @@ export async function probeLivePath(rawPath: string, rawHost: string): Promise<P
   }
 }
 
+type BlogAuditStats = {
+  total: number;
+  withSeo: number;
+  missingImage: number;
+  noIndex: number;
+  homeSeoConfigured: boolean;
+};
+
 function buildDeepGaps(
   nonPersianHotelsCount: number,
   hotelsMissingImageCount: number,
+  blogStats: BlogAuditStats,
 ): SeoGapItem[] {
   return [
     {
@@ -322,12 +381,80 @@ function buildDeepGaps(
       fileTarget: 'src/components/landing/modules/home/HeroSection.tsx',
       affectedUrls: ['/'],
     },
+    {
+      id: 'gap-blog-sitemap-implemented',
+      title: 'سایت‌مپ اختصاصی مقالات وبلاگ (blog-sitemap.xml) — پیاده‌سازی‌شده',
+      category: 'schema',
+      status: 'optimized',
+      priority: 'critical',
+      whatIsMissing:
+        'روت /blog-sitemap.xml مستقیماً از /blog/sitemap/ جنگو (با Fallback روی /blog/articles/) تغذیه می‌شود، مقالات no_index را حذف کرده و تگ‌های image:image، priority و changefreq را تولید و در sitemap.xml و robots.ts ثبت می‌کند.',
+      whyItMatters:
+        'کشف سریع مقالات تازه منتشرشده توسط Googlebot و ایندکس تصاویر شاخص آن‌ها در Google Images و نتایج جستجو.',
+      howToFix: 'ثبت https://zarvantrip.com/sitemap.xml (یا جداگانه /blog-sitemap.xml) در Google Search Console.',
+      fileTarget: 'src/app/blog-sitemap.xml/route.ts & src/app/sitemap.xml/route.ts & src/app/robots.ts',
+      affectedUrls: ['/blog-sitemap.xml', '/blog'],
+    },
+    {
+      id: 'gap-blog-seo-meta-backend',
+      title: 'پوشش متادیتای اختصاصی مقالات وبلاگ در جنگو (BlogSEOMeta)',
+      category: 'content',
+      status:
+        blogStats.total > 0 && blogStats.withSeo < blogStats.total
+          ? 'incomplete'
+          : 'optimized',
+      priority: 'high',
+      whatIsMissing:
+        blogStats.total === 0
+          ? 'زیرساخت اتصال صفحه /blog و /blog/[slug] به مدل BlogSEOMeta جنگو کامل است؛ پس از انتشار اولین مقالات در پنل ادمین، پوشش متادیتای هر مقاله اینجا پایش می‌شود.'
+          : blogStats.withSeo < blogStats.total
+            ? `${blogStats.total - blogStats.withSeo} مقاله از ${blogStats.total} مقاله منتشرشده فاقد رکورد BlogSEOMeta اختصاصی در پنل ادمین جنگو هستند.`
+            : `تمامی ${blogStats.total} مقاله منتشرشده دارای متادیتای اختصاصی BlogSEOMeta (عنوان، توضیحات، کانونیکال و اسکیما) هستند.`,
+      whyItMatters:
+        'کنترل دقیق title_tag، description، focus_keyword، OpenGraph، Twitter Card، canonical_url و FAQPage مستقیماً از پنل ادمین بدون نیاز به تغییر کد فرانت.',
+      howToFix: 'تکمیل بخش Inline تنظیمات سئوی مقاله در پنل ادمین جنگو (/admin/blog/article/).',
+      fileTarget: 'src/app/(landing)/blog/[slug]/page.tsx & src/app/(landing)/blog/page.tsx',
+      affectedUrls: ['/blog'],
+    },
+    {
+      id: 'gap-blog-images-coverage',
+      title: 'تصویر شاخص و تصویر OpenGraph مقالات وبلاگ',
+      category: 'content',
+      status: blogStats.missingImage > 0 ? 'incomplete' : 'optimized',
+      priority: 'high',
+      whatIsMissing:
+        blogStats.missingImage > 0
+          ? `${blogStats.missingImage} مقاله منتشرشده بدون تصویر شاخص یا OG Image ثبت شده‌اند.`
+          : blogStats.total > 0
+            ? 'تمام مقالات منتشرشده دارای تصویر شاخص معتبر برای نمایش در سایت‌مپ تصاویر و کارت شبکه‌های اجتماعی هستند.'
+            : 'آماده بررسی پس از انتشار مقالات واقعی در بک‌اند.',
+      whyItMatters:
+        'اشتراک‌گذاری مقاله در تلگرام، واتساپ، ایکس و نمایش در Google Discover نیازمند تصویر شاخص باکیفیت و og_image_alt فارسی است.',
+      howToFix: 'بارگذاری تصویر پیش‌نمایش و og_image_file در فرم مقاله پنل ادمین جنگو.',
+      fileTarget: 'src/app/blog-sitemap.xml/route.ts & src/app/(landing)/blog/[slug]/page.tsx',
+      affectedUrls: ['/blog-sitemap.xml'],
+    },
+    {
+      id: 'gap-blog-tinymce-toc-fonts',
+      title: 'ساختار معنایی TinyMCE، فهرست عناوین خودکار (TOC) و حذف کامل دیتای فیک',
+      category: 'technical',
+      status: 'optimized',
+      priority: 'medium',
+      whatIsMissing:
+        'تمام دیتای فیک وبلاگ (استوری، دسته‌ها، محبوب‌ها، آرشیو، بدنه، گالری، تگ‌ها و مقالات مشابه) حذف شده و محتوای TinyMCE با DOMPurify، استخراج خودکار h2/h3 برای TOC و پشتیبانی ۲۰ فونت فارسی رندر می‌شود؛ اسلاگ ناموجود کد ۴۰۴ واقعی برمی‌گرداند.',
+      whyItMatters:
+        'جلوگیری از ایندکس محتوای ساختگی/تکراری (Soft 404)، تقویت ساختار هدینگ‌ها برای گوگل و افزایش زمان ماندگاری کاربر (Dwell Time).',
+      howToFix: 'در مقالات جدید از تیترهای H2 و H3 داخل TinyMCE برای ساخت خودکار TOC استفاده کنید.',
+      fileTarget: 'src/components/landing/modules/tourism-magazine/BlogArticleDetailContent.tsx',
+      affectedUrls: ['/blog'],
+    },
   ];
 }
 
 function buildAuditIssues(
   nonPersianHotelsCount: number,
   hotelsMissingImageCount: number,
+  blogStats: BlogAuditStats,
 ): SeoAuditIssue[] {
   return [
     {
@@ -464,6 +591,88 @@ function buildAuditIssues(
       affectedUrls: ['/'],
       metricLabel: 'بهینه‌سازی سرعت',
     },
+    {
+      id: 'blog-sitemap-active',
+      severity: 'pass',
+      category: 'sitemaps',
+      fixStatus: 'fixed',
+      employerTitle: 'ساخت و ثبت سایت‌مپ اختصاصی مقالات وبلاگ (blog-sitemap.xml)',
+      employerSummary:
+        'تمام مقالات منتشرشده و قابل ایندکس وبلاگ به‌همراه تصویر شاخص به‌طور خودکار در سایت‌مپ گوگل قرار می‌گیرند.',
+      employerImpact: 'ایندکس سریع‌تر مقالات جدید و جذب ترافیک ارگانیک از جستجوی متنی و تصویری گوگل.',
+      devTitle: 'Dynamic /blog-sitemap.xml wired to /blog/sitemap/ with /blog/articles/ fallback & robots allow rules',
+      devDetails:
+        'روت src/app/blog-sitemap.xml/route.ts در src/app/sitemap.xml/route.ts و src/app/robots.ts ثبت شده و مقالات no_index را حذف می‌کند.',
+      filePaths: ['src/app/blog-sitemap.xml/route.ts', 'src/app/sitemap.xml/route.ts', 'src/app/robots.ts'],
+      affectedUrls: ['/blog-sitemap.xml', '/sitemap.xml'],
+      metricLabel: `${blogStats.total - blogStats.noIndex} مقاله در سایت‌مپ`,
+    },
+    {
+      id: 'blog-real-api-404-integrity',
+      severity: 'pass',
+      category: 'indexing',
+      fixStatus: 'fixed',
+      employerTitle: 'حذف کامل دیتای فیک وبلاگ و اعمال کد ۴۰۴ واقعی برای مقالات ناموجود',
+      employerSummary:
+        'تمامی اطلاعات ساختگی از صفحات مجله گردشگری پاک شد تا فقط محتوای واقعی پنل ادمین نمایش داده شود.',
+      employerImpact: 'جلوگیری از خطای Soft 404 و جلوگیری از ایندکس متن‌های تستی و نامعتبر در گوگل.',
+      devTitle: 'Removed all mock blog fallbacks and enforce Next.js notFound() in /blog/[slug]/page.tsx',
+      devDetails:
+        'در صفحه جزئیات مقاله در صورت نبود مقاله در API، تابع notFound() فراخوانی شده و متای robots: noindex, nofollow اعمال می‌شود.',
+      filePaths: [
+        'src/app/(landing)/blog/[slug]/page.tsx',
+        'src/components/landing/modules/tourism-magazine/BlogArticleDetailContent.tsx',
+        'src/components/landing/modules/tourism-magazine/BlogArticleDetailHero.tsx',
+      ],
+      affectedUrls: ['/blog'],
+      metricLabel: '۴۰۴ واقعی فعال',
+    },
+    {
+      id: 'blog-home-seo-status',
+      severity: blogStats.homeSeoConfigured ? 'pass' : 'warning',
+      category: 'metadata',
+      fixStatus: blogStats.homeSeoConfigured ? 'fixed' : 'action_needed',
+      employerTitle: 'وضعیت سئوی صفحه اصلی مجله گردشگری (/blog) در بک‌اند',
+      employerSummary: blogStats.homeSeoConfigured
+        ? 'متادیتای صفحه اصلی مجله گردشگری مستقیماً از پنل ادمین جنگو خوانده می‌شود.'
+        : 'صفحه اصلی مجله فعلاً از متادیتای پیش‌فرض استاندارد فرانت استفاده می‌کند و می‌توانید از جنگو آن را اختصاصی کنید.',
+      employerImpact: 'امکان بهینه‌سازی عنوان، توضیحات و OG صفحه /blog از پنل مدیریت بدون تغییر کد.',
+      devTitle: 'Dynamic generateMetadata on /blog/page.tsx connected to GET /blog/seo/',
+      devDetails:
+        'در پنل ادمین جنگو یک رکورد BlogSEOMeta با تیک is_blog_home=True بسازید تا در /blog اعمال شود.',
+      filePaths: ['src/app/(landing)/blog/page.tsx'],
+      affectedUrls: ['/blog'],
+      metricLabel: blogStats.homeSeoConfigured ? 'متصل به جنگو' : 'پیش‌فرض فرانت',
+    },
+    {
+      id: 'blog-articles-seo-coverage',
+      severity:
+        blogStats.total > 0 && blogStats.withSeo < blogStats.total
+          ? 'warning'
+          : 'pass',
+      category: 'metadata',
+      fixStatus:
+        blogStats.total > 0 && blogStats.withSeo < blogStats.total
+          ? 'action_needed'
+          : 'fixed',
+      employerTitle: 'پوشش متادیتای سئوی مقالات وبلاگ (BlogSEOMeta)',
+      employerSummary:
+        blogStats.total === 0
+          ? 'هنوز مقاله منتشرشده‌ای در بک‌اند ثبت نشده است؛ اتصال سئوی مقالات آماده است.'
+          : blogStats.withSeo < blogStats.total
+            ? `${blogStats.withSeo} از ${blogStats.total} مقاله منتشرشده دارای سئوی اختصاصی ثبت‌شده در ادمین هستند.`
+            : `تمامی ${blogStats.total} مقاله منتشرشده دارای سئوی اختصاصی در جنگو هستند.`,
+      employerImpact: 'افزایش CTR و نمایش Rich Snippet (Article / FAQPage) برای مقالات در گوگل.',
+      devTitle: 'BlogSEOMeta mapped to Next.js Metadata API & JSON-LD @graph (Article/BlogPosting/HowTo/FAQPage)',
+      devDetails:
+        'در src/app/(landing)/blog/[slug]/page.tsx فیلدهای seo_meta به generateMetadata و اسکیمای JSON-LD متصل شده‌اند.',
+      filePaths: ['src/app/(landing)/blog/[slug]/page.tsx'],
+      affectedUrls: ['/blog'],
+      metricLabel:
+        blogStats.total === 0
+          ? 'در انتظار انتشار مقاله'
+          : `${blogStats.withSeo} از ${blogStats.total} دارای سئو`,
+    },
   ];
 }
 
@@ -473,15 +682,19 @@ export async function runSeoAudit(forceRefresh = false): Promise<SeoAuditReport>
   }
 
   const startedAt = Date.now();
-  const [citiesRaw, hotelsRaw, slugProbes] = await Promise.all([
+  const [citiesRaw, hotelsRaw, blogRaw, blogHomeSeo, slugProbes] = await Promise.all([
     fetchAllCitiesForSeo(),
     fetchAllHotelsForSitemap(),
+    fetchBlogArticlesForAudit(),
+    fetchBackendJson<BlogSeoMetaApi>('/blog/seo/', 180, 2500),
     Promise.all([
       probeLivePath('/', 'zarvantrip.com'),
       probeLivePath('/', 'dev.zarvantrip.com'),
       probeLivePath('/hotel/tehran', 'zarvantrip.com'),
       probeLivePath('/hotel/pirooz', 'zarvantrip.com'),
       probeLivePath('/hotel/zibatehranhotel', 'zarvantrip.com'),
+      probeLivePath('/blog', 'zarvantrip.com'),
+      probeLivePath('/blog-sitemap.xml', 'zarvantrip.com'),
     ]),
   ]);
 
@@ -574,14 +787,58 @@ export async function runSeoAudit(forceRefresh = false): Promise<SeoAuditReport>
     };
   });
 
+  const blogArticles: BlogArticleSeoRow[] = blogRaw
+    .filter((item) => Boolean(item?.slug && item?.title))
+    .map((item) => {
+      const slug = String(item.slug);
+      const seo = item.seo_meta ?? null;
+      const rawCat = item.category;
+      const categoryTitle =
+        (typeof rawCat === 'object' && rawCat?.title) ||
+        (typeof rawCat === 'string' && rawCat) ||
+        '—';
+      const hasSeoMeta = Boolean(seo && (seo.title_tag?.trim() || seo.description?.trim()));
+      const rawPriority = Number(seo?.sitemap_priority);
+      const sitemapPriority = Number.isFinite(rawPriority)
+        ? Math.min(1, Math.max(0, rawPriority))
+        : 0.8;
+
+      return {
+        slug,
+        title: String(item.title),
+        categoryTitle,
+        hasImage: Boolean(seo?.og_image || item.thumbnail || item.image),
+        hasSeoMeta,
+        hasTitleTag: Boolean(seo?.title_tag?.trim()),
+        hasDescription: Boolean(seo?.description?.trim()),
+        hasFocusKeyword: Boolean(seo?.focus_keyword?.trim()),
+        hasCanonical: Boolean(seo?.canonical_url?.trim()),
+        hasFaqSchema: Boolean(Array.isArray(seo?.faq_schema) && seo.faq_schema.length > 0),
+        noIndex: Boolean(seo?.no_index),
+        schemaType: seo?.schema_type?.trim() || 'BlogPosting',
+        sitemapPriority,
+        url: `${SITE_URL}/blog/${encodeURIComponent(slug)}`,
+      };
+    });
+
+  const blogStats: BlogAuditStats = {
+    total: blogArticles.length,
+    withSeo: blogArticles.filter((b) => b.hasSeoMeta).length,
+    missingImage: blogArticles.filter((b) => !b.hasImage).length,
+    noIndex: blogArticles.filter((b) => b.noIndex).length,
+    homeSeoConfigured: Boolean(
+      blogHomeSeo && (blogHomeSeo.title_tag?.trim() || blogHomeSeo.description?.trim()),
+    ),
+  };
+
   const nonPersianCities = cities.filter((c) => !c.hasPersianName).length;
   const nonPersianHotels = hotelsRaw.filter((h) => !hasPersianText(h.name)).length;
   const hotelsMissingImage = hotelsRaw.filter((h) => !h.main_image).length;
   const configuredCitySeoCount = cities.filter((c) => c.backendSeoStatus === 'configured').length;
   const sampledHotelsWithSeo = sampledHotels.filter((h) => h.hasSeoEndpoint).length;
 
-  const gaps = buildDeepGaps(nonPersianHotels, hotelsMissingImage);
-  const issues = buildAuditIssues(nonPersianHotels, hotelsMissingImage);
+  const gaps = buildDeepGaps(nonPersianHotels, hotelsMissingImage, blogStats);
+  const issues = buildAuditIssues(nonPersianHotels, hotelsMissingImage, blogStats);
 
   const criticalCount = issues.filter((i) => i.severity === 'critical').length;
   const warningCount = issues.filter((i) => i.severity === 'warning').length;
@@ -626,6 +883,11 @@ export async function runSeoAudit(forceRefresh = false): Promise<SeoAuditReport>
       hotelsMissingImage,
       nonPersianCities,
       nonPersianHotels,
+      totalBlogArticles: blogStats.total,
+      blogArticlesWithSeo: blogStats.withSeo,
+      blogArticlesMissingImage: blogStats.missingImage,
+      blogArticlesNoIndex: blogStats.noIndex,
+      blogHomeSeoConfigured: blogStats.homeSeoConfigured,
       criticalCount,
       warningCount,
       passCount,
@@ -641,6 +903,7 @@ export async function runSeoAudit(forceRefresh = false): Promise<SeoAuditReport>
       hotelSitemapCount: hotelsRaw.length,
       pagesSitemapCount: 7,
       imagesSitemapCount: hotelsWithImagesCount,
+      blogSitemapCount: Math.max(0, blogStats.total - blogStats.noIndex),
     },
     charts: {
       hotelsByCity: cities
@@ -695,6 +958,7 @@ export async function runSeoAudit(forceRefresh = false): Promise<SeoAuditReport>
     gaps,
     cities,
     sampledHotels,
+    blogArticles,
   };
 
   cachedAudit = {

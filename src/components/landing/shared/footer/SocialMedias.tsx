@@ -1,12 +1,12 @@
 'use client';
 
+import { Facebook } from 'lucide-react';
 import {
-  FaFacebook,
-  FaLinkedin,
-  FaTelegram,
-  FaWhatsapp,
-  FaInstagram,
-} from 'react-icons/fa';
+  ICInstagram,
+  ICLinkdin,
+  ICTelegram,
+  ICWhatsApp,
+} from '@/components/icons';
 
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
@@ -50,25 +50,28 @@ export default function SocialMedias() {
         ) : (
           data?.data
             .filter((item) => item.show_in_footer)
-            .map((item, index) => (
-              <Link
-                key={index}
-                href={item.link}
-                className="bg-zinc-100 w-full flex-center rounded-cs-10 transition-colors ease-in-out duration-200 hover:bg-zinc-200/70"
-              >
-                {item.type === 'instagram' ? (
-                  <FaInstagram size={28} color="#222" />
-                ) : item.type === 'telegram' ? (
-                  <FaTelegram size={28} color="#222" />
-                ) : item.type === 'facebook' ? (
-                  <FaFacebook size={28} color="#222" />
-                ) : item.type === 'whatsapp' ? (
-                  <FaWhatsapp size={28} color="#222" />
-                ) : (
-                  <FaLinkedin size={28} color="#222" />
-                )}
-              </Link>
-            ))
+            .map((item, index) => {
+              const socialType = item.type?.toLowerCase();
+              return (
+                <Link
+                  key={index}
+                  href={item.link}
+                  className="bg-zinc-100 w-full flex-center rounded-cs-10 transition-colors ease-in-out duration-200 hover:bg-zinc-200/70"
+                >
+                  {socialType === 'instagram' ? (
+                    <ICInstagram className="size-6" />
+                  ) : socialType === 'telegram' ? (
+                    <ICTelegram className="size-6" />
+                  ) : socialType === 'facebook' ? (
+                    <Facebook size={24} className="text-[#454545]" />
+                  ) : socialType === 'whatsapp' ? (
+                    <ICWhatsApp className="size-6" />
+                  ) : (
+                    <ICLinkdin className="size-6" />
+                  )}
+                </Link>
+              );
+            })
         )}
       </div>
     </div>
