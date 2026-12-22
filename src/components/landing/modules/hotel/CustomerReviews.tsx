@@ -128,7 +128,7 @@ export function CustomerReviews(props: Props) {
       ) : reviewsList.length ? (
         <div className="grid gap-6 lg:grid-cols-[1fr_2fr] lg:gap-8">
           <div className="min-w-0 lg:h-[30rem]">
-            <ReviewsAverage hotelSlug={hotelSlug} />
+            <ReviewsAverage hotelSlug={hotelSlug} reviews={reviewsList} />
           </div>
           <div className="min-w-0">
             <Reviews reviews={paginatedReviews} />

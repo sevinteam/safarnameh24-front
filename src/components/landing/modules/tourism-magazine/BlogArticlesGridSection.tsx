@@ -241,7 +241,7 @@ export default function BlogArticlesGridSection() {
           ordering: '-published_date,-id',
         };
         if (effectiveCategorySlug) params.category = effectiveCategorySlug;
-        if (searchQuery) params.q = searchQuery;
+        if (searchQuery) params.search = searchQuery;
 
         const response = await generalInstance.get('/blog/articles/', {
           params,

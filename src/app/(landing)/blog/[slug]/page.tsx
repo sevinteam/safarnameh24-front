@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import {
@@ -5,6 +6,7 @@ import {
   SITE_NAME,
   SITE_URL,
   fetchBackendJson,
+  safeDecode,
   toHttpsUrl,
 } from '@/lib/seo';
 import BlogArticleDetailHero from '@/components/landing/modules/tourism-magazine/BlogArticleDetailHero';
@@ -154,11 +156,14 @@ function resolveSchemaType(raw?: string | null): string {
   return 'BlogPosting';
 }
 
-async function fetchArticleWithSeo(slug: string): Promise<{
+const fetchArticleWithSeo = cache(async function fetchArticleWithSeo(
+  slug: string,
+): Promise<{
   article: BackendArticleDetail | null;
   seo: BackendBlogSeoMeta | null;
 }> {
-  const encodedSlug = encodeURIComponent(slug);
+  const decodedSlug = safeDecode(slug);
+  const encodedSlug = encodeURIComponent(decodedSlug);
   const article = await fetchBackendJson<BackendArticleDetail>(
     `/blog/articles/${encodedSlug}/`,
     300,
@@ -175,7 +180,7 @@ async function fetchArticleWithSeo(slug: string): Promise<{
       2500,
     ));
   return { article, seo };
-}
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -188,8 +193,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
   }
 
+  const decodedSlug = safeDecode(slug);
   const canonicalUrl =
-    seo?.canonical_url?.trim() || `${SITE_URL}/blog/${encodeURIComponent(slug)}`;
+    seo?.canonical_url?.trim() || `${SITE_URL}/blog/${encodeURIComponent(decodedSlug)}`;
 
   const articleTitle = article.title.trim();
   const title =
@@ -328,9 +334,10 @@ export default async function BlogDetailPage({ params }: Props) {
   const viewCount = backendArticle.view_count ?? backendArticle.views;
   const publishedDate = backendArticle.published_date || undefined;
   const modifiedDate = backendArticle.updated || publishedDate;
+  const decodedSlug = safeDecode(slug);
   const canonicalUrl =
-    seo?.canonical_url?.trim() || `${SITE_URL}/blog/${encodeURIComponent(slug)}`;
-  const shareUrl = `${SITE_URL}/blog/${slug}`;
+    seo?.canonical_url?.trim() || `${SITE_URL}/blog/${encodeURIComponent(decodedSlug)}`;
+  const shareUrl = `${SITE_URL}/blog/${decodedSlug}`;
 
   const articleTags = extractTagStrings(backendArticle.tags);
   const keywords = parseKeywords(seo?.keywords, seo?.focus_keyword, articleTags);
@@ -456,7 +463,7 @@ export default async function BlogDetailPage({ params }: Props) {
 
   const similarArticles = Array.isArray(backendArticle.similar_articles)
     ? backendArticle.similar_articles
-        .filter((item) => item?.slug && item?.title && item.slug !== slug)
+        .filter((item) => item?.slug && item?.title && item.slug !== decodedSlug)
         .map((item, idx) => {
           const rawSimCat = item.category;
           const simCatTitle =
@@ -522,7 +529,7 @@ export default async function BlogDetailPage({ params }: Props) {
 
       <BlogArticleDetailHero
         articleId={articleId}
-        articleSlug={slug}
+        articleSlug={decodedSlug}
         title={title}
         categoryTitle={categoryTitle}
         categorySlug={categorySlug}
@@ -537,7 +544,7 @@ export default async function BlogDetailPage({ params }: Props) {
       />
 
       <BlogArticleDetailContent
-        articleSlug={slug}
+        articleSlug={decodedSlug}
         title={title}
         categoryTitle={categoryTitle}
         categorySlug={categorySlug}

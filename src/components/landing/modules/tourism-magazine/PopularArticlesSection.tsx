@@ -656,10 +656,10 @@ export default function PopularArticlesSection() {
       try {
         const baseParams: Record<string, string | boolean> = {};
         if (effectiveCategorySlug) baseParams.category = effectiveCategorySlug;
-        if (searchQuery) baseParams.q = searchQuery;
+        if (searchQuery) baseParams.search = searchQuery;
 
         const popularRes = await generalInstance.get('/blog/articles/', {
-          params: { ...baseParams, popular: true },
+          params: { ...baseParams, is_popular: true },
         });
         const popularList = Array.isArray(popularRes.data?.results)
           ? popularRes.data.results

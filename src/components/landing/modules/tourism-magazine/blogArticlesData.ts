@@ -120,9 +120,16 @@ export function formatNumericJalaliDate(
   publishedDate?: string | null,
 ): string {
   if (publishedDateJalali?.trim()) {
-    const cleaned = publishedDateJalali.trim().replace(/-/g, '/');
+    const cleaned = toEnglishDigits(publishedDateJalali.trim()).replace(/-/g, '/');
     const numericMatch = cleaned.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})/);
     if (numericMatch) {
+      const yearNum = Number(numericMatch[1]);
+      if (yearNum >= 1900) {
+        const parsed = moment(publishedDate?.trim() || publishedDateJalali.trim());
+        if (parsed.isValid()) {
+          return toPersianDigits(parsed.locale('fa').format('jYYYY/jMM/jDD'));
+        }
+      }
       const year = numericMatch[1];
       const month = numericMatch[2].padStart(2, '0');
       const day = numericMatch[3].padStart(2, '0');
@@ -138,7 +145,7 @@ export function formatNumericJalaliDate(
     }
   }
 
-  return '۱۴۰۳/۰۲/۲۳';
+  return '';
 }
 
 const PERSIAN_MONTHS = [
@@ -199,12 +206,23 @@ export function formatDetailedPersianDateTime(
         /(\d{4})\/(\d{1,2})\/(\d{1,2})/,
       );
       if (numericMatch) {
-        const year = numericMatch[1];
-        const monthIdx = Number(numericMatch[2]) - 1;
-        const day = Number(numericMatch[3]);
-        const monthName = PERSIAN_MONTHS[monthIdx];
-        if (monthName) {
-          formattedDate = `${toPersianDigits(day)} ${monthName} ماه ${toPersianDigits(year)}`;
+        const yearNum = Number(numericMatch[1]);
+        if (yearNum >= 1900) {
+          const parsed = moment(publishedDate?.trim() || trimmed);
+          if (parsed.isValid()) {
+            const jYear = parsed.jYear();
+            const jMonthName = PERSIAN_MONTHS[parsed.jMonth()] ?? '';
+            const jDay = parsed.jDate();
+            formattedDate = `${toPersianDigits(jDay)} ${jMonthName} ماه ${toPersianDigits(jYear)}`;
+          }
+        } else {
+          const year = numericMatch[1];
+          const monthIdx = Number(numericMatch[2]) - 1;
+          const day = Number(numericMatch[3]);
+          const monthName = PERSIAN_MONTHS[monthIdx];
+          if (monthName) {
+            formattedDate = `${toPersianDigits(day)} ${monthName} ماه ${toPersianDigits(year)}`;
+          }
         }
       }
       if (!formattedDate) {
@@ -221,11 +239,8 @@ export function formatDetailedPersianDateTime(
     }
   }
 
-  if (!formattedDate) {
-    formattedDate = '۲۳ شهریور ماه ۱۴۰۳';
-  }
-
   const relativePart = formatRelativePersianTime(publishedDate);
+  if (!formattedDate) return relativePart;
   return `${formattedDate} | ${relativePart}`;
 }
 

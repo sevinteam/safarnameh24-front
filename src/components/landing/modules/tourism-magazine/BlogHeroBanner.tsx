@@ -123,7 +123,7 @@ export default function BlogHeroBanner() {
       try {
         const params: Record<string, string> = {};
         if (effectiveApiCategorySlug) params.category = effectiveApiCategorySlug;
-        if (activeQuery) params.q = activeQuery;
+        if (activeQuery) params.search = activeQuery;
         const response = await generalInstance.get('/blog/articles/', {
           params,
         });

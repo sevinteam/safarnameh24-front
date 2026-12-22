@@ -54,11 +54,17 @@ export function toHttpsUrl(url?: string | null): string | undefined {
 }
 
 export function safeDecode(value: string): string {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
+  let current = value;
+  for (let i = 0; i < 3; i += 1) {
+    try {
+      const next = decodeURIComponent(current);
+      if (next === current) break;
+      current = next;
+    } catch {
+      break;
+    }
   }
+  return current;
 }
 
 export const INDEXABLE_PRODUCTION_HOSTS = new Set([

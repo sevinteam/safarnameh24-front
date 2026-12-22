@@ -161,34 +161,26 @@ export default function InterestingBlogsSection() {
     queryFn: async () => {
       try {
         if (!effectiveCategorySlug && !searchQuery) {
-          const engagingNoPagRes = await generalInstance.get(
-            '/blog/articles/engaging-no-pagination/',
-          );
-          const directList = Array.isArray(engagingNoPagRes.data)
-            ? engagingNoPagRes.data
-            : Array.isArray(engagingNoPagRes.data?.results)
-              ? engagingNoPagRes.data.results
-              : [];
-          if (directList.length > 0) {
-            return directList.map(mapApiEngagingArticle);
-          }
-
-          const engagingRes = await generalInstance.get('/blog/articles/', {
-            params: { engaging: true },
-          });
-          const engagingList = Array.isArray(engagingRes.data?.results)
-            ? engagingRes.data.results
-            : Array.isArray(engagingRes.data)
-              ? engagingRes.data
-              : [];
-          if (engagingList.length > 0) {
-            return engagingList.map(mapApiEngagingArticle);
+          try {
+            const engagingRes = await generalInstance.get('/blog/articles/', {
+              params: { is_engaging: true, page_size: 20 },
+            });
+            const engagingList = Array.isArray(engagingRes.data?.results)
+              ? engagingRes.data.results
+              : Array.isArray(engagingRes.data)
+                ? engagingRes.data
+                : [];
+            if (engagingList.length > 0) {
+              return engagingList.map(mapApiEngagingArticle);
+            }
+          } catch {
+            // Fall through to all articles from all categories/subcategories
           }
         }
 
-        const params: Record<string, string> = {};
+        const params: Record<string, string | number> = { page_size: 20 };
         if (effectiveCategorySlug) params.category = effectiveCategorySlug;
-        if (searchQuery) params.q = searchQuery;
+        if (searchQuery) params.search = searchQuery;
         const generalRes = await generalInstance.get('/blog/articles/', {
           params,
         });

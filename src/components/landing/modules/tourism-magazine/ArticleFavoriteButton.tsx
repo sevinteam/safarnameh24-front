@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCheckAuth } from '@/hooks';
 import { axiosInstance } from '@/utils/axios';
 import { generalInstance } from '@/utils/services';
+import { safeDecode } from '@/lib/seo';
 import { AddCollection } from '@/components/landing/modules/hotel/molecules/favorite-button/AddCollection';
 import AddCollectionButton from '@/components/landing/modules/hotel/molecules/favorite-button/AddCollectionButton';
 import { AuthGuardReaction } from '@/components/landing/modules/hotel/molecules/favorite-button/AuthGuardReaction';
@@ -55,7 +56,7 @@ export default function ArticleFavoriteButton({
     queryFn: async () => {
       try {
         const res = await generalInstance.get(
-          `/blog/articles/${encodeURIComponent(articleSlug)}/`,
+          `/blog/articles/${encodeURIComponent(safeDecode(articleSlug))}/`,
         );
         const id = res?.data?.id;
         return typeof id === 'number' && Number.isFinite(id) ? id : null;
