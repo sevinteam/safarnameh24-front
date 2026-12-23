@@ -142,7 +142,7 @@ function TourismMagazineHeaderContent() {
             <div className="flex-center size-14 overflow-hidden rounded-xl">
               <Image
                 src={logo}
-                alt="لوگو زروان تریپ "
+                alt="لوگو سفرنامه ۲۴ "
                 width={100}
                 height={100}
                 className="aspect-auto w-full object-contain"
@@ -151,7 +151,7 @@ function TourismMagazineHeaderContent() {
 
             <div className="flex flex-col">
               <span className="text-cs085 font-bold text-zinc-800">
-                مجله گردشگری زروان تریپ 
+                مجله گردشگری سفرنامه ۲۴ 
               </span>
             </div>
           </Link>
@@ -230,14 +230,14 @@ function TourismMagazineHeaderContent() {
             <div className="flex-center size-9 shrink-0 overflow-hidden rounded-lg">
               <Image
                 src={logo}
-                alt="لوگو زروان تریپ "
+                alt="لوگو سفرنامه ۲۴ "
                 width={80}
                 height={80}
                 className="aspect-auto w-full object-contain"
               />
             </div>
             <span className="truncate text-xs font-bold text-zinc-800">
-              مجله گردشگری زروان تریپ 
+              مجله گردشگری سفرنامه ۲۴ 
             </span>
           </Link>
 
@@ -303,7 +303,7 @@ function TourismMagazineHeaderContent() {
           className="w-[90vw] max-w-[380px] sm:w-[400px] sm:max-w-[400px] border-l-0 bg-white p-5 sm:p-6 shadow-2xl data-[state=closed]:duration-300 data-[state=open]:duration-300"
         >
           <SheetDescription className="sr-only">
-            جستجو در مقالات مجله گردشگری زروان تریپ 
+            جستجو در مقالات مجله گردشگری سفرنامه ۲۴ 
           </SheetDescription>
 
           {/* Drawer Header: Zarvan Logo + Title on Right, Close Icon on Left */}

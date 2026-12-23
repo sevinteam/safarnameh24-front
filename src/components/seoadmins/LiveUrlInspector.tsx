@@ -22,7 +22,7 @@ const QUICK_ROUTES = [
 
 export default function LiveUrlInspector({ onLatestProbe }: Props) {
   const [pathInput, setPathInput] = useState('/hotel/tehran');
-  const [hostInput, setHostInput] = useState('zarvantrip.com');
+  const [hostInput, setHostInput] = useState('safarnameh24.com');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<ProbeResult | null>(null);
   const [error, setError] = useState('');
@@ -74,8 +74,8 @@ export default function LiveUrlInspector({ onLatestProbe }: Props) {
           onChange={(e) => setHostInput(e.target.value)}
           className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-slate-900 focus:outline-none"
         >
-          <option value="zarvantrip.com">zarvantrip.com (اصلی)</option>
-          <option value="dev.zarvantrip.com">dev.zarvantrip.com (تستی)</option>
+          <option value="safarnameh24.com">safarnameh24.com (اصلی)</option>
+          <option value="dev.safarnameh24.com">dev.safarnameh24.com (تستی)</option>
         </select>
         <button
           type="button"

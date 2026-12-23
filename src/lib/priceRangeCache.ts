@@ -1,4 +1,4 @@
-const TARGET_BASE_URL = 'https://cps.zarvantrip.com/api/v1';
+const TARGET_BASE_URL = 'https://cps.safarnameh24.com/api/v1';
 const FRESH_TTL_MS = 10 * 60 * 1000;
 const STALE_TTL_MS = 12 * 60 * 60 * 1000;
 const UPSTREAM_TIMEOUT_MS = 90_000;
@@ -56,8 +56,8 @@ async function fetchAndCachePriceRange(
         method: 'GET',
         headers: {
           Accept: 'application/json',
-          Origin: 'https://zarvantrip.com',
-          Referer: 'https://zarvantrip.com/',
+          Origin: 'https://safarnameh24.com',
+          Referer: 'https://safarnameh24.com/',
         },
         cache: 'no-store',
         signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),

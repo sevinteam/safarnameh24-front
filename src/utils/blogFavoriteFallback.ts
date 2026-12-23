@@ -13,8 +13,8 @@ export type FallbackSavedArticle = {
 
 type FallbackFavoriteStore = Record<string, FallbackSavedArticle[]>;
 
-const STORAGE_KEY = 'zarvantrip_blog_favorite_collections_v1';
-const CHANGE_EVENT = 'zarvantrip-blog-favorites-changed';
+const STORAGE_KEY = 'safarnameh24_blog_favorite_collections_v1';
+const CHANGE_EVENT = 'safarnameh24-blog-favorites-changed';
 const EMPTY_STORE: FallbackFavoriteStore = {};
 
 let cachedRaw: string | null = null;

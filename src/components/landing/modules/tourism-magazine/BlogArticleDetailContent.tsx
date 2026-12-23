@@ -73,7 +73,7 @@ function normalizeRelativeMediaUrls(html: string): string {
   return html.replace(
     /\b(src|poster)=(['"])(\/media\/[^'"]+)\2/gi,
     (_match, attr, quote, path) =>
-      `${attr}=${quote}https://cps.zarvantrip.com${path}${quote}`,
+      `${attr}=${quote}https://cps.safarnameh24.com${path}${quote}`,
   );
 }
 

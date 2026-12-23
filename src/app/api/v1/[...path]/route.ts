@@ -6,7 +6,7 @@ import {
   isPublicCacheablePath,
 } from '@/lib/publicApiCache';
 
-const TARGET_BASE_URL = 'https://cps.zarvantrip.com/api/v1';
+const TARGET_BASE_URL = 'https://cps.safarnameh24.com/api/v1';
 const UPSTREAM_COOLDOWN_MS = 2_000;
 const endpointCooldownUntil = new Map<string, number>();
 
@@ -173,8 +173,8 @@ async function proxyHandler(
     }
   });
 
-  requestHeaders.set('origin', 'https://zarvantrip.com');
-  requestHeaders.set('referer', 'https://zarvantrip.com/');
+  requestHeaders.set('origin', 'https://safarnameh24.com');
+  requestHeaders.set('referer', 'https://safarnameh24.com/');
 
   const originHeader = req.headers.get('origin') || '';
   const refererHeader = req.headers.get('referer') || '';
@@ -185,7 +185,7 @@ async function proxyHandler(
     originHeader.startsWith('https://') ||
     refererHeader.startsWith('https://') ||
     hostHeader.endsWith('.run.app') ||
-    hostHeader.endsWith('zarvantrip.com');
+    hostHeader.endsWith('safarnameh24.com');
 
   let body: any = undefined;
   if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -222,9 +222,9 @@ async function proxyHandler(
       );
     } catch (primaryErr) {
       if (isReadOnlyMethod) {
-        const altUrl = targetUrl.includes('cps.zarvantrip.com')
-          ? targetUrl.replace('cps.zarvantrip.com', 'cps.zarvantrip.com')
-          : targetUrl.replace('cps.zarvantrip.com', 'cps.zarvantrip.com');
+        const altUrl = targetUrl.includes('cps.safarnameh24.com')
+          ? targetUrl.replace('cps.safarnameh24.com', 'cps.safarnameh24.com')
+          : targetUrl.replace('cps.safarnameh24.com', 'cps.safarnameh24.com');
         res = await fetchWithTransientRetry(
           altUrl,
           {

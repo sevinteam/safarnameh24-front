@@ -220,7 +220,7 @@ export default function InterestingBlogsSection() {
     ? `جدیدترین مقاله‌های زیردسته ${activeSubcategoryTitle} در بخش ${activeCategoryTitle}`
     : activeCategoryTitle
       ? `جدیدترین و خواندنی‌ترین مقاله‌های دسته‌بندی ${activeCategoryTitle} در زروان تریپ`
-      : 'بلاگ های محبوب و جذاب زروان تریپ حتما بخون!';
+      : 'بلاگ های محبوب و جذاب سفرنامه ۲۴ حتما بخون!';
 
   const handleViewMoreArticles = () => {
     const params = new URLSearchParams(searchParams.toString());

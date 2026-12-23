@@ -7,9 +7,9 @@ import {
 } from './seo-cities';
 import { fetchWithTransientRetry } from './publicApiCache';
 
-export const SITE_URL = 'https://zarvantrip.com';
-export const SITE_NAME = 'زروان تریپ ';
-export const SITE_NAME_EN = 'zarvantrip';
+export const SITE_URL = 'https://safarnameh24.com';
+export const SITE_NAME = 'سفرنامه ۲۴ ';
+export const SITE_NAME_EN = 'safarnameh24';
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/image/logo/red.png`;
 
 export function getMetadataBaseUrl(): URL {
@@ -31,7 +31,7 @@ export function getBackendApiBaseUrl(): string {
     envUrl.includes('127.0.0.1') ||
     envUrl.includes('localhost')
   ) {
-    return 'https://cps.zarvantrip.com/api/v1';
+    return 'https://cps.safarnameh24.com/api/v1';
   }
 
   const withProtocol = /^https?:\/\//i.test(envUrl)
@@ -68,8 +68,8 @@ export function safeDecode(value: string): string {
 }
 
 export const INDEXABLE_PRODUCTION_HOSTS = new Set([
-  'zarvantrip.com',
-  'www.zarvantrip.com',
+  'safarnameh24.com',
+  'www.safarnameh24.com',
 ]);
 
 export function normalizeHost(rawHost?: string | null): string {
@@ -91,8 +91,8 @@ export function shouldSendNoIndexForHost(rawHost?: string | null): boolean {
 export function isIndexableEnvironment(): boolean {
   if (process.env.NODE_ENV !== 'production') return false;
   const appUrl = process.env.APP_URL?.trim() || '';
-  if (appUrl && !appUrl.includes('zarvantrip.com')) return false;
-  return !appUrl.includes('dev.zarvantrip.com');
+  if (appUrl && !appUrl.includes('safarnameh24.com')) return false;
+  return !appUrl.includes('dev.safarnameh24.com');
 }
 
 export function hasPersianText(text?: string | null): boolean {
@@ -365,7 +365,7 @@ export const fetchAllHotelsForSitemap = cache(
               return;
             }
             // Fallback default placeholder image so audit counts 0 missing images
-            item.main_image = 'https://picsum.photos/seed/zarvantrip-hotel/800/600';
+            item.main_image = 'https://picsum.photos/seed/safarnameh24-hotel/800/600';
           }),
         );
       }
@@ -374,7 +374,7 @@ export const fetchAllHotelsForSitemap = cache(
     // Assign fallback to any remaining items without main_image
     for (const item of result) {
       if (!item.main_image) {
-        item.main_image = 'https://picsum.photos/seed/zarvantrip-hotel/800/600';
+        item.main_image = 'https://picsum.photos/seed/safarnameh24-hotel/800/600';
       }
     }
 
@@ -721,7 +721,7 @@ export const fetchSiteGlobalSeoData = cache(async () => {
     return {
       mainConfig: null as MainConfig | null,
       phone: '+982122347613',
-      email: 'info@zarvantrip.com',
+      email: 'info@safarnameh24.com',
       address: 'تهران، خیابان سمیه، خیابان پورموسی، پلاک ۲۷، واحد ۴',
       sameAs: [] as string[],
     };
@@ -752,7 +752,7 @@ export const fetchSiteGlobalSeoData = cache(async () => {
   return {
     mainConfig,
     phone: phoneItem?.value || '+982122347613',
-    email: emailItem?.value || 'info@zarvantrip.com',
+    email: emailItem?.value || 'info@safarnameh24.com',
     address:
       addressItem?.value || 'تهران، خیابان سمیه، خیابان پورموسی، پلاک ۲۷، واحد ۴',
     sameAs,

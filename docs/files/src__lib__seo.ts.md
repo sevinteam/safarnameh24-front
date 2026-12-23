@@ -5,13 +5,13 @@ summary: توضیح کامل کش حافظه سمت سرور، الگوریتم 
 
 # تشریح خط‌به‌خط فایل `src/lib/seo.ts`
 
-این فایل موتور اصلی سئو و ارتباط امن سمت سرور Next.js با بک‌اند `https://cps.zarvantrip.com/api/v1` است.
+این فایل موتور اصلی سئو و ارتباط امن سمت سرور Next.js با بک‌اند `https://cps.safarnameh24.com/api/v1` است.
 
 ## بخش ۱: ثوابت پایه و نرمال‌سازی آدرس‌ها
 
-- `SITE_URL = 'https://zarvantrip.com'`، `SITE_NAME = 'زروان تریپ'` و `DEFAULT_OG_IMAGE` — مرجع واحد نام برند و دامنه برای تمام متادیتاها و سایت‌مپ‌ها.
+- `SITE_URL = 'https://safarnameh24.com'`، `SITE_NAME = 'زروان تریپ'` و `DEFAULT_OG_IMAGE` — مرجع واحد نام برند و دامنه برای تمام متادیتاها و سایت‌مپ‌ها.
 - `getMetadataBaseUrl()` — از `process.env.APP_URL` در صورت معتبر بودن استفاده می‌کند و در غیر این صورت به `SITE_URL` برمی‌گردد.
-- `getBackendApiBaseUrl()` — اگر `NEXT_PUBLIC_API_BASE_URL` روی `localhost`/`127.0.0.1` باشد یا تنظیم نشده باشد، برای درخواست‌های سئو از `https://cps.zarvantrip.com/api/v1` استفاده می‌کند تا SSR در سرور بدون خطا بماند.
+- `getBackendApiBaseUrl()` — اگر `NEXT_PUBLIC_API_BASE_URL` روی `localhost`/`127.0.0.1` باشد یا تنظیم نشده باشد، برای درخواست‌های سئو از `https://cps.safarnameh24.com/api/v1` استفاده می‌کند تا SSR در سرور بدون خطا بماند.
 - `toHttpsUrl()` — تمام لینک‌های تصاویر (`//...`, `/...`, `http://...`) را به URL کامل `https://` تبدیل می‌کند (برای OpenGraph، JSON-LD و `<image:loc>` در سایت‌مپ الزامی است).
 - `safeDecode()` — دیکود امن پارامترهای URL بدون کرش روی کاراکترهای ناقص درصد.
 

@@ -34,18 +34,18 @@ summary: مستندسازی فایل‌به‌فایل صفحات /dashboard، �
 | مسیر فایل | وظیفه و پیاده‌سازی |
 | --- | --- |
 | `src/lib/adminSession.ts` | بررسی اعتبار نشست ادمین از کوکی/توکن و همگام‌سازی وضعیت دسترسی تیکتینگ (`AdminSessionResult`). |
-| `src/app/api/admins/session/route.ts` | Route Handler سمت سرور برای Probe کردن دسترسی ادمین روی `https://cps.zarvantrip.com/api/v1` با هدرهای امنیتی `no-store` و `X-Robots-Tag: noindex, nofollow`. |
+| `src/app/api/admins/session/route.ts` | Route Handler سمت سرور برای Probe کردن دسترسی ادمین روی `https://cps.safarnameh24.com/api/v1` با هدرهای امنیتی `no-store` و `X-Robots-Tag: noindex, nofollow`. |
 | `src/app/admins/ticketings/layout.tsx`, `page.tsx`, `login/page.tsx` | میز کار تیکتینگ ادمین با صفحه لاگین اختصاصی و بررسی نشست سمت سرور. |
 | `src/app/admin/tickets/layout.tsx`, `page.tsx` | صفحه مدیریت تیکت‌های ادمین. |
 | `src/components/admin/` | کامپوننت‌های رابط کاربری پنل مدیریت و پاسخگویی تیکت‌ها. |
 | `src/app/seoadmins/layout.tsx` و `page.tsx` | داشبورد آنالیز و عیب‌یابی سئو (دارای `noindex, nofollow` در متادیتا، `next.config.ts`, `proxy.ts` و `robots.ts`). |
-| `src/components/seoadmins/*` | کامپوننت‌های ماژولار داشبورد سئو: `SeoAdminsDashboard` (تغییر نمای کارفرما/برنامه‌نویس و ۴ تب اصلی)، `DeveloperGateModal` (رمز ورود بخش برنامه‌نویس `alirezazzz9419@`)، `SeoKpiCards`، `SeoAnalyticsCharts` (۴ نمودار تعاملی Recharts)، `SeoIssuesPanel` (چک‌لیست مشکلات دوحالته + جدول پروب اسلاگ‌ها)، `SeoGapsPanel` (ماتریس ۱۰ کمبود سئو با فیلتر و کد آماده)، `SeoCoverageTables` (جدول پوشش شهرها و هتل‌ها)، `LiveUrlInspector` (تست زنده مقایسه `zarvantrip.com` و `dev.zarvantrip.com`)، `DeveloperToolsHub` (شبیه‌ساز `robots.txt`، استخراج‌کننده خام `JSON-LD` و خروجی JSON/Markdown) و `formatters.ts`. |
+| `src/components/seoadmins/*` | کامپوننت‌های ماژولار داشبورد سئو: `SeoAdminsDashboard` (تغییر نمای کارفرما/برنامه‌نویس و ۴ تب اصلی)، `DeveloperGateModal` (رمز ورود بخش برنامه‌نویس `alirezazzz9419@`)، `SeoKpiCards`، `SeoAnalyticsCharts` (۴ نمودار تعاملی Recharts)، `SeoIssuesPanel` (چک‌لیست مشکلات دوحالته + جدول پروب اسلاگ‌ها)، `SeoGapsPanel` (ماتریس ۱۰ کمبود سئو با فیلتر و کد آماده)، `SeoCoverageTables` (جدول پوشش شهرها و هتل‌ها)، `LiveUrlInspector` (تست زنده مقایسه `safarnameh24.com` و `dev.safarnameh24.com`)، `DeveloperToolsHub` (شبیه‌ساز `robots.txt`، استخراج‌کننده خام `JSON-LD` و خروجی JSON/Markdown) و `formatters.ts`. |
 | `src/app/api/seoadmins/audit/route.ts` | دریافت گزارش زنده سئو از `src/lib/seoAuditEngine.ts` با قابلیت بروزرسانی (`?refresh=1`). |
-| `src/app/api/seoadmins/probe/route.ts` | تست زنده یک مسیر روی `zarvantrip.com` یا `dev.zarvantrip.com` شامل بررسی HTTP Status، ریدایرکت، `X-Robots-Tag`، `canonical`، `hreflang` و `JSON-LD`. |
+| `src/app/api/seoadmins/probe/route.ts` | تست زنده یک مسیر روی `safarnameh24.com` یا `dev.safarnameh24.com` شامل بررسی HTTP Status، ریدایرکت، `X-Robots-Tag`، `canonical`، `hreflang` و `JSON-LD`. |
 
 ## ۳. هسته پراکسی API (`src/app/api/v1/[...path]/route.ts`)
 
-- تمامی درخواست‌های کلاینت با پیشوند `/api/v1/...` از این Route Handler عبور کرده و به `https://cps.zarvantrip.com/api/v1/...` پروکسی می‌شوند.
+- تمامی درخواست‌های کلاینت با پیشوند `/api/v1/...` از این Route Handler عبور کرده و به `https://cps.safarnameh24.com/api/v1/...` پروکسی می‌شوند.
 - به‌صورت خودکار اسلش پایانی (`/`) مورد نیاز Django را روی مسیرهای غیرفایلی تنظیم می‌کند.
 - دارای مکانیزم `UPSTREAM_COOLDOWN_MS` برای جلوگیری از فریز شدن صفحه در زمان قطعی لحظه‌ای بک‌اند (بازگرداندن ۵۰۴ سریع در Cooldown کوتاه روی متدهای GET/HEAD).
 - هدرهای حساس مثل `host`, `origin`, `referer`, `x-forwarded-*` را فیلتر و استانداردسازی می‌کند تا درخواست‌ها در سرور اصلی با خطای CORS یا CSRF مواجه نشوند.

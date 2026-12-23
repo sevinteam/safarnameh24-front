@@ -7,7 +7,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   const rawHost = h.get('x-forwarded-host') || h.get('host') || '';
   const host = normalizeHost(rawHost);
 
-  // On dev.zarvantrip.com or non-production hosts: keep crawling open so bots read X-Robots-Tag: noindex
+  // On dev.safarnameh24.com or non-production hosts: keep crawling open so bots read X-Robots-Tag: noindex
   // and drop duplicated staging pages instead of leaving them indexed as "blocked by robots.txt".
   if (host && !isIndexableHost(host) && !host.includes('localhost') && !host.includes('127.0.0.1')) {
     return {

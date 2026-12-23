@@ -332,7 +332,7 @@ export default function AdminTicketingLoginPage(): ReactNode {
             </div>
             <div>
               <h1 className="text-sm font-black text-white">
-                زروان تریپ  · بخش مدیریت
+                سفرنامه ۲۴  · بخش مدیریت
               </h1>
               <p className="text-[11px] font-medium text-slate-400">
                 سامانه امن تیکتینگ و پاسخگویی ادمین‌ها

@@ -26,13 +26,13 @@ summary: مستند کامل صفحات /blog و /blog/[slug]، سایت‌مپ 
 | --- | --- |
 | `MagazineView.tsx` | اتصال بخش استوری‌ها به `GET /blog/stories/` و حذف دیتای فیک `STORIES`؛ نمایش پیام خالی در صورت نبود استوری فعال و گارد `<StoryModal>`. |
 | `BlogHeroBanner.tsx` | حذف شمارنده فیک دسته‌ها؛ تب‌ها فقط شامل «همه مطالب» و دسته‌های واقعی `apiCategories` هستند. |
-| `PopularArticlesSection.tsx` | حذف نمایش Fallback فیک، هم‌راستاسازی مرتب‌سازی پربازدیدها با `sort=popular` و آدرس‌دهی نسبی مدیاها روی `https://cps.zarvantrip.com`. |
+| `PopularArticlesSection.tsx` | حذف نمایش Fallback فیک، هم‌راستاسازی مرتب‌سازی پربازدیدها با `sort=popular` و آدرس‌دهی نسبی مدیاها روی `https://cps.safarnameh24.com`. |
 | `InterestingBlogsSection.tsx` | حذف Fallback دیتای فیک و نمایش وضعیت خالی فارسی در صورت نبود مقاله جذاب. |
 | `BlogArticlesGridSection.tsx` | آرشیو صفحه‌بندی‌شده فقط از پاسخ واقعی API بدون داده پیش‌فرض. |
 | `BlogArticleDetailHero.tsx` | حذف نام نویسنده/بازدید/خلاصه/لینک کوتاه فیک؛ نمایش `short_link` واقعی بک‌اند، تاریخ و ساعت دقیق فارسی، آیکون علاقه‌مندی مشابه صفحه هتل (`FavoriteIcon`)، ترتیب RTL نوار اکشن (بازدید → واتساپ → تلگرام → لایک) و ارتفاع بهینه تصویر شاخص با خط جداکننده پایین. |
 | `BlogArticleDetailContent.tsx` | پاک‌سازی کامل متن TinyMCE با `DOMPurify` (کلاس `rules-content`)، تبدیل لینک‌های نسبی `/media/...`، استخراج خودکار تیترهای `h2`/`h3` برای «دسترسی سریع عناوین» (TOC)، سایدبار چسبان با اسکرول باریک (`.aside-slim-scrollbar` با عرض `2px`) و `rounded-lg` روی دکمه‌های آکاردئون، باکس اول سایدبار «۵ مقاله پربازدید» (مرتب نزولی بر اساس `view_count`)، باکس دوم «۵ مقاله بروزشده» (`sort=updated&page_size=5`)، حذف تمام بخش‌های فیک گالری/تگ/ویدیو/بدنه/مقالات مشابه و نمایش فقط زمانی که داده واقعی وجود دارد. |
 | `ArticleFavoriteButton.tsx` | دکمه افزودن/حذف مقاله به لیست علاقه‌مندی‌های داشبورد با همان آیکون `FavoriteIcon` صفحه داخلی هتل. |
-| `blogArticlesData.ts` | توابع کمکی فرمت تاریخ جلالی/فارسی، تبدیل اعداد به فارسی و `normalizeBlogImageUrl` (پشتیبانی از `cps.zarvantrip.com` و ارتقای `http` به `https`). |
+| `blogArticlesData.ts` | توابع کمکی فرمت تاریخ جلالی/فارسی، تبدیل اعداد به فارسی و `normalizeBlogImageUrl` (پشتیبانی از `cps.safarnameh24.com` و ارتقای `http` به `https`). |
 
 ## ۳. سیستم فونت‌های فارسی هماهنگ با TinyMCE
 
@@ -58,5 +58,5 @@ summary: مستند کامل صفحات /blog و /blog/[slug]، سایت‌مپ 
 
 ## ۵. آدرس‌های ثبت در Google Search Console
 
-- **سایت‌مپ مادر (پیشنهادی):** `https://zarvantrip.com/sitemap.xml`
-- **سایت‌مپ اختصاصی مقالات:** `https://zarvantrip.com/blog-sitemap.xml`
+- **سایت‌مپ مادر (پیشنهادی):** `https://safarnameh24.com/sitemap.xml`
+- **سایت‌مپ اختصاصی مقالات:** `https://safarnameh24.com/blog-sitemap.xml`

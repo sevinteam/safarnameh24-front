@@ -52,7 +52,7 @@ export default function BlogArticleDetailHero({
   const displayShortLink =
     shortLink?.trim() ||
     (articleId
-      ? `zarvantrip.com/?p=${articleId}`
+      ? `safarnameh24.com/?p=${articleId}`
       : shareUrl.replace(/^https?:\/\//, ''));
 
   const handleCopyLink = () => {

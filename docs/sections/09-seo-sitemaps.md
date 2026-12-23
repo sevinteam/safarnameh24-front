@@ -7,19 +7,19 @@ summary: تشریح فایل‌به‌فایل سیستم سئو (seo.ts, seo-ci
 
 # معماری سئو، سایت‌مپ و اسکیما (`src/lib/seo*`, `sitemap*`, `robots.ts`)
 
-این بخش هسته اصلی سئوی تکنیکال و محتوایی زروان تریپ است و به گونه‌ای طراحی شده که بدون دخالت دستی، با اضافه شدن شهرها و هتل‌های جدید در بک‌اند، سایت‌مپ و متادیتا به‌طور خودکار توسعه پیدا کنند.
+این بخش هسته اصلی سئوی تکنیکال و محتوایی سفرنامه ۲۴ است و به گونه‌ای طراحی شده که بدون دخالت دستی، با اضافه شدن شهرها و هتل‌های جدید در بک‌اند، سایت‌مپ و متادیتا به‌طور خودکار توسعه پیدا کنند.
 
 ## ۱. شرح فایل‌به‌فایل سیستم سئو
 
 | مسیر فایل | کاری که در فایل انجام شده است | نکات ادامه توسعه |
 | --- | --- | --- |
-| `src/proxy.ts` | پراکسی لبه درخواست Next.js 16: تشخیص میزبان از `x-forwarded-host` / `host`؛ تزریق خودکار هدر `X-Robots-Tag: noindex, nofollow, noarchive` روی `dev.zarvantrip.com` و تمام هاست‌های غیرتولیدی و همچنین روی مسیرهای خصوصی (`/seoadmins`, `/admins`, `/dashboard`, `/payment`, `/docs`, `/api`). | مسیرهای خصوصی جدید را به `PRIVATE_ROBOTS_PREFIXES` اضافه کنید. |
+| `src/proxy.ts` | پراکسی لبه درخواست Next.js 16: تشخیص میزبان از `x-forwarded-host` / `host`؛ تزریق خودکار هدر `X-Robots-Tag: noindex, nofollow, noarchive` روی `dev.safarnameh24.com` و تمام هاست‌های غیرتولیدی و همچنین روی مسیرهای خصوصی (`/seoadmins`, `/admins`, `/dashboard`, `/payment`, `/docs`, `/api`). | مسیرهای خصوصی جدید را به `PRIVATE_ROBOTS_PREFIXES` اضافه کنید. |
 | `src/lib/seo.ts` | قلب سئوی سرور: توابع تشخیص هاست (`INDEXABLE_PRODUCTION_HOSTS`, `isIndexableHost`, `shouldSendNoIndexForHost`, `hasPersianText`)، `fetchBackendJson` (با کش حافظه و Cooldown خطا)، `fetchAllHotelsForSitemap`، `fetchAllCitiesForSeo`، `findHotelMatchBySlugOrSearch`، `resolveCitySeoData` (جلوگیری کامل از ساخت شهر جعلی برای اسلاگ‌های انگلیسی نامعتبر)، و توابع ساخت XML (`buildSitemapIndexXml`, `buildUrlSetXml` با پشتیبانی `image:caption`). | هر اندپوینت سئویی جدید باید از طریق `fetchBackendJson` فراخوانی شود و `resolveCitySeoData` هرگز شهر غیرفارسی جعلی نسازد. |
 | `src/lib/seo-cities.ts` | بانک اطلاعات سئوی ۲۰ شهر پرطرفدار ایران (`POPULAR_IRANIAN_CITIES`) شامل tagline، توضیحات، highlights، سوالات متداول و توابع `normalizeCityInput`, `findPopularCity`, `resolveCityNameAndSlug`. | اگر بک‌اند برای یک شهر داده‌ای در `/seo/` ثبت نکرده باشد، از این داده‌ها به‌عنوان Fallback غنی استفاده می‌شود. |
 | `src/lib/seo-enhancer.ts` | تابع کمکی `generateEnhancedHotelSeo` برای تولید خودکار عنوان، توضیحات، کلیدواژه و ساختار پایه Schema `Hotel` بر اساس ستاره، شهر و تگ‌های هتل. | قابل استفاده برای ماژول‌های جدید یا پیش‌نمایش سئو. |
-| `src/lib/seoAuditEngine.ts` | موتور پایش و عیب‌یابی زنده سئو برای پنل `/seoadmins`: جمع‌آوری لیست شهرها و هتل‌ها، بررسی کمبودهای باقی‌مانده و پروب زنده مسیرها روی `zarvantrip.com` و `dev.zarvantrip.com`. | ساختار ساده و قابل فهم با توضیحات دوگانه (کارفرما + برنامه‌نویس). |
+| `src/lib/seoAuditEngine.ts` | موتور پایش و عیب‌یابی زنده سئو برای پنل `/seoadmins`: جمع‌آوری لیست شهرها و هتل‌ها، بررسی کمبودهای باقی‌مانده و پروب زنده مسیرها روی `safarnameh24.com` و `dev.safarnameh24.com`. | ساختار ساده و قابل فهم با توضیحات دوگانه (کارفرما + برنامه‌نویس). |
 | `src/components/landing/shared/CitySeoDirectory.tsx` | کامپوننت نمایش قابل مشاهده راهنمای شهر، highlights، برچسب‌های بک‌اند، لیست هتل‌های برتر قابل رزرو، سوالات متداول شهر و لینک شهرهای پرطرفدار. | از کلاس `sr-only` خارج شده و به‌صورت باکس تمیز و خوانا در انتهای `/hotel` و `/hotel/[city]` رندر می‌شود. |
-| `src/app/robots.ts` | تولید پویا و Host-Aware فایل `/robots.txt`: روی `dev.zarvantrip.com` خزش را باز می‌گذارد تا ربات هدر `X-Robots-Tag: noindex` را بخواند و صفحات تکراری تستی را حذف کند؛ روی `zarvantrip.com` تمام سایت‌مپ‌ها (از جمله `images-sitemap.xml` و `blog-sitemap.xml`) و مسیرهای `/blog` و `/blog/` را معرفی و مسیرهای خصوصی (`/seoadmins/`, `/admins/`, `/docs/`, پارامترهای فیلتر) را مسدود می‌کند. | هر پارامتر فیلتر جدیدی که فقط حالت نمایش لیست را تغییر می‌دهد باید به `disallow` اضافه شود تا Crawl Budget هدر نرود. |
+| `src/app/robots.ts` | تولید پویا و Host-Aware فایل `/robots.txt`: روی `dev.safarnameh24.com` خزش را باز می‌گذارد تا ربات هدر `X-Robots-Tag: noindex` را بخواند و صفحات تکراری تستی را حذف کند؛ روی `safarnameh24.com` تمام سایت‌مپ‌ها (از جمله `images-sitemap.xml` و `blog-sitemap.xml`) و مسیرهای `/blog` و `/blog/` را معرفی و مسیرهای خصوصی (`/seoadmins/`, `/admins/`, `/docs/`, پارامترهای فیلتر) را مسدود می‌کند. | هر پارامتر فیلتر جدیدی که فقط حالت نمایش لیست را تغییر می‌دهد باید به `disallow` اضافه شود تا Crawl Budget هدر نرود. |
 | `src/app/sitemap.xml/route.ts` | روت `<sitemapindex>` مادر که آدرس `pages-sitemap.xml`، `city-sitemap.xml`، `hotels-sitemap.xml`، `images-sitemap.xml` و `blog-sitemap.xml` را با هدر کش Edge معرفی می‌کند (`revalidate = 3600`). | در Google Search Console فقط همین آدرس `/sitemap.xml` را ثبت کنید. |
 | `src/app/pages-sitemap.xml/route.ts` | سایت‌مپ صفحات ثابت (`/`, `/hotel`, `/blog`, `/about-us`, `/contact-us`, `/rules`, `/privacypolicy`) همراه با `image:image` لوگوی سایت برای صفحه اصلی. | با اضافه شدن صفحه استاتیک عمومی جدید، URL آن را اینجا اضافه کنید. |
 | `src/app/city-sitemap.xml/route.ts` | سایت‌مپ پویا تمام شهرهای ایران از `fetchAllCitiesForSeo` با لینک `/hotel/{slug}` و تصویر شهر. | شهرهای جدید بک‌اند خودکار وارد این فایل می‌شوند. |
@@ -29,7 +29,7 @@ summary: تشریح فایل‌به‌فایل سیستم سئو (seo.ts, seo-ci
 
 ## ۲. قوانین ریدایرکت ۳۰۸، Hreflang، ایزوله‌سازی دامنه تستی و Canonical
 
-- **ایزوله‌سازی `dev.zarvantrip.com`:** در `src/proxy.ts` همه درخواست‌های دامنه تستی هدر `X-Robots-Tag: noindex, nofollow, noarchive` می‌گیرند تا نتایج تستی در گوگل ایندکس نشوند.
+- **ایزوله‌سازی `dev.safarnameh24.com`:** در `src/proxy.ts` همه درخواست‌های دامنه تستی هدر `X-Robots-Tag: noindex, nofollow, noarchive` می‌گیرند تا نتایج تستی در گوگل ایندکس نشوند.
 - **ریدایرکت اسلاگ تک‌بخشی هتل (`/hotel/pirooz` و ...):** اگر اسلاگی شهر نباشد، `resolveCitySeoData` آن را رد می‌کند و `/hotel/[city]/page.tsx` با `findHotelMatchBySlugOrSearch` هتل را پیدا کرده و ریدایرکت ۳۰۸ به `/hotel/{city_slug}/{hotel}` (با عنوان فارسی) انجام می‌دهد.
 - **اصلاح شهر اشتباه و اسلاگ نامعتبر:** آدرس‌های با شهر اشتباه به `/hotel/{city_slug}/{hotel}` ریدایرکت ۳۰۸ و اسلاگ‌های ناموجود کد `404` واقعی با `noindex` می‌گیرند.
 - **تگ‌های بین‌المللی زبان (`hreflang`):** در `src/app/layout.tsx`، `src/app/(landing)/layout.tsx`، صفحه خانه، وبلاگ و صفحات هتل‌ها تگ‌های `alternates.languages` برای `fa-IR` و `x-default` تزریق شده‌اند.
@@ -48,4 +48,4 @@ summary: تشریح فایل‌به‌فایل سیستم سئو (seo.ts, seo-ci
 
 - **نمای کارفرما و پنل برنامه‌نویس:** کارفرما می‌تواند نمودارها، امتیاز سلامت، وضعیت حل مشکلات و کمبودها را به زبان ساده ببیند؛ دسترسی به **پنل برنامه‌نویس** (شامل مسیر فایل‌ها، نمونه‌کد اصلاحی، شبیه‌ساز قوانین `robots.txt`، نمایشگر خام `JSON-LD` و خروجی JSON/Markdown) با رمز عبور محافظت شده است.
 - **آنالیز زنده وبلاگ:** وضعیت `blog-sitemap.xml`، اتصال `/blog/seo/`، پوشش متادیتای `BlogSEOMeta` هر مقاله، نبود دیتای فیک و `404` واقعی، و تب اختصاصی «مقالات وبلاگ» در جدول پوشش متادیتا به‌همراه مسیرهای سریع `/blog` و `/blog-sitemap.xml` در ابزار تست زنده URL اضافه شده‌اند.
-- **تست زنده URL:** ابزار `/api/seoadmins/probe` امکان تست هم‌زمان پاسخ سرور روی `zarvantrip.com` و `dev.zarvantrip.com` را فراهم می‌کند.
+- **تست زنده URL:** ابزار `/api/seoadmins/probe` امکان تست هم‌زمان پاسخ سرور روی `safarnameh24.com` و `dev.safarnameh24.com` را فراهم می‌کند.

@@ -254,7 +254,7 @@ export default function AdminHotelReviewPage() {
       }
       const payload = {
         hotel_id: selectedHotel.id,
-        guest_name: guestName.trim() || 'مسافر زروان تریپ ',
+        guest_name: guestName.trim() || 'مسافر سفرنامه ۲۴ ',
         stars,
         avatar_style: avatarStyle,
         text: text.trim(),
@@ -1187,7 +1187,7 @@ export default function AdminHotelReviewPage() {
               </span>
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-extrabold text-zinc-900">
-                  {guestName.trim() || 'مسافر زروان تریپ '}
+                  {guestName.trim() || 'مسافر سفرنامه ۲۴ '}
                 </div>
                 <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs font-medium text-zinc-500 tabular-nums">
                   <span>{createdJalali.trim() || 'ثبت با زمان فعلی'}</span>

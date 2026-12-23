@@ -208,7 +208,7 @@ export function HomeSeoGuide() {
               ref={scrollContainerRef}
               className="custom-scrollbar min-h-0 flex-1 overflow-y-auto pl-5 sm:pl-6"
             >
-              {/* تب ۱: معرفی و مزایای زروان تریپ  */}
+              {/* تب ۱: معرفی و مزایای سفرنامه ۲۴  */}
               <article
                 id="panel-overview"
                 role="tabpanel"
@@ -240,7 +240,7 @@ export function HomeSeoGuide() {
                       href="/hotel"
                       className="font-bold text-cs-blue hover:underline"
                     >
-                      رزرو هتل زروان تریپ 
+                      رزرو هتل سفرنامه ۲۴ 
                     </Link>
                     ، اطلاعات اتاق‌ها، نرخ روزانه، امکانات واقعی و نظرات مسافران
                     به‌صورت متمرکز در اختیار شماست تا پیش از قطعی کردن سفر،
@@ -328,7 +328,7 @@ export function HomeSeoGuide() {
                 </header>
 
                 <p className="text-sm font-medium leading-7 text-zinc-600">
-                  ساختار رزرو آنلاین در زروان تریپ  به گونه‌ای طراحی شده که بدون
+                  ساختار رزرو آنلاین در سفرنامه ۲۴  به گونه‌ای طراحی شده که بدون
                   مراجعه حضوری یا تماس‌های طولانی، تنها در شش گام مشخص بتوانید
                   اتاق موردنظر را انتخاب و واچر معتبر خود را دریافت کنید:
                 </p>
@@ -612,7 +612,7 @@ export function HomeSeoGuide() {
                         href="/rules"
                         className="font-bold text-cs-blue hover:underline"
                       >
-                        قوانین و مقررات زروان تریپ 
+                        قوانین و مقررات سفرنامه ۲۴ 
                       </Link>{' '}
                       را مرور کنید و در زمان پذیرش مدارک شناسایی معتبر همراه
                       داشته باشید.
@@ -631,7 +631,7 @@ export function HomeSeoGuide() {
                         href="/contact-us"
                         className="font-bold text-cs-blue hover:underline"
                       >
-                        پشتیبانی زروان تریپ 
+                        پشتیبانی سفرنامه ۲۴ 
                       </Link>{' '}
                       در تمام ساعت‌های شبانه‌روز آماده راهنمایی شماست.
                     </p>

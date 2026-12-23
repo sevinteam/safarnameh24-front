@@ -69,7 +69,7 @@ export default function SeoKpiCards({ summary, domainChecks }: Props) {
         <div className="flex flex-wrap items-center gap-5">
           <div className="flex items-center gap-2">
             <Globe className="h-4 w-4 text-emerald-600" />
-            <span className="font-semibold text-slate-800">zarvantrip.com:</span>
+            <span className="font-semibold text-slate-800">safarnameh24.com:</span>
             <span className={domainChecks.prodIndexable ? 'font-medium text-emerald-700' : 'font-medium text-red-600'}>
               {domainChecks.prodIndexable ? 'قابل ایندکس (سالم)' : 'نیازمند بررسی'}
             </span>
@@ -79,7 +79,7 @@ export default function SeoKpiCards({ summary, domainChecks }: Props) {
 
           <div className="flex items-center gap-2">
             <Lock className="h-4 w-4 text-amber-600" />
-            <span className="font-semibold text-slate-800">dev.zarvantrip.com:</span>
+            <span className="font-semibold text-slate-800">dev.safarnameh24.com:</span>
             <span className={domainChecks.devNoIndexHeader ? 'font-medium text-emerald-700' : 'font-medium text-red-600'}>
               {domainChecks.devNoIndexHeader ? 'ایزوله‌شده با noindex' : 'خطر ایندکس تکراری'}
             </span>

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const TARGET_BASE_URL = 'https://cps.zarvantrip.com/api/v1';
+const TARGET_BASE_URL = 'https://cps.safarnameh24.com/api/v1';
 
 const SECURITY_HEADERS: Record<string, string> = {
   'Cache-Control': 'no-store, no-cache, must-revalidate, private',
@@ -23,8 +23,8 @@ async function probeDjango(
 ): Promise<DjangoProbeResult> {
   const headers = new Headers({
     Accept: 'application/json',
-    Origin: 'https://zarvantrip.com',
-    Referer: 'https://zarvantrip.com/',
+    Origin: 'https://safarnameh24.com',
+    Referer: 'https://safarnameh24.com/',
   });
 
   if (authHeader) {

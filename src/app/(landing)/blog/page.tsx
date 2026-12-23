@@ -43,14 +43,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
   const defaultTitle = `مجله گردشگری و راهنمای سفر | ${SITE_NAME}`;
   const defaultDescription =
-    'جدیدترین مقالات راهنمای سفر، معرفی هتل‌های لوکس، جاذبه‌های گردشگری شهرهای ایران و جهان و نکات کاربردی رزرو هتل در مجله گردشگری زروان تریپ .';
+    'جدیدترین مقالات راهنمای سفر، معرفی هتل‌های لوکس، جاذبه‌های گردشگری شهرهای ایران و جهان و نکات کاربردی رزرو هتل در مجله گردشگری سفرنامه ۲۴ .';
   const defaultKeywords = [
     'مجله گردشگری',
     'وبلاگ سفر',
     'راهنمای سفر',
     'جاذبه‌های گردشگری',
     'معرفی هتل',
-    'زروان تریپ ',
+    'سفرنامه ۲۴ ',
   ];
 
   const title = seo?.title_tag?.trim() || defaultTitle;
@@ -133,7 +133,7 @@ export default async function BlogPage() {
         name: seo?.title_tag?.trim() || `مجله گردشگری ${SITE_NAME}`,
         description:
           seo?.description?.trim() ||
-          'مقالات راهنمای سفر و معرفی هتل‌های ایران و جهان در مجله زروان تریپ .',
+          'مقالات راهنمای سفر و معرفی هتل‌های ایران و جهان در مجله سفرنامه ۲۴ .',
         inLanguage: 'fa-IR',
         publisher: {
           '@type': 'TravelAgency',

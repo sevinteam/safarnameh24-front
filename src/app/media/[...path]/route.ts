@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const MEDIA_BASE_URL = 'https://cps.zarvantrip.com/media';
+const MEDIA_BASE_URL = 'https://cps.safarnameh24.com/media';
 
 export async function GET(
   req: NextRequest,
