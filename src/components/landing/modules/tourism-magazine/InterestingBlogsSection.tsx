@@ -232,6 +232,12 @@ export default function InterestingBlogsSection() {
     }
   };
 
+  if (blogs.length === 0) {
+    return null;
+  }
+
+  const showSwiperButtons = blogs.length > 4;
+
   return (
     <section
       aria-labelledby="engaging-blogs-heading"
@@ -260,107 +266,109 @@ export default function InterestingBlogsSection() {
             <span>مشاهده بیشتر</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => swiperRef.current?.slidePrev()}
-            disabled={isBeginning}
-            aria-label="اسلاید قبلی"
-            className="hidden size-10 items-center justify-center rounded-xl bg-zinc-200/60 text-zinc-700 transition-colors duration-200 hover:bg-zinc-200 active:scale-95 disabled:cursor-default disabled:opacity-40 sm:flex"
-          >
-            <ChevronRight className="size-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => swiperRef.current?.slideNext()}
-            disabled={isEnd}
-            aria-label="اسلاید بعدی"
-            className="hidden size-10 items-center justify-center rounded-xl bg-zinc-200/60 text-zinc-700 transition-colors duration-200 hover:bg-zinc-200 active:scale-95 disabled:cursor-default disabled:opacity-40 sm:flex"
-          >
-            <ChevronLeft className="size-4" />
-          </button>
+          {showSwiperButtons && (
+            <>
+              <button
+                type="button"
+                onClick={() => swiperRef.current?.slidePrev()}
+                disabled={isBeginning}
+                aria-label="اسلاید قبلی"
+                className="hidden size-10 items-center justify-center rounded-xl bg-zinc-200/60 text-zinc-700 transition-colors duration-200 hover:bg-zinc-200 active:scale-95 disabled:cursor-default disabled:opacity-40 sm:flex"
+              >
+                <ChevronRight className="size-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => swiperRef.current?.slideNext()}
+                disabled={isEnd}
+                aria-label="اسلاید بعدی"
+                className="hidden size-10 items-center justify-center rounded-xl bg-zinc-200/60 text-zinc-700 transition-colors duration-200 hover:bg-zinc-200 active:scale-95 disabled:cursor-default disabled:opacity-40 sm:flex"
+              >
+                <ChevronLeft className="size-4" />
+              </button>
+            </>
+          )}
         </div>
       </div>
 
       {/* Horizontal Carousel Cards */}
-      {blogs.length === 0 ? (
-        <div className="rounded-2xl bg-white px-6 py-12 text-center text-sm font-semibold text-zinc-400 shadow-[0_0.5rem_1rem_rgba(0,0,0,0.03)]">
-          مقاله‌ای در این دسته‌بندی یافت نشد.
-        </div>
-      ) : (
-        <Swiper
-          key={`${effectiveCategorySlug || 'all'}-${searchQuery}`}
-          dir="rtl"
-          modules={[Navigation, Autoplay]}
-          speed={500}
-          spaceBetween={14}
-          autoplay={{
-            delay: 4500,
-            pauseOnMouseEnter: true,
-          }}
-          breakpoints={{
-            0: { slidesPerView: 1.15, spaceBetween: 14 },
-            520: { slidesPerView: 1.85, spaceBetween: 16 },
-            768: { slidesPerView: 2.5, spaceBetween: 20 },
-            1024: { slidesPerView: 3.35, spaceBetween: 20 },
-            1280: { slidesPerView: 3.65, spaceBetween: 20 },
-          }}
-          onSwiper={(swiper) => {
-            swiperRef.current = swiper;
-            syncNavigationState(swiper);
-          }}
-          onSlideChange={syncNavigationState}
-          onResize={syncNavigationState}
-          className="overflow-hidden rounded-2xl [&>.swiper-wrapper]:rounded-2xl"
-        >
-          {blogs.map((blog) => (
-            <SwiperSlide key={blog.id} className="!h-auto select-none">
-              <article className="group flex h-full flex-col rounded-2xl bg-white p-2.5 shadow-[0_0.5rem_1rem_rgba(0,0,0,0.03)] sm:p-3">
-                {/* Top Image + Category/Subcategory Badge */}
-                <Link
-                  href={`/blog/${encodeURIComponent(blog.slug)}`}
-                  className="relative block h-44 w-full overflow-hidden rounded-xl bg-zinc-100 sm:h-48"
-                >
-                  <ResilientBlogCardImage
-                    src={blog.image}
-                    alt={blog.title}
-                    sizes="(max-width: 640px) 85vw, (max-width: 1024px) 42vw, 28vw"
-                  />
-                  <span className="absolute right-2.5 top-2.5 z-10 inline-flex items-center justify-center rounded-lg bg-[#4E5EE8] px-3 py-1 text-[11px] font-semibold text-white shadow-sm sm:right-3 sm:top-3 sm:px-3.5 sm:py-1.5">
-                    {blog.subcategoryTitle || blog.categoryTitle}
-                  </span>
+      <Swiper
+        key={`${effectiveCategorySlug || 'all'}-${searchQuery}`}
+        dir="rtl"
+        modules={[Navigation, Autoplay]}
+        speed={500}
+        spaceBetween={14}
+        autoplay={
+          showSwiperButtons
+            ? {
+                delay: 4500,
+                pauseOnMouseEnter: true,
+              }
+            : false
+        }
+        breakpoints={{
+          0: { slidesPerView: 1.15, spaceBetween: 14 },
+          520: { slidesPerView: 1.85, spaceBetween: 16 },
+          768: { slidesPerView: 2.5, spaceBetween: 20 },
+          1024: { slidesPerView: 3.35, spaceBetween: 20 },
+          1280: { slidesPerView: 3.65, spaceBetween: 20 },
+        }}
+        onSwiper={(swiper) => {
+          swiperRef.current = swiper;
+          syncNavigationState(swiper);
+        }}
+        onSlideChange={syncNavigationState}
+        onResize={syncNavigationState}
+        className="overflow-hidden rounded-2xl [&>.swiper-wrapper]:rounded-2xl"
+      >
+        {blogs.map((blog) => (
+          <SwiperSlide key={blog.id} className="!h-auto select-none">
+            <article className="group flex h-full flex-col rounded-2xl bg-white p-2.5 shadow-[0_0.5rem_1rem_rgba(0,0,0,0.03)] sm:p-3">
+              {/* Top Image + Category/Subcategory Badge */}
+              <Link
+                href={`/blog/${encodeURIComponent(blog.slug)}`}
+                className="relative block h-44 w-full overflow-hidden rounded-xl bg-zinc-100 sm:h-48"
+              >
+                <ResilientBlogCardImage
+                  src={blog.image}
+                  alt={blog.title}
+                  sizes="(max-width: 640px) 85vw, (max-width: 1024px) 42vw, 28vw"
+                />
+                <span className="absolute right-2.5 top-2.5 z-10 inline-flex items-center justify-center rounded-lg bg-[#4E5EE8] px-3 py-1 text-[11px] font-semibold text-white shadow-sm sm:right-3 sm:top-3 sm:px-3.5 sm:py-1.5">
+                  {blog.subcategoryTitle || blog.categoryTitle}
+                </span>
+              </Link>
+
+              {/* Title + Summary */}
+              <div className="mt-3 flex flex-1 flex-col gap-2 px-1 text-right sm:mt-3.5 sm:px-1.5">
+                <Link href={`/blog/${encodeURIComponent(blog.slug)}`}>
+                  <h3 className="line-clamp-2 min-h-[2.75rem] text-[14px] font-extrabold leading-[1.375rem] text-zinc-900 transition-colors duration-200 group-hover:text-[#4E5EE8] sm:line-clamp-1 sm:min-h-0 sm:truncate sm:text-[15px]">
+                    {blog.title}
+                  </h3>
                 </Link>
 
-                {/* Title + Summary */}
-                <div className="mt-3 flex flex-1 flex-col gap-2 px-1 text-right sm:mt-3.5 sm:px-1.5">
-                  <Link href={`/blog/${encodeURIComponent(blog.slug)}`}>
-                    <h3 className="line-clamp-2 min-h-[2.75rem] text-[14px] font-extrabold leading-[1.375rem] text-zinc-900 transition-colors duration-200 group-hover:text-[#4E5EE8] sm:line-clamp-1 sm:min-h-0 sm:truncate sm:text-[15px]">
-                      {blog.title}
-                    </h3>
+                <p className="line-clamp-3 h-[3.95rem] overflow-hidden text-justify text-xs font-medium leading-[1.3125rem] text-zinc-400 sm:line-clamp-4 sm:h-[5.25rem]">
+                  {blog.summary}
+                </p>
+
+                {/* Read More Button + Numeric Date */}
+                <div className="mt-auto flex items-center justify-between pt-2.5 sm:pt-3">
+                  <Link
+                    href={`/blog/${encodeURIComponent(blog.slug)}`}
+                    className="inline-flex min-h-[40px] items-center justify-center rounded-lg bg-zinc-100 px-4 text-xs font-bold text-zinc-800 transition-colors duration-200 hover:bg-[#252525] hover:text-white sm:h-10 sm:px-5"
+                  >
+                    مطالعه بیشتر
                   </Link>
 
-                  <p className="line-clamp-3 h-[3.95rem] overflow-hidden text-justify text-xs font-medium leading-[1.3125rem] text-zinc-400 sm:line-clamp-4 sm:h-[5.25rem]">
-                    {blog.summary}
-                  </p>
-
-                  {/* Read More Button + Numeric Date */}
-                  <div className="mt-auto flex items-center justify-between pt-2.5 sm:pt-3">
-                    <Link
-                      href={`/blog/${encodeURIComponent(blog.slug)}`}
-                      className="inline-flex min-h-[40px] items-center justify-center rounded-lg bg-zinc-100 px-4 text-xs font-bold text-zinc-800 transition-colors duration-200 hover:bg-[#252525] hover:text-white sm:h-10 sm:px-5"
-                    >
-                      مطالعه بیشتر
-                    </Link>
-
-                    <span className="text-xs font-bold tracking-wide text-zinc-700 tabular-nums">
-                      {blog.dateNumeric}
-                    </span>
-                  </div>
+                  <span className="text-xs font-bold tracking-wide text-zinc-700 tabular-nums">
+                    {blog.dateNumeric}
+                  </span>
                 </div>
-              </article>
-            </SwiperSlide>
-          ))}
-        </Swiper>
-      )}
+              </div>
+            </article>
+          </SwiperSlide>
+        ))}
+      </Swiper>
     </section>
   );
 }

@@ -206,11 +206,7 @@ export default function MagazineView() {
           {/* ======================================================== */}
           {/* 1. Circular Stories / Destinations Bar (Swiper) */}
           {/* ======================================================== */}
-          {!storiesLoading && storyCategories.length === 0 ? (
-            <div className="mt-5 rounded-2xl border border-dashed border-zinc-200 bg-white px-5 py-4 text-center text-xs font-semibold text-zinc-400">
-              در حال حاضر استوری فعالی ثبت نشده است.
-            </div>
-          ) : storyCategories.length > 0 ? (
+          {storyCategories.length > 0 ? (
           <div className="relative pb-2 pt-5 sm:pb-4 sm:pt-6">
             <div className="relative flex items-center gap-1 sm:gap-3">
               {/* Navigation Arrow Right (Previous in RTL) - hidden on mobile, visible on sm+ */}

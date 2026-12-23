@@ -7,6 +7,7 @@ export * from './AdvertisingBanners';
 export * from './BestSellingHotels';
 export * from './BestHotels';
 export * from './InterestingBlogs';
+export * from './HomeTourismMagazine';
 export * from './CustomerReviews';
 export * from './hotel-groups';
 export * from './faq/faq';

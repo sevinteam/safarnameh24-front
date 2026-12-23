@@ -67,23 +67,41 @@ function normalizeBlogImageUrl(rawUrl?: string | null): string {
   return `https://cps.zarvantrip.com${cleanPath}`;
 }
 
+function toEnglishDigits(input: string): string {
+  return input
+    .replace(/[۰-۹]/g, (char) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(char)))
+    .replace(/[٠-٩]/g, (char) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(char)));
+}
+
 function formatArticleJalaliDate(
   publishedDateJalali?: string | null,
   publishedDate?: string | null,
 ): string {
   if (publishedDateJalali?.trim()) {
-    const cleaned = publishedDateJalali.trim();
+    const cleaned = toEnglishDigits(publishedDateJalali.trim());
     const numericMatch = cleaned.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
     if (numericMatch) {
-      const year = numericMatch[1];
-      const monthIdx = Number(numericMatch[2]) - 1;
-      const day = Number(numericMatch[3]);
-      const monthName = PERSIAN_MONTHS[monthIdx];
-      if (monthName) {
-        return `${toPersianDigits(day)} ${monthName} ماه ${toPersianDigits(year)}`;
+      const yearNum = Number(numericMatch[1]);
+      if (yearNum >= 1900) {
+        const parsed = moment(publishedDate?.trim() || cleaned);
+        if (parsed.isValid()) {
+          const jYear = parsed.jYear();
+          const jMonthName = PERSIAN_MONTHS[parsed.jMonth()] ?? '';
+          const jDay = parsed.jDate();
+          if (jMonthName) {
+            return `${toPersianDigits(jDay)} ${jMonthName} ماه ${toPersianDigits(jYear)}`;
+          }
+        }
+      } else {
+        const monthIdx = Number(numericMatch[2]) - 1;
+        const day = Number(numericMatch[3]);
+        const monthName = PERSIAN_MONTHS[monthIdx];
+        if (monthName) {
+          return `${toPersianDigits(day)} ${monthName} ماه ${toPersianDigits(yearNum)}`;
+        }
       }
     }
-    return toPersianDigits(cleaned);
+    return toPersianDigits(publishedDateJalali.trim());
   }
 
   if (publishedDate?.trim()) {
@@ -92,11 +110,13 @@ function formatArticleJalaliDate(
       const year = parsed.jYear();
       const monthName = PERSIAN_MONTHS[parsed.jMonth()] ?? '';
       const day = parsed.jDate();
-      return `${toPersianDigits(day)} ${monthName} ماه ${toPersianDigits(year)}`;
+      if (monthName) {
+        return `${toPersianDigits(day)} ${monthName} ماه ${toPersianDigits(year)}`;
+      }
     }
   }
 
-  return '۲۳ شهریور ماه ۱۴۰۳';
+  return '';
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -725,6 +745,19 @@ export default function PopularArticlesSection() {
       ? `پربازدیدترین و محبوب ترین مقالات دسته‌بندی ${activeCategoryTitle} در زروان تریپ`
       : 'جدیدترین و خواندنی ترین مقاله های مجله گردشگری زروان تریپ';
 
+  if (articles.length === 0) {
+    return null;
+  }
+
+  const gridColsClass =
+    articles.length === 1
+      ? 'grid-cols-1'
+      : articles.length === 2
+        ? 'grid-cols-1 sm:grid-cols-2'
+        : articles.length === 3
+          ? 'grid-cols-1 lg:grid-cols-[1fr_1.06fr]'
+          : 'grid-cols-1 lg:grid-cols-[1fr_1.06fr_1fr]';
+
   return (
     <section aria-labelledby="popular-articles-heading" className="mt-6 w-full sm:mt-10">
       {/* Section Header (Right-Aligned in RTL) */}
@@ -741,77 +774,103 @@ export default function PopularArticlesSection() {
       </div>
 
       {/* 3-Column Bento Grid (RTL: Right Stacked -> Center Tall -> Left Compact List) */}
-      {articles.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-zinc-200 bg-white px-6 py-12 text-center text-sm font-semibold text-zinc-400">
-          هنوز مقاله محبوبی در بک‌اند ثبت نشده است.
-        </div>
-      ) : (
-      <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-[1fr_1.06fr_1fr]">
-        {/* Column 1 (Rightmost in RTL): 2 Stacked Overlay Cards (2-col on sm tablet, stacked on mobile & lg+) */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:flex lg:h-[430px] lg:flex-col lg:gap-5 xl:h-[464px]">
-          {topRightArticle && (
-            <OverlayArticleCard
-              article={topRightArticle}
-              sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 33vw"
-              priority
-              className="h-[190px] w-full sm:h-[220px] lg:h-auto lg:min-h-0 lg:flex-1"
-            />
-          )}
-          {bottomRightArticle && (
-            <OverlayArticleCard
-              article={bottomRightArticle}
-              sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 33vw"
-              className="h-[190px] w-full sm:h-[220px] lg:h-auto lg:min-h-0 lg:flex-1"
-            />
-          )}
-        </div>
-
-        {/* Column 2 (Middle in RTL): 1 Tall Featured Overlay Card */}
-        {centerFeaturedArticle && (
-          <OverlayArticleCard
-            article={centerFeaturedArticle}
-            sizes="(max-width: 1024px) 92vw, 36vw"
-            priority
-            className="h-[220px] w-full sm:h-[320px] lg:h-[430px] xl:h-[464px]"
-          />
-        )}
-
-        {/* Column 3 (Leftmost in RTL): Vertical List of up to 5 Compact Article Rows */}
-        <div className="flex flex-col divide-y divide-zinc-100 lg:h-[430px] lg:gap-[15px] lg:divide-y-0 xl:h-[464px] xl:gap-[18.5px]">
-          {sidebarArticles.map((article) => (
-            <Link
-              key={article.id}
-              href={`/blog/${encodeURIComponent(article.slug)}`}
-              className="group flex min-h-[78px] shrink-0 items-center gap-3.5 py-2.5 text-right first:pt-0 last:pb-0 lg:min-h-0 lg:py-0"
-            >
-              {/* Square Thumbnail (Right edge in RTL) */}
-              <div className="relative size-[72px] shrink-0 overflow-hidden rounded-xl bg-zinc-100 sm:size-[74px] xl:size-[78px]">
-                <ResilientArticleImage
-                  src={article.image}
-                  alt={article.title}
-                  sizes="84px"
-                  className="transition-transform duration-300 ease-out group-hover:scale-105"
+      <div className={`grid gap-4 sm:gap-5 ${gridColsClass}`}>
+        {articles.length === 2 ? (
+          <>
+            {topRightArticle && (
+              <OverlayArticleCard
+                article={topRightArticle}
+                sizes="(max-width: 640px) 92vw, 48vw"
+                priority
+                className="h-[220px] w-full sm:h-[300px] lg:h-[360px]"
+              />
+            )}
+            {bottomRightArticle && (
+              <OverlayArticleCard
+                article={bottomRightArticle}
+                sizes="(max-width: 640px) 92vw, 48vw"
+                className="h-[220px] w-full sm:h-[300px] lg:h-[360px]"
+              />
+            )}
+          </>
+        ) : (
+          <>
+            {/* Column 1 (Rightmost in RTL): 2 Stacked Overlay Cards */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:flex lg:h-[430px] lg:flex-col lg:gap-5 xl:h-[464px]">
+              {topRightArticle && (
+                <OverlayArticleCard
+                  article={topRightArticle}
+                  sizes={
+                    articles.length === 1
+                      ? '(max-width: 1024px) 96vw, 1200px'
+                      : '(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 33vw'
+                  }
+                  priority
+                  className={
+                    articles.length === 1
+                      ? 'h-[240px] w-full sm:col-span-2 sm:h-[340px] lg:h-full'
+                      : 'h-[190px] w-full sm:h-[220px] lg:h-auto lg:min-h-0 lg:flex-1'
+                  }
                 />
-              </div>
+              )}
+              {bottomRightArticle && (
+                <OverlayArticleCard
+                  article={bottomRightArticle}
+                  sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 33vw"
+                  className="h-[190px] w-full sm:h-[220px] lg:h-auto lg:min-h-0 lg:flex-1"
+                />
+              )}
+            </div>
 
-              {/* Title, Date, Category (Left of thumbnail in RTL) */}
-              <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
-                <h3 className="line-clamp-2 text-[13px] font-extrabold leading-5 text-zinc-900 transition-colors duration-200 group-hover:text-[#4E5EE8] lg:line-clamp-1 lg:truncate xl:text-[13.5px]">
-                  {article.title}
-                </h3>
-                <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-zinc-400 lg:flex-col lg:items-start lg:gap-1 xl:text-xs">
-                  <span>{article.dateLabel}</span>
-                  <span aria-hidden="true" className="lg:hidden">
-                    ·
-                  </span>
-                  <span>{article.categoryTitle}</span>
-                </div>
+            {/* Column 2 (Middle in RTL): 1 Tall Featured Overlay Card */}
+            {centerFeaturedArticle && (
+              <OverlayArticleCard
+                article={centerFeaturedArticle}
+                sizes="(max-width: 1024px) 92vw, 36vw"
+                priority
+                className="h-[220px] w-full sm:h-[320px] lg:h-[430px] xl:h-[464px]"
+              />
+            )}
+
+            {/* Column 3 (Leftmost in RTL): Vertical List of up to 5 Compact Article Rows */}
+            {sidebarArticles.length > 0 && (
+              <div className="flex flex-col divide-y divide-zinc-100 lg:h-[430px] lg:gap-[15px] lg:divide-y-0 xl:h-[464px] xl:gap-[18.5px]">
+                {sidebarArticles.map((article) => (
+                  <Link
+                    key={article.id}
+                    href={`/blog/${encodeURIComponent(article.slug)}`}
+                    className="group flex min-h-[78px] shrink-0 items-center gap-3.5 py-2.5 text-right first:pt-0 last:pb-0 lg:min-h-0 lg:py-0"
+                  >
+                    {/* Square Thumbnail (Right edge in RTL) */}
+                    <div className="relative size-[72px] shrink-0 overflow-hidden rounded-xl bg-zinc-100 sm:size-[74px] xl:size-[78px]">
+                      <ResilientArticleImage
+                        src={article.image}
+                        alt={article.title}
+                        sizes="84px"
+                        className="transition-transform duration-300 ease-out group-hover:scale-105"
+                      />
+                    </div>
+
+                    {/* Title, Date, Category (Left of thumbnail in RTL) */}
+                    <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
+                      <h3 className="line-clamp-2 text-[13px] font-extrabold leading-5 text-zinc-900 transition-colors duration-200 group-hover:text-[#4E5EE8] lg:line-clamp-1 lg:truncate xl:text-[13.5px]">
+                        {article.title}
+                      </h3>
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-zinc-400 lg:flex-col lg:items-start lg:gap-1 xl:text-xs">
+                        <span>{article.dateLabel}</span>
+                        <span aria-hidden="true" className="lg:hidden">
+                          ·
+                        </span>
+                        <span>{article.categoryTitle}</span>
+                      </div>
+                    </div>
+                  </Link>
+                ))}
               </div>
-            </Link>
-          ))}
-        </div>
+            )}
+          </>
+        )}
       </div>
-      )}
     </section>
   );
 }

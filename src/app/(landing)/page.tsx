@@ -6,6 +6,7 @@ import {
   SuggestedHotels,
   HotelGroups,
   FAQ,
+  HomeTourismMagazine,
   HomeSeoGuide,
   MostVisitedCities,
   AdvertisingBanners,
@@ -119,6 +120,7 @@ export default async function Home() {
         <SuggestedHotels />
         <Features />
         <HotelGroups />
+        <HomeTourismMagazine />
         <HomeSeoGuide />
         <FAQ />
       </main>
