@@ -421,7 +421,8 @@ export function HomeTourismMagazine() {
     totalCount: number;
   }>({
     queryKey: ['home-tourism-magazine'],
-    staleTime: 1000 * 60 * 5,
+    staleTime: 0,
+    refetchOnMount: 'always',
     retry: false,
     queryFn: async () => {
       const [latestResult, popularResult] = await Promise.allSettled([
@@ -458,7 +459,7 @@ export function HomeTourismMagazine() {
       const featuredArticles = pickFeaturedPopularByCategory(combined, 6);
       const firstFeatured = featuredArticles[0];
       const leftArticles =
-        combined.length > 1 && firstFeatured
+        combined.length >= 5 && firstFeatured
           ? combined.filter(
               (a) => a.id !== firstFeatured.id && a.slug !== firstFeatured.slug,
             )
@@ -632,47 +633,67 @@ export function HomeTourismMagazine() {
             </Swiper>
           </div>
 
-          {/* Desktop Left Column: 4 Newest Articles in 2x2 Grid (Slides if > 4) */}
+          {/* Desktop Left Column: Up to 4 Articles in Balanced Grid (Slides if > 4) */}
           {leftArticles.length > 0 && (
             <div className="hidden xl:block">
-              <Swiper
-                dir="rtl"
-                spaceBetween={20}
-                slidesPerView={2}
-                modules={[Navigation]}
-                watchOverflow
-                onSwiper={(swiper) => {
-                  leftSwiperRef.current = swiper;
-                  syncNav(swiper);
-                }}
-                onSlideChange={syncNav}
-                onResize={syncNav}
-              >
-                {groupedLeftArticles.map((group, groupIndex) => (
-                  <SwiperSlide
-                    key={`blog-group-${groupIndex}`}
-                    className="select-none pb-2"
-                  >
-                    <div className="grid gap-4">
-                      {group.map((article, idx) => {
-                        const badge =
-                          topViewedId && article.id === topViewedId
-                            ? 'popular'
-                            : article.isNew
-                              ? 'new'
-                              : null;
-                        return (
-                          <CompactBlogCard
-                            key={article.id || `${groupIndex}-${idx}`}
-                            article={article}
-                            badge={badge}
-                          />
-                        );
-                      })}
-                    </div>
-                  </SwiperSlide>
-                ))}
-              </Swiper>
+              {leftArticles.length <= 4 ? (
+                <div className="grid grid-cols-2 gap-4">
+                  {leftArticles.map((article, idx) => {
+                    const badge =
+                      topViewedId && article.id === topViewedId
+                        ? 'popular'
+                        : article.isNew
+                          ? 'new'
+                          : null;
+                    return (
+                      <CompactBlogCard
+                        key={article.id || `left-${idx}`}
+                        article={article}
+                        badge={badge}
+                      />
+                    );
+                  })}
+                </div>
+              ) : (
+                <Swiper
+                  dir="rtl"
+                  spaceBetween={20}
+                  slidesPerView={2}
+                  modules={[Navigation]}
+                  watchOverflow
+                  onSwiper={(swiper) => {
+                    leftSwiperRef.current = swiper;
+                    syncNav(swiper);
+                  }}
+                  onSlideChange={syncNav}
+                  onResize={syncNav}
+                >
+                  {groupedLeftArticles.map((group, groupIndex) => (
+                    <SwiperSlide
+                      key={`blog-group-${groupIndex}`}
+                      className="select-none pb-2"
+                    >
+                      <div className="grid gap-4">
+                        {group.map((article, idx) => {
+                          const badge =
+                            topViewedId && article.id === topViewedId
+                              ? 'popular'
+                              : article.isNew
+                                ? 'new'
+                                : null;
+                          return (
+                            <CompactBlogCard
+                              key={article.id || `${groupIndex}-${idx}`}
+                              article={article}
+                              badge={badge}
+                            />
+                          );
+                        })}
+                      </div>
+                    </SwiperSlide>
+                  ))}
+                </Swiper>
+              )}
             </div>
           )}
         </div>

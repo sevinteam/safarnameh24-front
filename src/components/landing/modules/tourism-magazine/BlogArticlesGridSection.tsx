@@ -164,7 +164,8 @@ export default function BlogArticlesGridSection() {
         return [];
       }
     },
-    staleTime: 1000 * 60 * 10,
+    staleTime: 0,
+    refetchOnMount: 'always',
     retry: false,
   });
 
@@ -275,7 +276,8 @@ export default function BlogArticlesGridSection() {
         return null;
       }
     },
-    staleTime: 1000 * 60 * 5,
+    staleTime: 0,
+    refetchOnMount: 'always',
     retry: false,
   });
 

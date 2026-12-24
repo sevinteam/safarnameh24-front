@@ -17,6 +17,8 @@ import {
   normalizeBlogImageUrl,
 } from '@/components/landing/modules/tourism-magazine/blogArticlesData';
 
+export const dynamic = 'force-dynamic';
+
 type Props = {
   params: Promise<{
     slug: string;
@@ -166,8 +168,8 @@ const fetchArticleWithSeo = cache(async function fetchArticleWithSeo(
   const encodedSlug = encodeURIComponent(decodedSlug);
   const article = await fetchBackendJson<BackendArticleDetail>(
     `/blog/articles/${encodedSlug}/`,
-    300,
-    2500,
+    0,
+    8000,
   );
   if (!article) {
     return { article: null, seo: null };
@@ -176,8 +178,8 @@ const fetchArticleWithSeo = cache(async function fetchArticleWithSeo(
     article.seo_meta ||
     (await fetchBackendJson<BackendBlogSeoMeta>(
       `/blog/articles/${encodedSlug}/seo/`,
-      300,
-      2500,
+      0,
+      8000,
     ));
   return { article, seo };
 });

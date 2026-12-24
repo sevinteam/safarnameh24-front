@@ -8,7 +8,8 @@ import {
 } from '@/lib/seo';
 import { normalizeBlogImageUrl } from '@/components/landing/modules/tourism-magazine/blogArticlesData';
 
-export const revalidate = 3600;
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 type BackendSitemapItem = {
   slug?: string;
@@ -76,7 +77,7 @@ async function fetchAllArticlesForSitemap(): Promise<BackendSitemapItem[]> {
   // Primary dedicated lightweight Django endpoint
   const dedicated = await fetchBackendJson<
     BackendSitemapItem[] | { results?: BackendSitemapItem[]; data?: BackendSitemapItem[] }
-  >('/blog/sitemap/', 3600, 5000);
+  >('/blog/sitemap/', 0, 5000);
 
   const dedicatedList = Array.isArray(dedicated)
     ? dedicated
@@ -96,7 +97,7 @@ async function fetchAllArticlesForSitemap(): Promise<BackendSitemapItem[]> {
   for (let page = 1; page <= maxPages; page++) {
     const res = await fetchBackendJson<BackendPaginatedArticles | BackendSitemapItem[]>(
       `/blog/articles/?page=${page}&page_size=100`,
-      3600,
+      0,
       5000,
     );
     if (!res) break;
@@ -186,7 +187,7 @@ export async function GET() {
   return new NextResponse(xml, {
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400',
+      'Cache-Control': 'no-store, max-age=0, must-revalidate',
     },
   });
 }

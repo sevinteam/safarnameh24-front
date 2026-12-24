@@ -120,6 +120,8 @@ export async function fetchBackendJson<T>(
     return cached.data as T;
   }
 
+  const bypassCooldown = revalidate <= 0;
+
   let origin = baseUrl;
   try {
     origin = new URL(url).origin;
@@ -127,21 +129,28 @@ export async function fetchBackendJson<T>(
     // fallback to baseUrl
   }
 
-  const hostCooldownUntil = seoHostCooldownUntil.get(origin) ?? 0;
-  if (Date.now() < hostCooldownUntil) {
-    return (cached?.data as T) ?? null;
+  if (!bypassCooldown) {
+    const hostCooldownUntil = seoHostCooldownUntil.get(origin) ?? 0;
+    if (Date.now() < hostCooldownUntil) {
+      return (cached?.data as T) ?? null;
+    }
+
+    const cooldownUntil = seoUrlCooldownUntil.get(url) ?? 0;
+    if (Date.now() < cooldownUntil) {
+      return (cached?.data as T) ?? null;
+    }
   }
 
-  const cooldownUntil = seoUrlCooldownUntil.get(url) ?? 0;
-  if (Date.now() < cooldownUntil) {
-    return (cached?.data as T) ?? null;
-  }
-
-  const effectiveTimeout =
-    process.env.NODE_ENV === 'development'
-      ? Math.min(timeoutMs, 1800)
+  const effectiveTimeout = bypassCooldown
+    ? timeoutMs
+    : process.env.NODE_ENV === 'development'
+      ? Math.min(timeoutMs, 5000)
       : timeoutMs;
-  const maxRetries = process.env.NODE_ENV === 'development' ? 0 : 1;
+  const maxRetries = bypassCooldown
+    ? 1
+    : process.env.NODE_ENV === 'development'
+      ? 0
+      : 1;
 
   try {
     const res = await fetchWithTransientRetry(
@@ -154,13 +163,13 @@ export async function fetchBackendJson<T>(
         signal: AbortSignal.timeout(effectiveTimeout),
       },
       maxRetries,
-      180,
+      250,
     );
 
     seoHostCooldownUntil.delete(origin);
 
     if (!res.ok) {
-      if (res.status === 404) {
+      if (res.status === 404 && !bypassCooldown) {
         seoUrlCooldownUntil.set(url, Date.now() + 60_000);
       }
       return (cached?.data as T) ?? null;
@@ -175,8 +184,10 @@ export async function fetchBackendJson<T>(
     }
     return json;
   } catch {
-    seoHostCooldownUntil.set(origin, Date.now() + SEO_HOST_COOLDOWN_MS);
-    seoUrlCooldownUntil.set(url, Date.now() + 15_000);
+    if (!bypassCooldown) {
+      seoHostCooldownUntil.set(origin, Date.now() + SEO_HOST_COOLDOWN_MS);
+      seoUrlCooldownUntil.set(url, Date.now() + 15_000);
+    }
     return (cached?.data as T) ?? null;
   }
 }

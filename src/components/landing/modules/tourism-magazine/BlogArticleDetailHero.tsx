@@ -127,7 +127,7 @@ export default function BlogArticleDetailHero({
 
         {/* Left Column: Title, Summary, Meta, and Action Bar */}
         <div className="flex flex-col gap-5">
-          <h1 className="mt-2 text-lg font-extrabold leading-8 text-zinc-900 sm:text-xl lg:text-2xl">
+          <h1 className="mt-2 text-base font-extrabold leading-7 text-zinc-900 sm:text-xl sm:leading-9 lg:text-2xl">
             {title}
           </h1>
 

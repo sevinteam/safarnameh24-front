@@ -297,6 +297,86 @@ function cleanBlockquotes(html: string): string {
   );
 }
 
+function removeEmptyBlocks(html: string): string {
+  const withoutComments = html.replace(/<!--[\s\S]*?-->/g, '');
+  // Drop empty headings/paragraphs/divs containing only whitespace, &nbsp;, &zwnj;, <br>, or inline wrappers (no media/tables)
+  const blockRegex = /<(p|h[1-6]|div)\b[^>]*>((?:(?!<\1\b)[\s\S])*?)<\/\1>/gi;
+  let cleaned = withoutComments;
+  for (let pass = 0; pass < 2; pass += 1) {
+    cleaned = cleaned.replace(blockRegex, (full, _tag: string, inner: string) => {
+      if (/<(?:img|video|audio|iframe|svg|table|hr|figure|object|embed)\b/i.test(inner)) {
+        return full;
+      }
+      const visible = stripTags(inner).replace(/[\s\u00a0\u200b-\u200f\ufeff]/g, '');
+      return visible.length === 0 ? '' : full;
+    });
+  }
+  // Collapse 3+ consecutive <br> tags down to 2 so no giant vertical gaps remain
+  cleaned = cleaned.replace(/(?:<br\s*\/?>\s*){3,}/gi, '<br><br>');
+  // Trim trailing <br> right before closing </span>, </p>, </li>, or end of string
+  return cleaned.replace(/(?:<br\s*\/?>\s*)+$/gi, '').trim();
+}
+
+type SuggestionPlacement = 'top' | 'middle' | 'bottom';
+
+function pickSuggestionPlacement(seed: string): SuggestionPlacement {
+  const placements: SuggestionPlacement[] = ['top', 'middle', 'bottom'];
+  let hash = 2166136261;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return placements[Math.abs(hash) % placements.length];
+}
+
+function getTinyMceFontBucket(value: number, unit: string): string {
+  const normalizedUnit = unit.toLowerCase();
+  const pt =
+    normalizedUnit === 'pt'
+      ? value
+      : normalizedUnit === 'px'
+        ? value * 0.75
+        : value * 12;
+
+  if (pt <= 9.5) return 'tm-fs-sm';
+  if (pt <= 10.5) return 'tm-fs-10';
+  if (pt <= 11.5) return 'tm-fs-11';
+  if (pt <= 13) return 'tm-fs-12';
+  if (pt <= 15) return 'tm-fs-14';
+  if (pt <= 17) return 'tm-fs-16';
+  if (pt <= 21) return 'tm-fs-18';
+  if (pt <= 27) return 'tm-fs-24';
+  return 'tm-fs-36';
+}
+
+function applyResponsiveTinyMceFontClasses(html: string): string {
+  return html.replace(
+    /<([a-zA-Z][a-zA-Z0-9]*)\b([^>]*)>/g,
+    (full, tagName: string, attrs: string) => {
+      const styleMatch = attrs.match(/\bstyle\s*=\s*(['"])([\s\S]*?)\1/i);
+      if (!styleMatch) return full;
+
+      const fsMatch = styleMatch[2].match(
+        /(?:^|;)\s*font-size\s*:\s*([0-9]+(?:\.[0-9]+)?)(pt|px|rem|em)\b/i,
+      );
+      if (!fsMatch) return full;
+
+      const bucket = getTinyMceFontBucket(Number(fsMatch[1]), fsMatch[2]);
+      if (/\bclass\s*=\s*(['"])([^'"]*)\1/i.test(attrs)) {
+        const updatedAttrs = attrs.replace(
+          /\bclass\s*=\s*(['"])([^'"]*)\1/i,
+          (_m, q: string, existing: string) =>
+            existing.includes(bucket)
+              ? `class=${q}${existing}${q}`
+              : `class=${q}${existing} ${bucket}${q}`,
+        );
+        return `<${tagName}${updatedAttrs}>`;
+      }
+      return `<${tagName}${attrs} class="${bucket}">`;
+    },
+  );
+}
+
 function processTinyMceBody(rawHtml: string): {
   sanitizedHtml: string;
   toc: TocSection[];
@@ -305,8 +385,12 @@ function processTinyMceBody(rawHtml: string): {
   let headingIndex = 0;
 
   // Assign deterministic IDs to h2/h3 headings and collect them for TOC
-  const withIds = cleanBlockquotes(
-    wrapResponsiveTables(normalizeRelativeMediaUrls(rawHtml)),
+  const withIds = applyResponsiveTinyMceFontClasses(
+    removeEmptyBlocks(
+      cleanBlockquotes(
+        wrapResponsiveTables(normalizeRelativeMediaUrls(rawHtml)),
+      ),
+    ),
   )
     .replace(
       /<(h[23])(\b[^>]*)>([\s\S]*?)<\/\1>/gi,
@@ -863,7 +947,8 @@ export default function BlogArticleDetailContent({
         return [];
       }
     },
-    staleTime: 1000 * 60 * 5,
+    staleTime: 0,
+    refetchOnMount: 'always',
     retry: false,
   });
 
@@ -885,7 +970,8 @@ export default function BlogArticleDetailContent({
         return [];
       }
     },
-    staleTime: 1000 * 60 * 5,
+    staleTime: 0,
+    refetchOnMount: 'always',
     retry: false,
   });
 
@@ -910,7 +996,8 @@ export default function BlogArticleDetailContent({
         return [];
       }
     },
-    staleTime: 1000 * 60 * 5,
+    staleTime: 0,
+    refetchOnMount: 'always',
     retry: false,
   });
 
@@ -942,6 +1029,11 @@ export default function BlogArticleDetailContent({
 
   const readingSuggestion = readingSuggestionItem ?? similarBlogs[0] ?? null;
 
+  const suggestionPlacement = useMemo<SuggestionPlacement>(
+    () => pickSuggestionPlacement(articleSlug || title || ''),
+    [articleSlug, title],
+  );
+
   const resolvedGallery =
     galleryImages && galleryImages.length > 0 ? galleryImages : [];
 
@@ -962,6 +1054,26 @@ export default function BlogArticleDetailContent({
     });
   };
 
+  const readingSuggestionCard = readingSuggestion ? (
+    <Link
+      href={`/blog/${encodeURIComponent(readingSuggestion.slug)}`}
+      className="group my-1 flex items-center gap-4 rounded-2xl border border-zinc-200/80 bg-white px-4 py-3.5 shadow-[0_0.5rem_1rem_rgba(0,0,0,0.02)] transition hover:border-red-200 hover:shadow-[0_0.5rem_1.25rem_rgba(243,15,38,0.06)] sm:px-5"
+    >
+      <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-red-50 text-cs-red transition group-hover:scale-105">
+        <Award className="size-6" />
+      </div>
+
+      <div className="flex min-w-0 flex-1 flex-col gap-1 text-right">
+        <span className="text-xs font-extrabold text-zinc-900 sm:text-[13px]">
+          پیشنهاد خواندنی
+        </span>
+        <span className="truncate text-xs font-medium text-zinc-500 transition-colors group-hover:text-zinc-800 sm:text-[13px]">
+          {readingSuggestion.title}
+        </span>
+      </div>
+    </Link>
+  ) : null;
+
   return (
     <div className="mt-8 w-full text-right" dir="rtl">
       {/* Main 2-Column Content + Sticky Sidebar */}
@@ -970,6 +1082,8 @@ export default function BlogArticleDetailContent({
         <article className="flex min-w-0 flex-col gap-6">
           {hasTinyMceBody && processedTinyMce ? (
             <>
+              {suggestionPlacement === 'top' && readingSuggestionCard}
+
               {/* TinyMCE HTML Body (same sanitization pattern as Rules page) */}
               <section id="section-1" className="scroll-mt-28 flex flex-col gap-5">
                 <div
@@ -977,7 +1091,9 @@ export default function BlogArticleDetailContent({
                   className="rules-content blog-table-scrollbar text-justify text-xs font-medium leading-[2rem] text-zinc-600 sm:text-sm sm:leading-[2.15rem] [&_a]:font-bold [&_a]:text-cs-red [&_a]:underline-offset-4 hover:[&_a]:underline [&_figure]:my-4 [&_figcaption]:mt-2 [&_figcaption]:text-center [&_figcaption]:text-xs [&_figcaption]:text-zinc-400 [&_h1]:mt-4 [&_h1]:text-xl [&_h1]:font-extrabold [&_h1]:text-zinc-900 [&_h2]:scroll-mt-28 [&_h2]:mt-6 [&_h2]:mb-2 [&_h2]:text-base [&_h2]:font-extrabold [&_h2]:text-zinc-900 sm:[&_h2]:text-lg [&_h3]:scroll-mt-28 [&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:text-[15px] [&_h3]:font-extrabold [&_h3]:text-zinc-800 sm:[&_h3]:text-base [&_h4]:mt-4 [&_h4]:font-bold [&_h4]:text-zinc-800 [&_hr]:my-6 [&_hr]:border-dashed [&_hr]:border-zinc-200 [&_img]:my-4 [&_img]:h-auto [&_img]:w-full [&_img]:rounded-2xl [&_img]:object-cover [&_img]:shadow-[0_0.75rem_1.5rem_rgba(0,0,0,0.05)] [&_li]:my-1.5 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pr-6 [&_p]:my-3 [&_pre]:my-4 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-zinc-900 [&_pre]:p-4 [&_pre]:text-xs [&_pre]:text-zinc-100 [&_strong]:font-extrabold [&_strong]:text-zinc-900 [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pr-6 [&_video]:my-4 [&_video]:w-full [&_video]:rounded-2xl"
                   dangerouslySetInnerHTML={{
                     __html:
-                      resolvedGallery.length > 0 && splitTinyMceBody.after
+                      (resolvedGallery.length > 0 ||
+                        suggestionPlacement === 'middle') &&
+                      splitTinyMceBody.after
                         ? splitTinyMceBody.before
                         : processedTinyMce.sanitizedHtml,
                   }}
@@ -987,15 +1103,19 @@ export default function BlogArticleDetailContent({
                   <ArticleGalleryCarousel images={resolvedGallery} />
                 )}
 
-                {resolvedGallery.length > 0 && splitTinyMceBody.after && (
-                  <div
-                    suppressHydrationWarning
-                    className="rules-content blog-table-scrollbar text-justify text-xs font-medium leading-[2rem] text-zinc-600 sm:text-sm sm:leading-[2.15rem] [&_a]:font-bold [&_a]:text-cs-red [&_a]:underline-offset-4 hover:[&_a]:underline [&_figure]:my-4 [&_figcaption]:mt-2 [&_figcaption]:text-center [&_figcaption]:text-xs [&_figcaption]:text-zinc-400 [&_h1]:mt-4 [&_h1]:text-xl [&_h1]:font-extrabold [&_h1]:text-zinc-900 [&_h2]:scroll-mt-28 [&_h2]:mt-6 [&_h2]:mb-2 [&_h2]:text-base [&_h2]:font-extrabold [&_h2]:text-zinc-900 sm:[&_h2]:text-lg [&_h3]:scroll-mt-28 [&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:text-[15px] [&_h3]:font-extrabold [&_h3]:text-zinc-800 sm:[&_h3]:text-base [&_h4]:mt-4 [&_h4]:font-bold [&_h4]:text-zinc-800 [&_hr]:my-6 [&_hr]:border-dashed [&_hr]:border-zinc-200 [&_img]:my-4 [&_img]:h-auto [&_img]:w-full [&_img]:rounded-2xl [&_img]:object-cover [&_img]:shadow-[0_0.75rem_1.5rem_rgba(0,0,0,0.05)] [&_li]:my-1.5 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pr-6 [&_p]:my-3 [&_pre]:my-4 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-zinc-900 [&_pre]:p-4 [&_pre]:text-xs [&_pre]:text-zinc-100 [&_strong]:font-extrabold [&_strong]:text-zinc-900 [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pr-6 [&_video]:my-4 [&_video]:w-full [&_video]:rounded-2xl"
-                    dangerouslySetInnerHTML={{
-                      __html: splitTinyMceBody.after,
-                    }}
-                  />
-                )}
+                {suggestionPlacement === 'middle' && readingSuggestionCard}
+
+                {(resolvedGallery.length > 0 ||
+                  suggestionPlacement === 'middle') &&
+                  splitTinyMceBody.after && (
+                    <div
+                      suppressHydrationWarning
+                      className="rules-content blog-table-scrollbar text-justify text-xs font-medium leading-[2rem] text-zinc-600 sm:text-sm sm:leading-[2.15rem] [&_a]:font-bold [&_a]:text-cs-red [&_a]:underline-offset-4 hover:[&_a]:underline [&_figure]:my-4 [&_figcaption]:mt-2 [&_figcaption]:text-center [&_figcaption]:text-xs [&_figcaption]:text-zinc-400 [&_h1]:mt-4 [&_h1]:text-xl [&_h1]:font-extrabold [&_h1]:text-zinc-900 [&_h2]:scroll-mt-28 [&_h2]:mt-6 [&_h2]:mb-2 [&_h2]:text-base [&_h2]:font-extrabold [&_h2]:text-zinc-900 sm:[&_h2]:text-lg [&_h3]:scroll-mt-28 [&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:text-[15px] [&_h3]:font-extrabold [&_h3]:text-zinc-800 sm:[&_h3]:text-base [&_h4]:mt-4 [&_h4]:font-bold [&_h4]:text-zinc-800 [&_hr]:my-6 [&_hr]:border-dashed [&_hr]:border-zinc-200 [&_img]:my-4 [&_img]:h-auto [&_img]:w-full [&_img]:rounded-2xl [&_img]:object-cover [&_img]:shadow-[0_0.75rem_1.5rem_rgba(0,0,0,0.05)] [&_li]:my-1.5 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pr-6 [&_p]:my-3 [&_pre]:my-4 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-zinc-900 [&_pre]:p-4 [&_pre]:text-xs [&_pre]:text-zinc-100 [&_strong]:font-extrabold [&_strong]:text-zinc-900 [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pr-6 [&_video]:my-4 [&_video]:w-full [&_video]:rounded-2xl"
+                      dangerouslySetInnerHTML={{
+                        __html: splitTinyMceBody.after,
+                      }}
+                    />
+                  )}
               </section>
 
               {videoUrl && (
@@ -1006,25 +1126,7 @@ export default function BlogArticleDetailContent({
                 />
               )}
 
-              {readingSuggestion && (
-                <Link
-                  href={`/blog/${encodeURIComponent(readingSuggestion.slug)}`}
-                  className="group my-1 flex items-center gap-4 rounded-2xl border border-zinc-200/80 bg-white px-4 py-3.5 shadow-[0_0.5rem_1rem_rgba(0,0,0,0.02)] transition hover:border-red-200 hover:shadow-[0_0.5rem_1.25rem_rgba(243,15,38,0.06)] sm:px-5"
-                >
-                  <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-red-50 text-cs-red transition group-hover:scale-105">
-                    <Award className="size-6" />
-                  </div>
-
-                  <div className="flex min-w-0 flex-1 flex-col gap-1 text-right">
-                    <span className="text-xs font-extrabold text-zinc-900 sm:text-[13px]">
-                      پیشنهاد خواندنی
-                    </span>
-                    <span className="truncate text-xs font-medium text-zinc-500 transition-colors group-hover:text-zinc-800 sm:text-[13px]">
-                      {readingSuggestion.title}
-                    </span>
-                  </div>
-                </Link>
-              )}
+              {suggestionPlacement === 'bottom' && readingSuggestionCard}
             </>
           ) : (
             <section id="section-1" className="scroll-mt-28 flex flex-col gap-5">

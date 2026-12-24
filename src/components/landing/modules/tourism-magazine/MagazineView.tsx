@@ -204,7 +204,8 @@ export default function MagazineView() {
         return [];
       }
     },
-    staleTime: 1000 * 60 * 2,
+    staleTime: 0,
+    refetchOnMount: 'always',
     retry: false,
   });
 

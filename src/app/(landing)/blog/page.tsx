@@ -10,6 +10,8 @@ import {
 import MagazineView from '@/components/landing/modules/tourism-magazine/MagazineView';
 import { normalizeBlogImageUrl } from '@/components/landing/modules/tourism-magazine/blogArticlesData';
 
+export const dynamic = 'force-dynamic';
+
 type BlogSeoMeta = {
   title_tag?: string | null;
   description?: string | null;
@@ -39,7 +41,7 @@ function parseKeywords(raw?: string | null): string[] {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const seo = await fetchBackendJson<BlogSeoMeta>('/blog/seo/', 300, 2500);
+  const seo = await fetchBackendJson<BlogSeoMeta>('/blog/seo/', 0, 2500);
 
   const defaultTitle = `مجله گردشگری و راهنمای سفر | ${SITE_NAME}`;
   const defaultDescription =
@@ -120,7 +122,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function BlogPage() {
-  const seo = await fetchBackendJson<BlogSeoMeta>('/blog/seo/', 300, 2500);
+  const seo = await fetchBackendJson<BlogSeoMeta>('/blog/seo/', 0, 2500);
   const canonicalUrl = seo?.canonical_url?.trim() || `${SITE_URL}/blog`;
 
   const jsonLd = {

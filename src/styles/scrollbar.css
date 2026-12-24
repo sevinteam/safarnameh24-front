@@ -255,12 +255,6 @@ html::-webkit-scrollbar-thumb {
   border-bottom: 0;
 }
 
-.blog-table-wrap td span,
-.blog-table-wrap th span {
-  font-size: inherit !important;
-  line-height: inherit !important;
-}
-
 .blog-table-wrap strong {
   font-weight: 800;
   color: #18181b;
@@ -314,11 +308,6 @@ html::-webkit-scrollbar-thumb {
   margin-top: 0.65rem !important;
 }
 
-.blog-table-scrollbar blockquote span {
-  font-size: inherit !important;
-  line-height: inherit !important;
-}
-
 .blog-table-scrollbar blockquote strong {
   color: #18181b;
   font-weight: 800;
@@ -340,7 +329,7 @@ html::-webkit-scrollbar-thumb {
 @media (max-width: 640px) {
   .blog-table-scrollbar blockquote {
     padding: 1rem 3.25rem 1rem 1rem;
-    font-size: 0.825rem;
+    font-size: 0.8125rem;
     line-height: 1.95;
   }
 
@@ -350,5 +339,59 @@ html::-webkit-scrollbar-thumb {
     width: 1.75rem;
     height: 1.75rem;
     background-size: 1rem 1rem;
+  }
+}
+
+/* Desktop respects exact TinyMCE inline font-size values; mobile steps every TinyMCE size one notch down */
+@media (max-width: 640px) {
+  .blog-table-scrollbar .tm-fs-sm,
+  .blog-table-scrollbar .tm-fs-10 {
+    font-size: 9pt !important;
+    line-height: 1.9 !important;
+  }
+
+  .blog-table-scrollbar .tm-fs-11 {
+    font-size: 10pt !important;
+    line-height: 1.9 !important;
+  }
+
+  .blog-table-scrollbar .tm-fs-12 {
+    font-size: 10.5pt !important;
+    line-height: 1.95 !important;
+  }
+
+  .blog-table-scrollbar .tm-fs-14 {
+    font-size: 11pt !important;
+    line-height: 1.95 !important;
+  }
+
+  .blog-table-scrollbar .tm-fs-16 {
+    font-size: 12pt !important;
+    line-height: 1.85 !important;
+  }
+
+  .blog-table-scrollbar .tm-fs-18 {
+    font-size: 13.5pt !important;
+    line-height: 1.75 !important;
+  }
+
+  .blog-table-scrollbar .tm-fs-24 {
+    font-size: 16pt !important;
+    line-height: 1.65 !important;
+  }
+
+  .blog-table-scrollbar .tm-fs-36 {
+    font-size: 20pt !important;
+    line-height: 1.5 !important;
+  }
+
+  .blog-table-wrap thead th,
+  .blog-table-wrap thead td {
+    padding: 11px 14px;
+  }
+
+  .blog-table-wrap tbody td,
+  .blog-table-wrap tbody th {
+    padding: 10px 14px;
   }
 }
