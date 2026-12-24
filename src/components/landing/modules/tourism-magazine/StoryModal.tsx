@@ -15,6 +15,7 @@ import {
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Swiper as SwiperType } from 'swiper/types';
 import { Navigation } from 'swiper/modules';
+import { generalInstance } from '@/utils/services';
 import 'swiper/css';
 
 export type StoryHotelCard = {
@@ -26,6 +27,7 @@ export type StoryHotelCard = {
 
 export type StorySlide = {
   id: string;
+  backendId?: number;
   mediaType: 'image' | 'video';
   src: string;
   poster?: string;
@@ -70,6 +72,7 @@ export default function StoryModal({
   const lastFrameTimeRef = useRef<number | null>(null);
   const autoAdvanceLockRef = useRef(false);
   const pendingSubIndexRef = useRef<number | null>(null);
+  const viewedStoryIdsRef = useRef<Set<number>>(new Set());
 
   // Sync initial story when modal opens
   useEffect(() => {
@@ -233,6 +236,36 @@ export default function StoryModal({
     if (!isOpen || !isCurrentVideo || !videoEl) return;
     videoEl.currentTime = 0;
   }, [isOpen, isCurrentVideo, activeStoryIndex, activeSubIndex]);
+
+  // Record story view once per session when the slide is shown
+  useEffect(() => {
+    const backendId = currentSlide?.backendId;
+    if (!isOpen || typeof backendId !== 'number' || !Number.isFinite(backendId)) {
+      return;
+    }
+    if (viewedStoryIdsRef.current.has(backendId)) {
+      return;
+    }
+
+    const storageKey = 'blog_viewed_stories';
+    try {
+      const raw = window.sessionStorage.getItem(storageKey);
+      const parsed: number[] = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed) && parsed.includes(backendId)) {
+        viewedStoryIdsRef.current.add(backendId);
+        return;
+      }
+      viewedStoryIdsRef.current.add(backendId);
+      const next = Array.isArray(parsed) ? [...parsed, backendId] : [backendId];
+      window.sessionStorage.setItem(storageKey, JSON.stringify(next));
+    } catch {
+      viewedStoryIdsRef.current.add(backendId);
+    }
+
+    generalInstance.post(`/blog/stories/${backendId}/view/`).catch(() => {
+      // Silent fallback while endpoint is pending deployment
+    });
+  }, [isOpen, currentSlide?.backendId]);
 
   // Keyboard navigation & ESC close
   useEffect(() => {
@@ -527,10 +560,18 @@ export default function StoryModal({
                               </div>
                             </div>
 
-                            <div className="flex items-center justify-between rounded-[9px] bg-[#F30F26] px-3 py-1.5 text-white">
-                              <span className="text-[10px] font-semibold">
-                                شروع قیمت از :
-                              </span>
+                            <div
+                              className={`flex items-center rounded-[9px] bg-[#F30F26] px-3 py-1.5 text-white ${
+                                activeSlide.hotelCard.priceLabel.includes('تومان')
+                                  ? 'justify-between'
+                                  : 'justify-center'
+                              }`}
+                            >
+                              {activeSlide.hotelCard.priceLabel.includes('تومان') && (
+                                <span className="text-[10px] font-semibold">
+                                  شروع قیمت از :
+                                </span>
+                              )}
                               <span className="text-[11px] font-extrabold tabular-nums">
                                 {activeSlide.hotelCard.priceLabel}
                               </span>

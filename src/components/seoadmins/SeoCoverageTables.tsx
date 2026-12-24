@@ -2,16 +2,27 @@
 
 import { useState } from 'react';
 import { Search } from 'lucide-react';
-import type { BlogArticleSeoRow, CityCoverageRow, HotelSampleSeoRow } from '@/types/seoadmins';
+import type {
+  BlogArticleSeoRow,
+  CityCoverageRow,
+  HotelSampleSeoRow,
+  SeoAuditReport,
+} from '@/types/seoadmins';
 import { toFaNum } from './formatters';
 
 type Props = {
   cities: CityCoverageRow[];
   sampledHotels: HotelSampleSeoRow[];
   blogArticles: BlogArticleSeoRow[];
+  summary?: SeoAuditReport['summary'];
 };
 
-export default function SeoCoverageTables({ cities, sampledHotels, blogArticles }: Props) {
+export default function SeoCoverageTables({
+  cities,
+  sampledHotels,
+  blogArticles,
+  summary,
+}: Props) {
   const [view, setView] = useState<'cities' | 'hotels' | 'blog'>('cities');
   const [query, setQuery] = useState('');
 
@@ -81,6 +92,46 @@ export default function SeoCoverageTables({ cities, sampledHotels, blogArticles 
           />
         </div>
       </div>
+
+      {view === 'blog' && summary && (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs">
+            <p className="text-slate-500">سئوی صفحه اصلی مجله (/blog)</p>
+            <p
+              className={`mt-1 text-sm font-bold ${
+                summary.blogHomeSeoConfigured ? 'text-emerald-700' : 'text-amber-600'
+              }`}
+            >
+              {summary.blogHomeSeoConfigured ? 'متصل به BlogSEOMeta جنگو' : 'متادیتای پیش‌فرض فرانت'}
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs">
+            <p className="text-slate-500">پوشش متادیتای مقالات</p>
+            <p className="mt-1 text-sm font-bold text-slate-900">
+              {toFaNum(summary.blogArticlesWithSeo)} از {toFaNum(summary.totalBlogArticles)} مقاله
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-500">
+              {toFaNum(summary.blogArticlesMissingImage)} بدون تصویر · {toFaNum(summary.blogArticlesNoIndex)} NoIndex
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs">
+            <p className="text-slate-500">استوری‌های فعال وبلاگ</p>
+            <p className="mt-1 text-sm font-bold text-slate-900">
+              {toFaNum(summary.blogStorySlidesCount)} اسلاید در {toFaNum(summary.blogStoryCategoriesCount)} دسته
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-500">
+              {toFaNum(summary.blogStoryVideoSlidesCount)} استوری ویدیویی
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs">
+            <p className="text-slate-500">لینک‌سازی استوری به هتل‌ها</p>
+            <p className="mt-1 text-sm font-bold text-slate-900">
+              {toFaNum(summary.blogStoryLinkedHotelsCount)} استوری متصل به هتل
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-500">شمارش بازدید ادمین: فعال</p>
+          </div>
+        </div>
+      )}
 
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         {view === 'cities' ? (

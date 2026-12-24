@@ -119,6 +119,10 @@ export type SeoAuditReport = {
     blogArticlesMissingImage: number;
     blogArticlesNoIndex: number;
     blogHomeSeoConfigured: boolean;
+    blogStoryCategoriesCount: number;
+    blogStorySlidesCount: number;
+    blogStoryVideoSlidesCount: number;
+    blogStoryLinkedHotelsCount: number;
     criticalCount: number;
     warningCount: number;
     passCount: number;

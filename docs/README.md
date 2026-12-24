@@ -21,4 +21,4 @@
 - `09-seo-sitemaps.md` — سئو، سایت‌مپ ماژولار و اسکیما
 - `10-local-docs-portal.md` — پورتال مستندات لوکال
 - `11-custom-and-commercial-features.md` — قابلیت‌های اختصاصی و تجاری
-- `12-blog-magazine-module.md` — ماژول مجله گردشگری، وبلاگ، TinyMCE، فونت‌ها و سئوی داینامیک جنگو
+- `12-blog-magazine-module.md` — ماژول مجله گردشگری، بخش صفحه اصلی، استوری ویدیویی/هتل/بازدید، اسلاگ و لینک کوتاه، TinyMCE، تاریخ شمسی و پایش سئو در `/seoadmins`

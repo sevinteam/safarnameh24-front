@@ -29,6 +29,7 @@ import {
   formatDetailedPersianDateTime,
   mapApiEngagingArticle,
   normalizeBlogImageUrl,
+  toPersianDigits,
 } from './blogArticlesData';
 
 export type BlogArticleDetailContentProps = {

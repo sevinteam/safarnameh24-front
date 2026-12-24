@@ -22,20 +22,29 @@ import { normalizeBlogImageUrl, toPersianDigits } from './blogArticlesData';
 
 type BackendStorySlide = {
   id?: number | string;
+  media_type?: 'image' | 'video' | string | null;
   image?: string | null;
+  video?: string | null;
+  video_url?: string | null;
+  poster?: string | null;
+  media_url?: string | null;
   caption?: string | null;
+  duration_seconds?: number | null;
+  order?: number | null;
   created?: string | null;
   created_jalali?: string | null;
   hotel?:
     | number
     | {
+        id?: number;
         name?: string;
         title?: string;
         slug?: string;
-        city?: { slug?: string } | string | null;
+        city?: { name?: string; slug?: string } | string | null;
         stars?: number;
         star?: number;
-        min_price?: number | string;
+        min_price?: number | string | null;
+        main_image?: string | null;
       }
     | null;
 };
@@ -48,7 +57,7 @@ type BackendStoryCategory = {
   stories?: BackendStorySlide[];
 };
 
-const VIDEO_EXT_REGEX = /\.(mp4|webm|mov|m4v)(\?|$)/i;
+const VIDEO_EXT_REGEX = /\.(mp4|webm|mov|m4v|ogg)(\?|$)/i;
 
 function mapApiStoryHotelCard(
   rawHotel: BackendStorySlide['hotel'],
@@ -96,21 +105,61 @@ function mapApiStoryCategories(rawList: BackendStoryCategory[]): StoryItem[] {
       const coverImage = normalizeBlogImageUrl(cat.thumbnail);
       const rawStories = Array.isArray(cat.stories) ? cat.stories : [];
 
-      const slides: StorySlide[] = rawStories
-        .filter((s) => Boolean(s?.image))
+      const slides: StorySlide[] = [...rawStories]
+        .sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
+        .filter((s) =>
+          Boolean(s?.video || s?.video_url || s?.image || s?.media_url),
+        )
         .map((s, slideIdx): StorySlide => {
-          const mediaSrc = normalizeBlogImageUrl(s.image);
-          const isVideo = VIDEO_EXT_REGEX.test(mediaSrc);
+          const explicitVideo = s.video || s.video_url || '';
+          const rawCandidate =
+            s.media_type === 'video'
+              ? explicitVideo || s.media_url || s.image || ''
+              : explicitVideo || s.media_url || s.image || '';
+          const mediaSrc = normalizeBlogImageUrl(rawCandidate);
+          const isVideo =
+            s.media_type === 'video' ||
+            Boolean(explicitVideo) ||
+            VIDEO_EXT_REGEX.test(mediaSrc);
+
+          const finalSrc = isVideo
+            ? mediaSrc
+            : normalizeBlogImageUrl(s.image || s.media_url || rawCandidate);
+
+          const posterSrc = isVideo
+            ? normalizeBlogImageUrl(s.poster || s.image || cat.thumbnail)
+            : undefined;
+
+          const durationSec = Number(s.duration_seconds);
+          const durationMs =
+            !isVideo && Number.isFinite(durationSec) && durationSec > 0
+              ? durationSec * 1000
+              : !isVideo
+                ? 9000
+                : undefined;
+
+          const rawNumericId =
+            typeof s.id === 'number'
+              ? s.id
+              : typeof s.id === 'string' && /^\d+$/.test(s.id.trim())
+                ? Number(s.id.trim())
+                : undefined;
+
           return {
             id: `api-story-${catId}-${s.id ?? slideIdx}`,
+            backendId:
+              typeof rawNumericId === 'number' && Number.isFinite(rawNumericId)
+                ? rawNumericId
+                : undefined,
             mediaType: isVideo ? 'video' : 'image',
-            src: mediaSrc,
-            poster: isVideo ? coverImage : undefined,
-            durationMs: isVideo ? undefined : 5000,
+            src: finalSrc,
+            poster: posterSrc || undefined,
+            durationMs,
             caption: s.caption?.trim() || undefined,
             hotelCard: mapApiStoryHotelCard(s.hotel),
           };
-        });
+        })
+        .filter((slide) => Boolean(slide.src));
 
       if (slides.length === 0) return null;
 

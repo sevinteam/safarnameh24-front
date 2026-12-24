@@ -237,6 +237,7 @@ export default function SeoAdminsDashboard() {
                     cities={report.cities}
                     sampledHotels={report.sampledHotels}
                     blogArticles={report.blogArticles}
+                    summary={report.summary}
                   />
                 )}
 

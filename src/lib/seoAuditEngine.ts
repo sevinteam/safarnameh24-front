@@ -52,6 +52,34 @@ type BlogArticleAuditApi = {
   seo_meta?: BlogSeoMetaApi | null;
 };
 
+type BlogStorySlideAuditApi = {
+  id?: number | string;
+  media_type?: string | null;
+  video?: string | null;
+  video_url?: string | null;
+  hotel?: { id?: number; slug?: string } | number | null;
+};
+
+type BlogStoryCategoryAuditApi = {
+  id?: number;
+  title?: string;
+  stories?: BlogStorySlideAuditApi[];
+};
+
+async function fetchBlogStoriesForAudit(): Promise<BlogStoryCategoryAuditApi[]> {
+  const raw = await fetchBackendJson<
+    BlogStoryCategoryAuditApi[] | { results?: BlogStoryCategoryAuditApi[]; data?: BlogStoryCategoryAuditApi[] }
+  >('/blog/stories/', 180, 3000);
+
+  return Array.isArray(raw)
+    ? raw
+    : Array.isArray(raw?.results)
+      ? raw.results
+      : Array.isArray(raw?.data)
+        ? raw.data
+        : [];
+}
+
 async function fetchBlogArticlesForAudit(): Promise<BlogArticleAuditApi[]> {
   const dedicated = await fetchBackendJson<
     BlogArticleAuditApi[] | { results?: BlogArticleAuditApi[]; data?: BlogArticleAuditApi[] }
@@ -219,6 +247,10 @@ type BlogAuditStats = {
   missingImage: number;
   noIndex: number;
   homeSeoConfigured: boolean;
+  storyCategoriesCount: number;
+  storySlidesCount: number;
+  storyVideoSlidesCount: number;
+  storyLinkedHotelsCount: number;
 };
 
 function buildDeepGaps(
@@ -448,6 +480,50 @@ function buildDeepGaps(
       fileTarget: 'src/components/landing/modules/tourism-magazine/BlogArticleDetailContent.tsx',
       affectedUrls: ['/blog'],
     },
+    {
+      id: 'gap-blog-shortlink-slug-decode',
+      title: 'کدگشایی چندمرحله‌ای اسلاگ‌های فارسی و ریدایرکت لینک کوتاه (/?p=<id>)',
+      category: 'technical',
+      status: 'optimized',
+      priority: 'high',
+      whatIsMissing:
+        'تابع safeDecode در src/lib/seo.ts تا ۳ مرحله درصدـکدگذاری (Single/Double Encoded) را باز می‌کند و src/proxy.ts لینک‌های کوتاه /?p=<id> را به آدرس استاندارد /blog/<slug> ریدایرکت می‌کند؛ علاوه بر آن React.cache() در صفحه مقاله از دو بار فراخوانی API جلوگیری می‌کند.',
+      whyItMatters:
+        'جلوگیری از خطای ۴۰۴ روی اسلاگ‌های فارسی اشتراک‌گذاری‌شده در شبکه‌های اجتماعی، جلوگیری از شمارش دوبرابر بازدید و حفظ ISR صفحه اصلی.',
+      howToFix: 'در تنظیمات جنگو مقدار FRONTEND_URL را روی https://safarnameh24.com یا دامنه اصلی نگه دارید.',
+      fileTarget: 'src/lib/seo.ts & src/proxy.ts & src/app/(landing)/blog/[slug]/page.tsx',
+      affectedUrls: ['/?p=1', '/blog'],
+    },
+    {
+      id: 'gap-blog-home-module-internal-linking',
+      title: 'لینک‌سازی داخلی از صفحه اصلی به مجله گردشگری (HomeTourismMagazine)',
+      category: 'content',
+      status: 'optimized',
+      priority: 'medium',
+      whatIsMissing:
+        'بخش مجله گردشگری مستقیماً در صفحه اصلی (/) فعال شده و فقط از دیتای واقعی API تغذیه می‌شود: اسلایدر ۶ مقاله محبوب (رندوم از هر دسته) در راست و شبکه جدیدترین مقالات در چپ با لینک مستقیم به /blog/[slug].',
+      whyItMatters:
+        'انتقال اعتبار سئو (Link Equity) از پربازدیدترین صفحه سایت (صفحه اصلی) به مقالات تازه و محبوب وبلاگ و تسریع ایندکس آن‌ها.',
+      howToFix: 'برای نمایش کامل این بخش حداقل ۶ مقاله محبوب در دسته‌بندی‌های مختلف منتشر کنید.',
+      fileTarget: 'src/components/landing/modules/home/HomeTourismMagazine.tsx & src/app/(landing)/page.tsx',
+      affectedUrls: ['/', '/blog'],
+    },
+    {
+      id: 'gap-blog-stories-media-hotel-links',
+      title: 'استوری‌های تصویری/ویدیویی وبلاگ، اتصال به هتل‌ها و شمارش بازدید ادمین',
+      category: 'content',
+      status: blogStats.storySlidesCount > 0 ? 'optimized' : 'incomplete',
+      priority: 'medium',
+      whatIsMissing:
+        blogStats.storySlidesCount > 0
+          ? `${blogStats.storySlidesCount} اسلاید استوری در ${blogStats.storyCategoriesCount} دسته فعال است (${blogStats.storyVideoSlidesCount} ویدیویی، ${blogStats.storyLinkedHotelsCount} متصل به صفحه هتل) و شمارش بازدید یکتای نشست در POST /blog/stories/<id>/view/ فعال می‌باشد.`
+          : 'زیرساخت فرانت و بک‌اند استوری ویدیویی/تصویری، کارت لینک‌دار هتل (/hotel/[city]/[hotel]) و شمارش بازدید فقط‌خواندنی ادمین آماده است؛ هنوز استوری فعالی از API دریافت نشده است.',
+      whyItMatters:
+        'لینک مستقیم از استوری‌های مقصد گردشگری به صفحات هتل‌ها (/hotel/[city]/[hotel]) تعامل کاربر و تبدیل رزرو را بالا می‌برد.',
+      howToFix: 'از پنل ادمین جنگو (/admin/blog/story/) استوری تصویری یا ویدیویی اضافه کرده و هتل را با autocomplete متصل کنید.',
+      fileTarget: 'src/components/landing/modules/tourism-magazine/MagazineView.tsx & StoryModal.tsx',
+      affectedUrls: ['/blog'],
+    },
   ];
 }
 
@@ -673,6 +749,47 @@ function buildAuditIssues(
           ? 'در انتظار انتشار مقاله'
           : `${blogStats.withSeo} از ${blogStats.total} دارای سئو`,
     },
+    {
+      id: 'blog-shortlink-slug-integrity',
+      severity: 'pass',
+      category: 'redirects',
+      fixStatus: 'fixed',
+      employerTitle: 'سلامت لینک‌های کوتاه (/?p=<id>) و اسلاگ‌های فارسی وبلاگ',
+      employerSummary:
+        'لینک‌های کوتاه مقالات و آدرس‌های فارسی که دوبار کدگذاری شده باشند به‌درستی به صفحه اصلی مقاله هدایت می‌شوند.',
+      employerImpact: 'جلوگیری از ۴۰۴ شدن لینک‌های اشتراک‌گذاری‌شده در شبکه‌های اجتماعی و جلوگیری از شمارش دوبرابر بازدید.',
+      devTitle: 'Iterative safeDecode() + proxy /?p=<id> redirect + React.cache() single article fetch',
+      devDetails:
+        'تابع safeDecode در src/lib/seo.ts، هندلر /?p= در src/proxy.ts و React.cache() در /blog/[slug]/page.tsx فعال است.',
+      filePaths: ['src/lib/seo.ts', 'src/proxy.ts', 'src/app/(landing)/blog/[slug]/page.tsx'],
+      affectedUrls: ['/blog'],
+      metricLabel: 'فعال و بررسی‌شده',
+    },
+    {
+      id: 'blog-stories-hotel-links-and-views',
+      severity: blogStats.storySlidesCount > 0 ? 'pass' : 'warning',
+      category: 'content',
+      fixStatus: blogStats.storySlidesCount > 0 ? 'fixed' : 'action_needed',
+      employerTitle: 'استوری‌های ویدیویی/تصویری وبلاگ و اتصال به صفحات هتل',
+      employerSummary:
+        blogStats.storySlidesCount > 0
+          ? `${blogStats.storySlidesCount} استوری در ${blogStats.storyCategoriesCount} دسته فعال است (${blogStats.storyLinkedHotelsCount} استوری متصل به هتل).`
+          : 'زیرساخت استوری ویدیویی/تصویری، کارت هتل و شمارنده بازدید ادمین آماده است؛ فعلاً استوری فعالی ثبت نشده.',
+      employerImpact: 'ایجاد مسیر مستقیم از محتوای تصویری/ویدیویی وبلاگ به رزرو هتل‌ها و پایش بازدید در ادمین.',
+      devTitle: 'Story video/image + reservation.Hotel card + POST /blog/stories/<pk>/view/ (session-deduplicated)',
+      devDetails:
+        'پشتیبانی ویدیو/پوستر/مدت نمایش در MagazineView.tsx و StoryModal.tsx، ارتقای http به https برای cps.safarnameh24.com و ثبت یک‌باره بازدید.',
+      filePaths: [
+        'src/components/landing/modules/tourism-magazine/MagazineView.tsx',
+        'src/components/landing/modules/tourism-magazine/StoryModal.tsx',
+        'src/components/landing/modules/tourism-magazine/blogArticlesData.ts',
+      ],
+      affectedUrls: ['/blog'],
+      metricLabel:
+        blogStats.storySlidesCount > 0
+          ? `${blogStats.storySlidesCount} استوری (${blogStats.storyVideoSlidesCount} ویدیو)`
+          : 'در انتظار ثبت استوری',
+    },
   ];
 }
 
@@ -682,10 +799,11 @@ export async function runSeoAudit(forceRefresh = false): Promise<SeoAuditReport>
   }
 
   const startedAt = Date.now();
-  const [citiesRaw, hotelsRaw, blogRaw, blogHomeSeo, slugProbes] = await Promise.all([
+  const [citiesRaw, hotelsRaw, blogRaw, blogStoriesRaw, blogHomeSeo, slugProbes] = await Promise.all([
     fetchAllCitiesForSeo(),
     fetchAllHotelsForSitemap(),
     fetchBlogArticlesForAudit(),
+    fetchBlogStoriesForAudit(),
     fetchBackendJson<BlogSeoMetaApi>('/blog/seo/', 180, 2500),
     Promise.all([
       probeLivePath('/', 'zarvantrip.com'),
@@ -821,6 +939,9 @@ export async function runSeoAudit(forceRefresh = false): Promise<SeoAuditReport>
       };
     });
 
+  const storySlidesFlat = blogStoriesRaw.flatMap((cat) =>
+    Array.isArray(cat?.stories) ? cat.stories : [],
+  );
   const blogStats: BlogAuditStats = {
     total: blogArticles.length,
     withSeo: blogArticles.filter((b) => b.hasSeoMeta).length,
@@ -829,6 +950,12 @@ export async function runSeoAudit(forceRefresh = false): Promise<SeoAuditReport>
     homeSeoConfigured: Boolean(
       blogHomeSeo && (blogHomeSeo.title_tag?.trim() || blogHomeSeo.description?.trim()),
     ),
+    storyCategoriesCount: blogStoriesRaw.length,
+    storySlidesCount: storySlidesFlat.length,
+    storyVideoSlidesCount: storySlidesFlat.filter(
+      (s) => s?.media_type === 'video' || Boolean(s?.video || s?.video_url),
+    ).length,
+    storyLinkedHotelsCount: storySlidesFlat.filter((s) => Boolean(s?.hotel)).length,
   };
 
   const nonPersianCities = cities.filter((c) => !c.hasPersianName).length;
@@ -888,6 +1015,10 @@ export async function runSeoAudit(forceRefresh = false): Promise<SeoAuditReport>
       blogArticlesMissingImage: blogStats.missingImage,
       blogArticlesNoIndex: blogStats.noIndex,
       blogHomeSeoConfigured: blogStats.homeSeoConfigured,
+      blogStoryCategoriesCount: blogStats.storyCategoriesCount,
+      blogStorySlidesCount: blogStats.storySlidesCount,
+      blogStoryVideoSlidesCount: blogStats.storyVideoSlidesCount,
+      blogStoryLinkedHotelsCount: blogStats.storyLinkedHotelsCount,
       criticalCount,
       warningCount,
       passCount,

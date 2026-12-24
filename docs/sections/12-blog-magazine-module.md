@@ -24,39 +24,72 @@ summary: مستند کامل صفحات /blog و /blog/[slug]، سایت‌مپ 
 
 | کامپوننت | نقش و تغییرات اصلی |
 | --- | --- |
-| `MagazineView.tsx` | اتصال بخش استوری‌ها به `GET /blog/stories/` و حذف دیتای فیک `STORIES`؛ نمایش پیام خالی در صورت نبود استوری فعال و گارد `<StoryModal>`. |
+| `MagazineView.tsx` | اتصال بخش استوری‌ها به `GET /blog/stories/`، مخفی‌سازی کامل نوار استوری در صورت خالی بودن پاسخ، پشتیبانی از استوری‌های فقط‌ـویدیویی (`media_type`, `video`, `video_url`, `poster`, `media_url`, `duration_seconds`, `order`)، ارسال `backendId` برای شمارش بازدید و ساخت لینک کارت هتل (`/hotel/[city]/[hotel]`). |
+| `StoryModal.tsx` | نمایش عمودی اسلایدهای عکس/ویدیو با کنترل صدا و توقف، دکمه «مشاهده هتل» و کارت هتل مطابق طرح (نام، ستاره‌ها، شروع قیمت قرمز با شرط نمایش «شروع قیمت از :» فقط در صورت وجود قیمت واقعی) و ثبت یک‌باره بازدید هر اسلاید در هر نشست (`sessionStorage`) از طریق `POST /blog/stories/<id>/view/`. |
 | `BlogHeroBanner.tsx` | حذف شمارنده فیک دسته‌ها؛ تب‌ها فقط شامل «همه مطالب» و دسته‌های واقعی `apiCategories` هستند. |
-| `PopularArticlesSection.tsx` | حذف نمایش Fallback فیک، هم‌راستاسازی مرتب‌سازی پربازدیدها با `sort=popular` و آدرس‌دهی نسبی مدیاها روی `https://cps.zarvantrip.com`. |
-| `InterestingBlogsSection.tsx` | حذف Fallback دیتای فیک و نمایش وضعیت خالی فارسی در صورت نبود مقاله جذاب. |
+| `PopularArticlesSection.tsx` | حذف Fallback فیک، هم‌راستاسازی مرتب‌سازی پربازدیدها با `sort=popular`، تبدیل صحیح تاریخ‌های میلادی به شمسی با `jalali-moment`، مخفی‌سازی در صورت خالی بودن و تطبیق ستون‌ها برای ۱ تا ۳ مقاله. |
+| `InterestingBlogsSection.tsx` | حذف Fallback دیتای فیک، مخفی‌سازی در صورت خالی بودن، نمایش همیشگی «مشاهده بیشتر» و نمایش دکمه‌های قبلی/بعدی و autoplay فقط زمانی که تعداد مقالات بیشتر از ۴ عدد باشد. |
 | `BlogArticlesGridSection.tsx` | آرشیو صفحه‌بندی‌شده فقط از پاسخ واقعی API بدون داده پیش‌فرض. |
+| `src/components/landing/modules/home/HomeTourismMagazine.tsx` | بخش «مجله گردشگری» در صفحه اصلی (`/`) بالای `<HomeSeoGuide />` بدون دیتای فیک: اسلایدر سمت راست شامل ۶ مقاله محبوب (رندوم از هر دسته) با autoplay آرام (`speed=1200`, `delay=7500`) و نقطه فعال پررنگ؛ شبکه ۲×۲ سمت چپ شامل جدیدترین مقالات با دکمه‌های قبلی/بعدی فقط وقتی تعداد بیشتر از ۴ باشد و حضور همیشگی «مشاهده همه». |
 | `BlogArticleDetailHero.tsx` | حذف نام نویسنده/بازدید/خلاصه/لینک کوتاه فیک؛ نمایش `short_link` واقعی بک‌اند، تاریخ و ساعت دقیق فارسی، آیکون علاقه‌مندی مشابه صفحه هتل (`FavoriteIcon`)، ترتیب RTL نوار اکشن (بازدید → واتساپ → تلگرام → لایک) و ارتفاع بهینه تصویر شاخص با خط جداکننده پایین. |
 | `BlogArticleDetailContent.tsx` | پاک‌سازی کامل متن TinyMCE با `DOMPurify` (کلاس `rules-content`)، تبدیل لینک‌های نسبی `/media/...`، استخراج خودکار تیترهای `h2`/`h3` برای «دسترسی سریع عناوین» (TOC)، سایدبار چسبان با اسکرول باریک (`.aside-slim-scrollbar` با عرض `2px`) و `rounded-lg` روی دکمه‌های آکاردئون، باکس اول سایدبار «۵ مقاله پربازدید» (مرتب نزولی بر اساس `view_count`)، باکس دوم «۵ مقاله بروزشده» (`sort=updated&page_size=5`)، حذف تمام بخش‌های فیک گالری/تگ/ویدیو/بدنه/مقالات مشابه و نمایش فقط زمانی که داده واقعی وجود دارد. |
 | `ArticleFavoriteButton.tsx` | دکمه افزودن/حذف مقاله به لیست علاقه‌مندی‌های داشبورد با همان آیکون `FavoriteIcon` صفحه داخلی هتل. |
-| `blogArticlesData.ts` | توابع کمکی فرمت تاریخ جلالی/فارسی، تبدیل اعداد به فارسی و `normalizeBlogImageUrl` (پشتیبانی از `cps.zarvantrip.com` و ارتقای `http` به `https`). |
+| `blogArticlesData.ts` | توابع کمکی فرمت تاریخ جلالی/فارسی، تبدیل اعداد به فارسی و `normalizeBlogImageUrl` (پشتیبانی از `cps.zarvantrip.com` و `cps.safarnameh24.com` و ارتقای خودکار `http` به `https` برای جلوگیری از خطای mixed-content روی عکس و ویدیو). |
 
-## ۳. سیستم فونت‌های فارسی هماهنگ با TinyMCE
+## ۳. سیستم فونت‌های فارسی، اسلاگ، لینک کوتاه و تاریخ شمسی
 
-در `src/app/(landing)/blog/[slug]/page.tsx` بیست فونت ایرانی/فارسی معتبر به‌صورت `<link rel="stylesheet" precedence="default" ... />` بارگذاری می‌شوند تا دقیقاً با `font_family_formats` در `TINYMCE_DEFAULT_CONFIG` جنگو مطابقت داشته باشند (پیش‌فرض کل سایت همچنان **`IRANSansX`** محلی است):
-
-- **محلی:** `IRANSansX`
-- **فونت‌های کلاسیک ایرانی (jsDelivr):** `Shabnam`, `Sahel`, `Samim`, `Parastoo`, `Tanha`
-- **Google Fonts فارسی/عربی:** `Vazirmatn`, `Lalezar`, `Gulzar`, `Markazi Text`, `Noto Sans Arabic`, `Noto Naskh Arabic`, `IBM Plex Sans Arabic`, `El Messiri`, `Baloo Bhaijaan 2`, `Amiri`, `Mirza`, `Scheherazade New`, `Readex Pro`, `Harmattan`
+- **فونت‌های TinyMCE:** در `src/app/(landing)/blog/[slug]/page.tsx` بیست فونت ایرانی/فارسی معتبر به‌صورت `<link rel="stylesheet" precedence="default" ... />` بارگذاری می‌شوند تا دقیقاً با `font_family_formats` در `TINYMCE_DEFAULT_CONFIG` جنگو مطابقت داشته باشند (پیش‌فرض کل سایت همچنان **`IRANSansX`** محلی است):
+  - **محلی:** `IRANSansX`
+  - **فونت‌های کلاسیک ایرانی (jsDelivr):** `Shabnam`, `Sahel`, `Samim`, `Parastoo`, `Tanha`
+  - **Google Fonts فارسی/عربی:** `Vazirmatn`, `Lalezar`, `Gulzar`, `Markazi Text`, `Noto Sans Arabic`, `Noto Naskh Arabic`, `IBM Plex Sans Arabic`, `El Messiri`, `Baloo Bhaijaan 2`, `Amiri`, `Mirza`, `Scheherazade New`, `Readex Pro`, `Harmattan`
+- **کدگشایی اسلاگ فارسی (`safeDecode`):** در `src/lib/seo.ts` به‌صورت تکراری (تا ۳ مرحله) انجام می‌شود تا اسلاگ‌های فارسی تک‌ـکدگذاری و دوبارـکدگذاری‌شده دچار ۴۰۴ نشوند.
+- **ریدایرکت لینک کوتاه (`/?p=<id>`):** در `src/proxy.ts` هندل می‌شود تا ISR صفحه اصلی حفظ بماند و کاربر به `/blog/<slug>` هدایت شود.
+- **کاهش فراخوانی تکراری مقاله:** در `src/app/(landing)/blog/[slug]/page.tsx` با `React.cache()` یک درخواست مشترک برای متادیتا و بدنه ارسال می‌شود تا `view_count` مقاله اشتباهاً دوبرابر نشود.
+- **تاریخ شمسی پنل ادمین جنگو:** در `blog/forms.py` با `AdminjDateWidget` و `jDateField` از `django_jalali` پیاده‌سازی شده تا با `reservation.RoomDatePrice` هماهنگ باشد و خطای قالب `jalali_split_datetime.html` برطرف شود.
 
 > در TinyMCE 6/7 باید `toolbar_mode: "wrap"` و `fontfamily fontsize blocks` در ابتدای `toolbar` قرار بگیرند تا انتخابگر فونت مستقیم در نوار ابزار اصلی دیده شود. برای رفع خطای `403` آپلود عکس نیز `tinymce_csrf.js` به‌صورت سراسری در `templates/admin/base_site.html` بارگذاری می‌شود.
 
-## ۴. قرارداد API بک‌اند جنگو (`blog/`)
+## ۴. استوری ویدیویی/تصویری، اتصال به هتل و شمارش بازدید ادمین
+
+- **مدل `Story` در جنگو (`blog/models.py`):**
+  - فیلدهای جدید: `media_type` (`image` / `video`)، `image` (nullable برای استوری فقط‌ـویدیو)، `video` (آپلود)، `video_url` (لینک)، `poster` (کاور ویدیو)، `caption`، `hotel = ForeignKey('reservation.Hotel', ...)`، `duration_seconds` (۱ تا ۶۰، پیش‌فرض ۹)، `order`، `is_active` و `view_count` (فقط‌خواندنی در ادمین).
+  - در `clean()`/`save()` اگر فقط ویدیو ثبت شود، `media_type` به‌صورت خودکار روی `video` تنظیم می‌شود.
+- **پنل ادمین (`blog/admin.py`):**
+  - `StoryInline` و `StoryAdmin` دارای `autocomplete_fields = ('hotel',)` (نیازمند `search_fields` در `HotelAdmin` اپ `reservation`)، پیش‌نمایش زنده `<img>`/`<video>` و نمایش `view_count` به‌صورت **`readonly_fields`**.
+  - `StoryCategoryAdmin` مجموع بازدید کل استوری‌های هر دسته (`total_views`) را به‌صورت فقط‌خواندنی نمایش می‌دهد.
+- **فرم و سریالایزر (`blog/forms.py` و `blog/serializers.py`):**
+  - `StoryAdminForm` و `StoryCategoryAdminForm` روی `fields = '__all__'` هستند.
+  - `StoryHotelSummarySerializer` اطلاعات `id`, `name`, `title`, `slug`, `stars`, `city`, `min_price` (از `reservation.models.RoomDatePrice`) و `main_image` را برمی‌گرداند.
+  - فیلد `view_count` عمداً در `StorySerializer` عمومی قرار نمی‌گیرد و فقط برای ادمین قابل مشاهده است.
+- **ویو و روت (`blog/views.py` و `blog/urls.py`):**
+  - `StoryCategoryListView` با `Prefetch('stories', queryset=Story.objects.filter(is_active=True).select_related('hotel', 'hotel__city').order_by('order', 'created'))` و `pagination_class = None`.
+  - `StoryViewIncrementView` روی `POST /api/v1/blog/stories/<int:pk>/view/` با `authentication_classes = []` و آپدیت اتمیک `F('view_count') + 1` (پاسخ `204 No Content`).
+  - اجرای migration پس از اعمال کد روی سرور: `python3 manage.py makemigrations blog && python3 manage.py migrate`.
+
+## ۵. قرارداد API بک‌اند جنگو (`blog/`)
 
 | اندپوینت | کاربرد در فرانت |
 | --- | --- |
-| `GET /api/v1/blog/stories/` | لیست دسته‌های استوری فعال به‌همراه `stories` |
+| `GET /api/v1/blog/stories/` | لیست دسته‌های استوری فعال به‌همراه `stories` (عکس/ویدیو/پوستر/مدت نمایش و کارت `hotel`) |
+| `POST /api/v1/blog/stories/<pk>/view/` | ثبت اتمیک بازدید استوری (یک‌بار در هر نشست از `StoryModal.tsx`، خروجی `204`) |
 | `GET /api/v1/blog/categories/` | لیست دسته‌بندی اصلی، `subcategories` و تعداد مقالات |
 | `GET /api/v1/blog/articles/` | لیست صفحه‌بندی‌شده با پارامترهای `category`, `subcategory`, `search`, `is_popular`, `is_engaging`, `sort=popular|updated|newest`, `page`, `page_size` |
-| `GET /api/v1/blog/articles/<slug>/` | جزئیات کامل مقاله شامل `body`, `author`, `tags`, `gallery`, `video`, `reading_suggestion`, `similar_articles`, `short_link` و `seo_meta` |
+| `GET /api/v1/blog/articles/<slug>/` | جزئیات کامل مقاله شامل `body`, `author`, `tags`, `gallery`, `video`, `reading_suggestion`, `similar_articles`, `short_link` و `seo_meta` (هر فراخوانی `view_count` را +۱ می‌کند) |
 | `GET /api/v1/blog/articles/<slug>/seo/` | متادیتای اختصاصی سئوی مقاله (`BlogSEOMeta`) |
 | `GET /api/v1/blog/seo/` | متادیتای صفحه اصلی مجله (`/blog` با `is_blog_home=True`) |
 | `GET /api/v1/blog/sitemap/` | لیست سبک مقالات منتشرشده و قابل ایندکس برای `blog-sitemap.xml` و داشبورد `/seoadmins` |
 
-## ۵. آدرس‌های ثبت در Google Search Console
+## ۶. پایش سئوی وبلاگ در داشبورد `/seoadmins`
+
+- کارت KPI اختصاصی **«سئو و محتوای وبلاگ»** در `SeoKpiCards.tsx` (تعداد مقالات دارای `BlogSEOMeta`، وضعیت سئوی `/blog` و شمارش استوری‌ها/هتل‌های متصل).
+- نوار خلاصه ۴کارته در تب **«مقالات وبلاگ»** (`SeoCoverageTables.tsx`): سئوی `/blog`، پوشش متای مقالات، استوری‌های فعال (کل و ویدیویی) و استوری‌های متصل به هتل.
+- چک‌لیست و گپ‌های زنده جدید در `seoAuditEngine.ts`:
+  - `gap-blog-shortlink-slug-decode` و `blog-shortlink-slug-integrity`
+  - `gap-blog-home-module-internal-linking`
+  - `gap-blog-stories-media-hotel-links` و `blog-stories-hotel-links-and-views`
+
+## ۷. آدرس‌های ثبت در Google Search Console و نکته سایت‌مپ جنگو
 
 - **سایت‌مپ مادر (پیشنهادی):** `https://zarvantrip.com/sitemap.xml`
 - **سایت‌مپ اختصاصی مقالات:** `https://zarvantrip.com/blog-sitemap.xml`
+- **حذف فایل اضافی در جنگو:** فایل `blog/sitemaps.py` و مسیر `path('sitemap.xml', ...)` در `blog/urls.py` روی دامنه API (`noindex`) اضافی هستند و می‌توان آن‌ها را حذف کرد؛ اما اندپوینت `GET /api/v1/blog/sitemap/` (`BlogSitemapAPIView`)، منیجر `Article.indexable` و تمام ۷ فیلد بخش «ایندکس، اسکیما و سایت‌مپ» در `BlogSEOMeta` (`no_index`, `no_follow`, `schema_type`, `breadcrumb_title`, `faq_schema`, `sitemap_priority`, `sitemap_changefreq`) مستقیماً به Next.js و `/blog-sitemap.xml` متصل‌اند و باید حفظ شوند.

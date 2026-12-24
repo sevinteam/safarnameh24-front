@@ -487,6 +487,18 @@ export function HomeTourismMagazine() {
     [leftArticles],
   );
 
+  const mobileArticles = useMemo(() => {
+    const seen = new Set<string>();
+    return [...featuredArticles.slice(0, 1), ...leftArticles].filter(
+      (article) => {
+        const uniqueKey = String(article.id || article.slug);
+        if (seen.has(uniqueKey)) return false;
+        seen.add(uniqueKey);
+        return true;
+      },
+    );
+  }, [featuredArticles, leftArticles]);
+
   const showLeftNavArrows = leftArticles.length > 4;
 
   const topViewedId = useMemo(() => {
@@ -579,16 +591,14 @@ export function HomeTourismMagazine() {
               className="!pb-11 [&_.swiper-pagination-bullet-active]:!bg-zinc-900 [&_.swiper-pagination-bullet]:!bg-zinc-300"
               watchOverflow
             >
-              {[...featuredArticles.slice(0, 1), ...leftArticles].map(
-                (article) => (
-                  <SwiperSlide
-                    key={article.id}
-                    className="!w-[18.5rem] select-none sm:!w-[20.5rem]"
-                  >
-                    <FeaturedBlogCard article={article} />
-                  </SwiperSlide>
-                ),
-              )}
+              {mobileArticles.map((article) => (
+                <SwiperSlide
+                  key={article.id}
+                  className="!w-[18.5rem] select-none sm:!w-[20.5rem]"
+                >
+                  <FeaturedBlogCard article={article} />
+                </SwiperSlide>
+              ))}
             </Swiper>
           </div>
 

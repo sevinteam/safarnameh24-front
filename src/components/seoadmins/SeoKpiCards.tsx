@@ -1,6 +1,6 @@
 'use client';
 
-import { Activity, AlertTriangle, Building2, CheckCircle2, Globe, Lock, ShieldCheck } from 'lucide-react';
+import { Activity, AlertTriangle, BookOpen, Building2, CheckCircle2, Globe, Lock, ShieldCheck } from 'lucide-react';
 import type { SeoAuditReport } from '@/types/seoadmins';
 import { toFaNum } from './formatters';
 
@@ -26,6 +26,16 @@ export default function SeoKpiCards({ summary, domainChecks }: Props) {
       tone: 'bg-blue-50 text-blue-600',
     },
     {
+      label: 'سئو و محتوای وبلاگ',
+      value:
+        summary.totalBlogArticles > 0
+          ? `${toFaNum(summary.blogArticlesWithSeo)} از ${toFaNum(summary.totalBlogArticles)} مقاله`
+          : 'در انتظار مقاله',
+      detail: `/blog: ${summary.blogHomeSeoConfigured ? 'متصل به جنگو' : 'پیش‌فرض'} · ${toFaNum(summary.blogStorySlidesCount)} استوری (${toFaNum(summary.blogStoryLinkedHotelsCount)} هتل متصل)`,
+      icon: BookOpen,
+      tone: summary.blogHomeSeoConfigured ? 'bg-violet-50 text-violet-600' : 'bg-amber-50 text-amber-600',
+    },
+    {
       label: 'کمبودها و خلاءهای شناسایی‌شده',
       value: `${toFaNum(summary.totalGapsCount)} شاخص`,
       detail: `${toFaNum(summary.criticalGapsCount)} مورد نیازمند اقدام بحرانی`,
@@ -43,7 +53,7 @@ export default function SeoKpiCards({ summary, domainChecks }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {kpis.map((item) => {
           const Icon = item.icon;
           return (
