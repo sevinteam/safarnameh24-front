@@ -38,8 +38,8 @@ export function Brand(props: Props) {
       />
 
       <div className="flex flex-col gap-1 text-sm font-extrabold capitalize">
-        {<h1>{title}</h1>}
-        {<h2>{subtitle}</h2>}
+        <span>{title}</span>
+        <span>{subtitle}</span>
       </div>
     </Link>
   );

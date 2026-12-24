@@ -78,8 +78,223 @@ function normalizeRelativeMediaUrls(html: string): string {
   );
 }
 
+const HTML_NAMED_ENTITIES: Record<string, string> = {
+  nbsp: ' ',
+  zwnj: '\u200c',
+  zwj: '\u200d',
+  lrm: '\u200e',
+  rlm: '\u200f',
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  laquo: '«',
+  raquo: '»',
+  lsaquo: '‹',
+  rsaquo: '›',
+  ndash: '–',
+  mdash: '—',
+  hellip: '…',
+  copy: '©',
+  reg: '®',
+  trade: '™',
+  middot: '·',
+  bull: '•',
+  lsquo: '‘',
+  rsquo: '’',
+  ldquo: '“',
+  rdquo: '”',
+  thinsp: ' ',
+  ensp: ' ',
+  emsp: ' ',
+};
+
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/&#x([0-9a-f]+);/gi, (match, hex: string) => {
+      const code = parseInt(hex, 16);
+      return Number.isFinite(code) && code >= 0 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : match;
+    })
+    .replace(/&#(\d+);/g, (match, dec: string) => {
+      const code = parseInt(dec, 10);
+      return Number.isFinite(code) && code >= 0 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : match;
+    })
+    .replace(/&([a-zA-Z]+);/g, (match, name: string) => {
+      const mapped = HTML_NAMED_ENTITIES[name.toLowerCase()];
+      return mapped !== undefined ? mapped : match;
+    });
+}
+
 function stripTags(html: string): string {
-  return html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  let cleaned = html;
+  for (let i = 0; i < 2; i += 1) {
+    cleaned = decodeHtmlEntities(cleaned.replace(/<[^>]*>/g, ' '));
+  }
+  cleaned = cleaned
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\u00a0/g, ' ')
+    .replace(/[ \t\r\n]+/g, ' ')
+    .trim();
+
+  // Drop headings that contain only whitespace or invisible format chars (e.g. &nbsp;, &zwnj;)
+  const visibleCheck = cleaned.replace(/[\s\u00a0\u200b-\u200f\ufeff]/g, '');
+  return visibleCheck.length > 0 ? cleaned : '';
+}
+
+const VOID_HTML_TAGS = new Set([
+  'area',
+  'base',
+  'br',
+  'col',
+  'embed',
+  'hr',
+  'img',
+  'input',
+  'link',
+  'meta',
+  'param',
+  'source',
+  'track',
+  'wbr',
+]);
+
+const SPLITTABLE_CLOSING_TAGS = new Set([
+  'p',
+  'table',
+  'ul',
+  'ol',
+  'blockquote',
+  'figure',
+  'div',
+  'section',
+  'pre',
+]);
+
+function splitHtmlAtMiddle(html: string): { before: string; after: string } {
+  const trimmed = html.trim();
+  if (!trimmed) return { before: '', after: '' };
+
+  const totalLen = trimmed.length;
+  const tagRegex = /<\/?([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>/g;
+  const boundaries: Array<{ index: number; isBeforeHeading: boolean }> = [];
+  let depth = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = tagRegex.exec(trimmed)) !== null) {
+    const rawTag = match[0];
+    const tagName = match[1].toLowerCase();
+    const isClosing = rawTag.startsWith('</');
+    const isSelfClosing =
+      rawTag.endsWith('/>') || VOID_HTML_TAGS.has(tagName);
+
+    if (isSelfClosing) continue;
+
+    if (!isClosing) {
+      depth += 1;
+    } else {
+      depth = Math.max(0, depth - 1);
+      if (depth === 0 && SPLITTABLE_CLOSING_TAGS.has(tagName)) {
+        const endIndex = match.index + rawTag.length;
+        const rest = trimmed.slice(endIndex).trimStart();
+        if (rest.length > 0) {
+          const isBeforeHeading = /^<h[23]\b/i.test(rest);
+          boundaries.push({ index: endIndex, isBeforeHeading });
+        }
+      }
+    }
+  }
+
+  if (boundaries.length === 0) {
+    return { before: trimmed, after: '' };
+  }
+
+  const target = totalLen * 0.5;
+  const nearMidHeadings = boundaries.filter(
+    (b) =>
+      b.isBeforeHeading &&
+      b.index >= totalLen * 0.3 &&
+      b.index <= totalLen * 0.75,
+  );
+  const nearMidAny = boundaries.filter(
+    (b) => b.index >= totalLen * 0.25 && b.index <= totalLen * 0.78,
+  );
+
+  const pool =
+    nearMidHeadings.length > 0
+      ? nearMidHeadings
+      : nearMidAny.length > 0
+        ? nearMidAny
+        : boundaries;
+
+  let best = pool[0];
+  let bestDist = Math.abs(best.index - target);
+  for (const candidate of pool) {
+    const dist = Math.abs(candidate.index - target);
+    if (dist < bestDist) {
+      best = candidate;
+      bestDist = dist;
+    }
+  }
+
+  return {
+    before: trimmed.slice(0, best.index).trim(),
+    after: trimmed.slice(best.index).trim(),
+  };
+}
+
+function stripInlineSizing(attrs: string, propsToRemove: string[]): string {
+  return attrs.replace(
+    /\sstyle\s*=\s*(['"])([\s\S]*?)\1/gi,
+    (_m, quote: string, css: string) => {
+      const kept = css
+        .split(';')
+        .map((part) => part.trim())
+        .filter((part) => {
+          if (!part) return false;
+          const prop = part.split(':')[0]?.trim().toLowerCase();
+          return Boolean(prop) && !propsToRemove.includes(prop);
+        });
+      return kept.length > 0 ? ` style=${quote}${kept.join('; ')};${quote}` : '';
+    },
+  );
+}
+
+function wrapResponsiveTables(html: string): string {
+  return html.replace(/<table\b([^>]*)>([\s\S]*?)<\/table>/gi, (_m, tableAttrs: string, inner: string) => {
+    const cleanTableAttrs = stripInlineSizing(tableAttrs, [
+      'width',
+      'min-width',
+      'max-width',
+      'height',
+      'margin',
+      'margin-left',
+      'margin-right',
+    ]);
+    const cleanInner = inner.replace(
+      /<(td|th)\b([^>]*)>/gi,
+      (_cellMatch, cellTag: string, cellAttrs: string) =>
+        `<${cellTag}${stripInlineSizing(cellAttrs, ['width', 'min-width', 'max-width', 'height'])}>`,
+    );
+    return `<div class="blog-table-wrap"><table${cleanTableAttrs}>${cleanInner}</table></div>`;
+  });
+}
+
+function cleanBlockquotes(html: string): string {
+  return html.replace(
+    /<blockquote\b([^>]*)>([\s\S]*?)<\/blockquote>/gi,
+    (_m, attrs: string, inner: string) => {
+      const cleanedInner = inner
+        .replace(/(?:<br\s*\/?>\s*)+(?=(?:<\/(?:span|strong|em|b|i|p)>|\s)*$)/gi, '')
+        .replace(/(?:<br\s*\/?>\s*)+(<\/span>)/gi, '$1')
+        .replace(/(?:<br\s*\/?>\s*)+(<\/p>)/gi, '$1');
+      return `<blockquote${attrs}>${cleanedInner}</blockquote>`;
+    },
+  );
 }
 
 function processTinyMceBody(rawHtml: string): {
@@ -90,22 +305,27 @@ function processTinyMceBody(rawHtml: string): {
   let headingIndex = 0;
 
   // Assign deterministic IDs to h2/h3 headings and collect them for TOC
-  const withIds = normalizeRelativeMediaUrls(rawHtml).replace(
-    /<(h[23])(\b[^>]*)>([\s\S]*?)<\/\1>/gi,
-    (_match, tag: string, attrs: string, inner: string) => {
-      const headingText = stripTags(inner);
-      const existingIdMatch = attrs.match(/\bid\s*=\s*(['"])([^'"]+)\1/i);
-      const id = existingIdMatch?.[2] || `section-toc-${headingIndex + 1}`;
-      headingIndex += 1;
-      if (headingText) {
-        toc.push({ id, title: headingText });
-      }
-      if (existingIdMatch) {
-        return `<${tag}${attrs}>${inner}</${tag}>`;
-      }
-      return `<${tag}${attrs} id="${id}">${inner}</${tag}>`;
-    },
-  );
+  const withIds = cleanBlockquotes(
+    wrapResponsiveTables(normalizeRelativeMediaUrls(rawHtml)),
+  )
+    .replace(
+      /<(h[23])(\b[^>]*)>([\s\S]*?)<\/\1>/gi,
+      (_match, tag: string, attrs: string, inner: string) => {
+        const headingText = stripTags(inner);
+        const existingIdMatch = attrs.match(/\bid\s*=\s*(['"])([^'"]+)\1/i);
+        const id = existingIdMatch?.[2] || `section-toc-${headingIndex + 1}`;
+        headingIndex += 1;
+        if (headingText) {
+          toc.push({ id, title: headingText });
+        }
+        if (existingIdMatch) {
+          return `<${tag}${attrs}>${inner}</${tag}>`;
+        }
+        return `<${tag}${attrs} id="${id}">${inner}</${tag}>`;
+      },
+    )
+    // Ensure only the page hero title uses <h1>; demote any <h1> inside editor HTML to <h2>
+    .replace(/<(\/?)h1(\b[^>]*)>/gi, '<$1h2$2>');
 
   const sanitizedHtml =
     typeof window !== 'undefined' && typeof DOMPurify?.sanitize === 'function'
@@ -582,6 +802,13 @@ export default function BlogArticleDetailContent({
 
   const hasTinyMceBody = Boolean(processedTinyMce?.sanitizedHtml?.trim());
 
+  const splitTinyMceBody = useMemo(() => {
+    if (!processedTinyMce?.sanitizedHtml) {
+      return { before: '', after: '' };
+    }
+    return splitHtmlAtMiddle(processedTinyMce.sanitizedHtml);
+  }, [processedTinyMce]);
+
   const sections: TocSection[] = useMemo(() => {
     if (hasTinyMceBody && processedTinyMce && processedTinyMce.toc.length > 0) {
       return processedTinyMce.toc;
@@ -747,16 +974,29 @@ export default function BlogArticleDetailContent({
               <section id="section-1" className="scroll-mt-28 flex flex-col gap-5">
                 <div
                   suppressHydrationWarning
-                  className="rules-content text-justify text-xs font-medium leading-[2rem] text-zinc-600 sm:text-sm sm:leading-[2.15rem] [&_a]:font-bold [&_a]:text-cs-red [&_a]:underline-offset-4 hover:[&_a]:underline [&_blockquote]:my-4 [&_blockquote]:rounded-r-xl [&_blockquote]:border-r-4 [&_blockquote]:border-cs-red/60 [&_blockquote]:bg-zinc-50 [&_blockquote]:px-5 [&_blockquote]:py-3.5 [&_blockquote]:text-zinc-700 [&_figure]:my-4 [&_figcaption]:mt-2 [&_figcaption]:text-center [&_figcaption]:text-xs [&_figcaption]:text-zinc-400 [&_h1]:mt-4 [&_h1]:text-xl [&_h1]:font-extrabold [&_h1]:text-zinc-900 [&_h2]:scroll-mt-28 [&_h2]:mt-6 [&_h2]:mb-2 [&_h2]:text-base [&_h2]:font-extrabold [&_h2]:text-zinc-900 sm:[&_h2]:text-lg [&_h3]:scroll-mt-28 [&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:text-[15px] [&_h3]:font-extrabold [&_h3]:text-zinc-800 sm:[&_h3]:text-base [&_h4]:mt-4 [&_h4]:font-bold [&_h4]:text-zinc-800 [&_hr]:my-6 [&_hr]:border-dashed [&_hr]:border-zinc-200 [&_img]:my-4 [&_img]:h-auto [&_img]:w-full [&_img]:rounded-2xl [&_img]:object-cover [&_img]:shadow-[0_0.75rem_1.5rem_rgba(0,0,0,0.05)] [&_li]:my-1.5 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pr-6 [&_p]:my-3 [&_pre]:my-4 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-zinc-900 [&_pre]:p-4 [&_pre]:text-xs [&_pre]:text-zinc-100 [&_strong]:font-extrabold [&_strong]:text-zinc-900 [&_table]:my-4 [&_table]:block [&_table]:w-full [&_table]:overflow-x-auto [&_table]:rounded-xl [&_table]:border [&_table]:border-zinc-200 [&_td]:border [&_td]:border-zinc-200 [&_td]:px-3 [&_td]:py-2 [&_th]:border [&_th]:border-zinc-200 [&_th]:bg-zinc-50 [&_th]:px-3 [&_th]:py-2 [&_th]:font-bold [&_th]:text-zinc-900 [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pr-6 [&_video]:my-4 [&_video]:w-full [&_video]:rounded-2xl"
+                  className="rules-content blog-table-scrollbar text-justify text-xs font-medium leading-[2rem] text-zinc-600 sm:text-sm sm:leading-[2.15rem] [&_a]:font-bold [&_a]:text-cs-red [&_a]:underline-offset-4 hover:[&_a]:underline [&_figure]:my-4 [&_figcaption]:mt-2 [&_figcaption]:text-center [&_figcaption]:text-xs [&_figcaption]:text-zinc-400 [&_h1]:mt-4 [&_h1]:text-xl [&_h1]:font-extrabold [&_h1]:text-zinc-900 [&_h2]:scroll-mt-28 [&_h2]:mt-6 [&_h2]:mb-2 [&_h2]:text-base [&_h2]:font-extrabold [&_h2]:text-zinc-900 sm:[&_h2]:text-lg [&_h3]:scroll-mt-28 [&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:text-[15px] [&_h3]:font-extrabold [&_h3]:text-zinc-800 sm:[&_h3]:text-base [&_h4]:mt-4 [&_h4]:font-bold [&_h4]:text-zinc-800 [&_hr]:my-6 [&_hr]:border-dashed [&_hr]:border-zinc-200 [&_img]:my-4 [&_img]:h-auto [&_img]:w-full [&_img]:rounded-2xl [&_img]:object-cover [&_img]:shadow-[0_0.75rem_1.5rem_rgba(0,0,0,0.05)] [&_li]:my-1.5 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pr-6 [&_p]:my-3 [&_pre]:my-4 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-zinc-900 [&_pre]:p-4 [&_pre]:text-xs [&_pre]:text-zinc-100 [&_strong]:font-extrabold [&_strong]:text-zinc-900 [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pr-6 [&_video]:my-4 [&_video]:w-full [&_video]:rounded-2xl"
                   dangerouslySetInnerHTML={{
-                    __html: processedTinyMce.sanitizedHtml,
+                    __html:
+                      resolvedGallery.length > 0 && splitTinyMceBody.after
+                        ? splitTinyMceBody.before
+                        : processedTinyMce.sanitizedHtml,
                   }}
                 />
-              </section>
 
-              {galleryImages && galleryImages.length > 0 && (
-                <ArticleGalleryCarousel images={resolvedGallery} />
-              )}
+                {resolvedGallery.length > 0 && (
+                  <ArticleGalleryCarousel images={resolvedGallery} />
+                )}
+
+                {resolvedGallery.length > 0 && splitTinyMceBody.after && (
+                  <div
+                    suppressHydrationWarning
+                    className="rules-content blog-table-scrollbar text-justify text-xs font-medium leading-[2rem] text-zinc-600 sm:text-sm sm:leading-[2.15rem] [&_a]:font-bold [&_a]:text-cs-red [&_a]:underline-offset-4 hover:[&_a]:underline [&_figure]:my-4 [&_figcaption]:mt-2 [&_figcaption]:text-center [&_figcaption]:text-xs [&_figcaption]:text-zinc-400 [&_h1]:mt-4 [&_h1]:text-xl [&_h1]:font-extrabold [&_h1]:text-zinc-900 [&_h2]:scroll-mt-28 [&_h2]:mt-6 [&_h2]:mb-2 [&_h2]:text-base [&_h2]:font-extrabold [&_h2]:text-zinc-900 sm:[&_h2]:text-lg [&_h3]:scroll-mt-28 [&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:text-[15px] [&_h3]:font-extrabold [&_h3]:text-zinc-800 sm:[&_h3]:text-base [&_h4]:mt-4 [&_h4]:font-bold [&_h4]:text-zinc-800 [&_hr]:my-6 [&_hr]:border-dashed [&_hr]:border-zinc-200 [&_img]:my-4 [&_img]:h-auto [&_img]:w-full [&_img]:rounded-2xl [&_img]:object-cover [&_img]:shadow-[0_0.75rem_1.5rem_rgba(0,0,0,0.05)] [&_li]:my-1.5 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pr-6 [&_p]:my-3 [&_pre]:my-4 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-zinc-900 [&_pre]:p-4 [&_pre]:text-xs [&_pre]:text-zinc-100 [&_strong]:font-extrabold [&_strong]:text-zinc-900 [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pr-6 [&_video]:my-4 [&_video]:w-full [&_video]:rounded-2xl"
+                    dangerouslySetInnerHTML={{
+                      __html: splitTinyMceBody.after,
+                    }}
+                  />
+                )}
+              </section>
 
               {videoUrl && (
                 <ArticleVideoPlayer
