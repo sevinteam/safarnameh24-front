@@ -490,7 +490,7 @@ function buildDeepGaps(
         'تابع safeDecode در src/lib/seo.ts تا ۳ مرحله درصدـکدگذاری (Single/Double Encoded) را باز می‌کند و src/proxy.ts لینک‌های کوتاه /?p=<id> را به آدرس استاندارد /blog/<slug> ریدایرکت می‌کند؛ علاوه بر آن React.cache() در صفحه مقاله از دو بار فراخوانی API جلوگیری می‌کند.',
       whyItMatters:
         'جلوگیری از خطای ۴۰۴ روی اسلاگ‌های فارسی اشتراک‌گذاری‌شده در شبکه‌های اجتماعی، جلوگیری از شمارش دوبرابر بازدید و حفظ ISR صفحه اصلی.',
-      howToFix: 'در تنظیمات جنگو مقدار FRONTEND_URL را روی https://safarnameh24.com یا دامنه اصلی نگه دارید.',
+      howToFix: 'در تنظیمات جنگو مقدار FRONTEND_URL را روی https://zarvantrip.com یا دامنه اصلی نگه دارید.',
       fileTarget: 'src/lib/seo.ts & src/proxy.ts & src/app/(landing)/blog/[slug]/page.tsx',
       affectedUrls: ['/?p=1', '/blog'],
     },
@@ -778,7 +778,7 @@ function buildAuditIssues(
       employerImpact: 'ایجاد مسیر مستقیم از محتوای تصویری/ویدیویی وبلاگ به رزرو هتل‌ها و پایش بازدید در ادمین.',
       devTitle: 'Story video/image + reservation.Hotel card + POST /blog/stories/<pk>/view/ (session-deduplicated)',
       devDetails:
-        'پشتیبانی ویدیو/پوستر/مدت نمایش در MagazineView.tsx و StoryModal.tsx، ارتقای http به https برای cps.safarnameh24.com و ثبت یک‌باره بازدید.',
+        'پشتیبانی ویدیو/پوستر/مدت نمایش در MagazineView.tsx و StoryModal.tsx، ارتقای http به https برای cps.zarvantrip.com و ثبت یک‌باره بازدید.',
       filePaths: [
         'src/components/landing/modules/tourism-magazine/MagazineView.tsx',
         'src/components/landing/modules/tourism-magazine/StoryModal.tsx',

@@ -941,7 +941,7 @@ export default function BlogArticleDetailContent({
               بلاگ های پیشنهادی مشابه
             </h2>
             <p className="text-xs font-medium text-zinc-400 sm:text-[13px]">
-              بلاگ های محبوب و جذاب سفرنامه حتما بخون!
+              بلاگ های محبوب و جذاب زروان تریپ  حتما بخون!
             </p>
           </div>
 

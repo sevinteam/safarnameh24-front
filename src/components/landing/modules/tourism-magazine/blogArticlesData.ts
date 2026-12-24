@@ -102,10 +102,10 @@ export function normalizeBlogImageUrl(rawUrl?: string | null): string {
       'https://cps.zarvantrip.com',
     );
   }
-  if (trimmed.startsWith('http://cps.safarnameh24.com')) {
+  if (trimmed.startsWith('http://cps.zarvantrip.com')) {
     return trimmed.replace(
-      'http://cps.safarnameh24.com',
-      'https://cps.safarnameh24.com',
+      'http://cps.zarvantrip.com',
+      'https://cps.zarvantrip.com',
     );
   }
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
