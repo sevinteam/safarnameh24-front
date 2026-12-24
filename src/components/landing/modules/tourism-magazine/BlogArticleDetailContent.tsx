@@ -1287,26 +1287,28 @@ export default function BlogArticleDetailContent({
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => similarSwiperRef.current?.slidePrev()}
-              disabled={similarNavState.isBeginning}
-              aria-label="اسلاید قبلی"
-              className="flex size-10 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700 transition hover:bg-zinc-200 disabled:opacity-40"
-            >
-              <ChevronRight className="size-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => similarSwiperRef.current?.slideNext()}
-              disabled={similarNavState.isEnd}
-              aria-label="اسلاید بعدی"
-              className="flex size-10 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700 transition hover:bg-zinc-200 disabled:opacity-40"
-            >
-              <ChevronLeft className="size-4" />
-            </button>
-          </div>
+          {similarBlogs.length > 4 && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => similarSwiperRef.current?.slidePrev()}
+                disabled={similarNavState.isBeginning}
+                aria-label="اسلاید قبلی"
+                className="flex size-10 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700 transition hover:bg-zinc-200 disabled:opacity-40"
+              >
+                <ChevronRight className="size-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => similarSwiperRef.current?.slideNext()}
+                disabled={similarNavState.isEnd}
+                aria-label="اسلاید بعدی"
+                className="flex size-10 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700 transition hover:bg-zinc-200 disabled:opacity-40"
+              >
+                <ChevronLeft className="size-4" />
+              </button>
+            </div>
+          )}
         </div>
 
         <Swiper
