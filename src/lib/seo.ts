@@ -10,7 +10,7 @@ import { fetchWithTransientRetry } from './publicApiCache';
 export const SITE_URL = 'https://zarvantrip.com';
 export const SITE_NAME = 'زروان تریپ ';
 export const SITE_NAME_EN = 'zarvantrip';
-export const DEFAULT_OG_IMAGE = `${SITE_URL}/image/logo/zarvantrip-og.png`;
+export const DEFAULT_OG_IMAGE = `${SITE_URL}/image/logo/logo-3.avif`;
 
 export function getMetadataBaseUrl(): URL {
   const appUrl = process.env.APP_URL?.trim();
