@@ -13,9 +13,10 @@ summary: مستند کامل صفحات /blog و /blog/[slug]، سایت‌مپ 
 
 | مسیر فایل | شرح کامل عملکرد |
 | --- | --- |
-| `src/app/(landing)/blog/page.tsx` | صفحه اصلی مجله گردشگری با `generateMetadata()` داینامیک متصل به `GET /blog/seo/` (با Fallback استاندارد) و اسکیمای JSON-LD شامل `Blog` و `BreadcrumbList`. |
-| `src/app/(landing)/blog/[slug]/page.tsx` | صفحه جزئیات مقاله: دریافت اطلاعات مقاله و `seo_meta` از `GET /blog/articles/<slug>/` (و Fallback روی `/seo/`)، فراخوانی `notFound()` برای اسلاگ ناموجود (`404` + `noindex`)، تولید متادیتای کامل (`title`, `description`, `keywords`, `canonical`, `robots`, `OpenGraph article`, `Twitter Card`)، اسکیمای JSON-LD (`BlogPosting`/`Article`/`NewsArticle`/`HowTo`, `BreadcrumbList`, `FAQPage`) و بارگذاری ۲۰ فونت فارسی هماهنگ با TinyMCE. |
-| `src/app/blog-sitemap.xml/route.ts` | سایت‌مپ پویا مقالات با کش ساعتی (`revalidate = 3600`)؛ تغذیه از `GET /blog/sitemap/` (با Fallback روی `GET /blog/articles/?page_size=100`)، حذف خودکار مقالات `no_index=true`، پشتیبانی `canonical_url`، `lastmod`، `changefreq`، `priority` و تگ‌های `<image:image>`. |
+| `src/app/(landing)/blog/page.tsx` | صفحه اصلی مجله گردشگری (`dynamic = 'force-dynamic'`) با `generateMetadata()` داینامیک متصل به `GET /blog/seo/` (`revalidate = 0`)، اسکیمای JSON-LD شامل `Blog` و `BreadcrumbList` و پیش‌واکشی سمت سرور از طریق `prefetchBlogHome()` و `HydrationBoundary` تا تمام لینک‌های مقالات و تیترهای `H2` مستقیم در HTML اولیه سرور (SSR) رندر شوند. |
+| `src/app/(landing)/blog/[slug]/page.tsx` | صفحه جزئیات مقاله (`dynamic = 'force-dynamic'`): دریافت اطلاعات مقاله و `seo_meta` از `GET /blog/articles/<slug>/` (`revalidate = 0`, تایم‌اوت `8000ms` و Fallback روی `/seo/`)، فراخوانی `notFound()` برای اسلاگ ناموجود (`404` + `noindex`)، تولید متادیتای کامل (`title`, `description`, `keywords`, `canonical`, `robots`, `OpenGraph article`, `Twitter Card`)، اسکیمای JSON-LD (`BlogPosting`/`Article`/`NewsArticle`/`HowTo`, `BreadcrumbList`, `FAQPage`) و بارگذاری ۲۰ فونت فارسی هماهنگ با TinyMCE. |
+| `src/app/blog-sitemap.xml/route.ts` | سایت‌مپ پویا و بدون کش (`dynamic = 'force-dynamic'`, `revalidate = 0`, `Cache-Control: no-store, max-age=0, must-revalidate`)؛ تغذیه از `GET /blog/sitemap/` (با Fallback روی `GET /blog/articles/?page_size=100`)، حذف خودکار مقالات `no_index=true`، پشتیبانی `canonical_url`، `lastmod`، `changefreq`، `priority` و تگ‌های `<image:image>`. |
+| `src/lib/blogPrefetch.ts` | ماژول پیش‌واکشی سمت سرور (`prefetchBlogHome` و `prefetchHomeMagazine`) برای رندر SSR لینک‌های `/blog/[slug]`، دسته‌بندی‌ها، استوری‌ها و تیترهای `<h2>` در صفحه `/blog` و صفحه اصلی (`/`). |
 | `src/app/sitemap.xml/route.ts` | ثبت `blog-sitemap.xml` در `<sitemapindex>` مادر. |
 | `src/app/robots.ts` | باز کردن خزش روی `/blog`, `/blog/` و `/blog-sitemap.xml`. |
 | `src/components/landing/shared/header/TourismMagazineHeader.tsx` | اصلاح اندپوینت دسته‌بندی‌ها از `/config/tourism-categories/` به `/blog/categories/` و حذف آرایه فیک `DEFAULT_CATEGORIES`. |
@@ -30,9 +31,9 @@ summary: مستند کامل صفحات /blog و /blog/[slug]، سایت‌مپ 
 | `PopularArticlesSection.tsx` | حذف Fallback فیک، هم‌راستاسازی مرتب‌سازی پربازدیدها با `sort=popular`، تبدیل صحیح تاریخ‌های میلادی به شمسی با `jalali-moment`، مخفی‌سازی در صورت خالی بودن و تطبیق ستون‌ها برای ۱ تا ۳ مقاله. |
 | `InterestingBlogsSection.tsx` | حذف Fallback دیتای فیک، مخفی‌سازی در صورت خالی بودن، نمایش همیشگی «مشاهده بیشتر» و نمایش دکمه‌های قبلی/بعدی و autoplay فقط زمانی که تعداد مقالات بیشتر از ۴ عدد باشد. |
 | `BlogArticlesGridSection.tsx` | آرشیو صفحه‌بندی‌شده فقط از پاسخ واقعی API بدون داده پیش‌فرض. |
-| `src/components/landing/modules/home/HomeTourismMagazine.tsx` | بخش «مجله گردشگری» در صفحه اصلی (`/`) بالای `<HomeSeoGuide />` بدون دیتای فیک: اسلایدر سمت راست شامل ۶ مقاله محبوب (رندوم از هر دسته) با autoplay آرام (`speed=1200`, `delay=7500`) و نقطه فعال پررنگ؛ شبکه ۲×۲ سمت چپ شامل جدیدترین مقالات با دکمه‌های قبلی/بعدی فقط وقتی تعداد بیشتر از ۴ باشد و حضور همیشگی «مشاهده همه». |
-| `BlogArticleDetailHero.tsx` | حذف نام نویسنده/بازدید/خلاصه/لینک کوتاه فیک؛ نمایش `short_link` واقعی بک‌اند، تاریخ و ساعت دقیق فارسی، آیکون علاقه‌مندی مشابه صفحه هتل (`FavoriteIcon`)، ترتیب RTL نوار اکشن (بازدید → واتساپ → تلگرام → لایک) و ارتفاع بهینه تصویر شاخص با خط جداکننده پایین. |
-| `BlogArticleDetailContent.tsx` | پاک‌سازی کامل متن TinyMCE با `DOMPurify` (کلاس `rules-content`)، تبدیل لینک‌های نسبی `/media/...`، استخراج خودکار تیترهای `h2`/`h3` برای «دسترسی سریع عناوین» (TOC)، سایدبار چسبان با اسکرول باریک (`.aside-slim-scrollbar` با عرض `2px`) و `rounded-lg` روی دکمه‌های آکاردئون، باکس اول سایدبار «۵ مقاله پربازدید» (مرتب نزولی بر اساس `view_count`)، باکس دوم «۵ مقاله بروزشده» (`sort=updated&page_size=5`)، حذف تمام بخش‌های فیک گالری/تگ/ویدیو/بدنه/مقالات مشابه و نمایش فقط زمانی که داده واقعی وجود دارد. |
+| `src/components/landing/modules/home/HomeTourismMagazine.tsx` | بخش «مجله گردشگری» در صفحه اصلی (`/`) بالای `<HomeSeoGuide />` با پیش‌واکشی SSR (`prefetchHomeMagazine`) و بدون دیتای فیک: اسلایدر سمت راست شامل ۶ مقاله محبوب، شبکه ۲×۲ سمت چپ شامل جدیدترین مقالات (در صورت وجود ≤ ۴ مقاله همیشه دو‌به‌دو کنار هم؛ در صورت > ۴ مقاله به‌صورت Swiper با دکمه‌های قبلی/بعدی) و دکمه همیشگی «مشاهده همه». |
+| `BlogArticleDetailHero.tsx` | حذف نام نویسنده/بازدید/خلاصه/لینک کوتاه فیک؛ نمایش `short_link` واقعی بک‌اند، تاریخ و ساعت دقیق فارسی، آیکون علاقه‌مندی مشابه صفحه هتل (`FavoriteIcon`)، ترتیب RTL نوار اکشن (بازدید → واتساپ → تلگرام → لایک)، سایز تیتر ریسپانسیو موبایل و ارتفاع بهینه تصویر شاخص با خط جداکننده پایین. |
+| `BlogArticleDetailContent.tsx` | پاک‌سازی کامل متن TinyMCE با `DOMPurify` (حذف بلاک‌های خالی/کامنت، پاک‌سازی HTML Entityها در TOC، تبدیل `<h1>` داخل بدنه به `<h2>` برای حفظ تک‌ـH1)، جداول ریسپانسیو تمام‌عرض با اسکرول باریک، کارت نقل‌قول/نکته مدرن، حفظ سایز فونت TinyMCE در دسکتاپ و کاهش یک پله‌ای در موبایل، گالری تصویر در میان متن با `autoHeight` و کیفیت اصلی بدون برش و پنجره لغزنده حداکثر ۷ نقطه صفحه‌بندی (با نقطه فعال مشکی توپر حتی برای بیش از ۷ عکس)، قرارگیری قطعی «پیشنهاد خواندنی» بدون Hydration mismatch، دکمه‌های قبلی/بعدی مقالات مشابه فقط وقتی تعداد > ۴ باشد، و حذف کامل دیتای فیک. |
 | `ArticleFavoriteButton.tsx` | دکمه افزودن/حذف مقاله به لیست علاقه‌مندی‌های داشبورد با همان آیکون `FavoriteIcon` صفحه داخلی هتل. |
 | `blogArticlesData.ts` | توابع کمکی فرمت تاریخ جلالی/فارسی، تبدیل اعداد به فارسی و `normalizeBlogImageUrl` (پشتیبانی از `cps.zarvantrip.com` و `cps.zarvantrip.com` و ارتقای خودکار `http` به `https` برای جلوگیری از خطای mixed-content روی عکس و ویدیو). |
 
@@ -83,12 +84,23 @@ summary: مستند کامل صفحات /blog و /blog/[slug]، سایت‌مپ 
 
 - کارت KPI اختصاصی **«سئو و محتوای وبلاگ»** در `SeoKpiCards.tsx` (تعداد مقالات دارای `BlogSEOMeta`، وضعیت سئوی `/blog` و شمارش استوری‌ها/هتل‌های متصل).
 - نوار خلاصه ۴کارته در تب **«مقالات وبلاگ»** (`SeoCoverageTables.tsx`): سئوی `/blog`، پوشش متای مقالات، استوری‌های فعال (کل و ویدیویی) و استوری‌های متصل به هتل.
-- چک‌لیست و گپ‌های زنده جدید در `seoAuditEngine.ts`:
+- چک‌لیست و گپ‌های زنده در `seoAuditEngine.ts`:
+  - `gap-blog-ssr-prefetch-headings` و `blog-ssr-crawlability` (شمارش واقعی لینک‌های `/blog/[slug]`، تگ `H1` و تگ `H2` در HTML اولیه سرور `/` و `/blog`)
+  - `gap-blog-og-brand-and-single-h1` (تصویر `zarvantrip-og.png`، تک‌ـH1 سراسری و گالری بدون افت کیفیت)
+  - `gap-blog-sitemap-implemented` و `blog-sitemap-active` (`force-dynamic` و `no-store`)
   - `gap-blog-shortlink-slug-decode` و `blog-shortlink-slug-integrity`
   - `gap-blog-home-module-internal-linking`
   - `gap-blog-stories-media-hotel-links` و `blog-stories-hotel-links-and-views`
 
-## ۷. آدرس‌های ثبت در Google Search Console و نکته سایت‌مپ جنگو
+## ۷. به‌روزرسانی‌های اخیر سئوی وبلاگ و برندینگ (دی ۱۴۰۴ / دسامبر ۲۰۲۶)
+
+- **رندر SSR واقعی در `/blog` و `/`:** اضافه شدن `src/lib/blogPrefetch.ts` (`prefetchBlogHome` و `prefetchHomeMagazine`) و `HydrationBoundary` باعث شد در اولین HTML ارسالی سرور، همه لینک‌های مقالات (`/blog/[slug]`) و تیترهای `<h2>` («محبوب ترین مقاله ها» و «بلاگ های جذاب») مستقیم برای گوگل رندر شوند.
+- **انتشار آنی مقالات و حذف کش وبلاگ:** `dynamic = 'force-dynamic'` و `revalidate = 0` در `/blog`، `/blog/[slug]` و `/blog-sitemap.xml`، همراه با `staleTime: 0, refetchOnMount: 'always'` در کوئری‌های کلاینت وبلاگ و دور زدن cooldown خطا در `fetchBackendJson` برای `revalidate <= 0`.
+- **تک‌ـH1 سراسری:** تبدیل `<h1>`/`<h2>` لوگوی هدر (`src/components/landing/shared/brand.tsx`) به `<span>` و تنزل `<h1>` داخل بدنه TinyMCE به `<h2>` تا هر صفحه دقیقاً یک `<h1>` داشته باشد.
+- **تصویر پیش‌فرض OpenGraph اختصاصی زروان تریپ:** جایگزینی تصویر قدیمی در `DEFAULT_OG_IMAGE` (`src/lib/seo.ts`) با `public/image/logo/zarvantrip-og.png` (`۱۲۰۰×۶۳۰`).
+- **بهبود گالری مقالات (`ArticleGalleryCarousel`):** استفاده از `autoHeight` و `<img>` اصلی بدون برش و افت کیفیت، و پنجره لغزنده حداکثر ۷ نقطه صفحه‌بندی تا در بیش از ۷ تصویر همیشه نقطه فعال به‌صورت مشکی توپر نمایش داده شود.
+
+## ۸. آدرس‌های ثبت در Google Search Console و نکته سایت‌مپ جنگو
 
 - **سایت‌مپ مادر (پیشنهادی):** `https://zarvantrip.com/sitemap.xml`
 - **سایت‌مپ اختصاصی مقالات:** `https://zarvantrip.com/blog-sitemap.xml`

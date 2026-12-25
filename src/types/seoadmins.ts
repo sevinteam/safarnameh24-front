@@ -12,6 +12,9 @@ export type ProbeResult = {
   schemaTypes: string[];
   rawSchemas: unknown[];
   latencyMs: number;
+  h1Count?: number;
+  h2Count?: number;
+  ssrBlogLinksCount?: number;
   verdict: 'indexable' | 'noindex' | 'redirect' | 'not_found' | 'error';
   notes: string;
 };

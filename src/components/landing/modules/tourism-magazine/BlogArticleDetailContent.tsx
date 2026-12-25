@@ -607,30 +607,45 @@ function ArticleGalleryCarousel({ images }: { images: string[] }) {
   const swiperRef = useRef<SwiperType | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const total = images.length;
+  const maxVisibleDots = 7;
+  const windowStart =
+    total <= maxVisibleDots
+      ? 0
+      : Math.min(
+          Math.max(0, activeIndex - Math.floor(maxVisibleDots / 2)),
+          total - maxVisibleDots,
+        );
+  const visibleDots = images.slice(windowStart, windowStart + maxVisibleDots);
 
   return (
     <div className="my-2 w-full">
-      <div className="overflow-hidden rounded-2xl bg-zinc-100 shadow-[0_0.75rem_1.5rem_rgba(0,0,0,0.05)]">
+      <div className="overflow-hidden rounded-2xl bg-zinc-50 shadow-[0_0.75rem_1.5rem_rgba(0,0,0,0.05)]">
         <Swiper
           slidesPerView={1}
           spaceBetween={0}
+          autoHeight
+          observer
+          observeParents
           onSwiper={(swiper) => {
             swiperRef.current = swiper;
           }}
           onSlideChange={(swiper) => {
             setActiveIndex(swiper.activeIndex);
+            swiper.updateAutoHeight();
           }}
         >
           {images.map((src, idx) => (
             <SwiperSlide key={`${src}-${idx}`}>
-              <div className="relative h-[260px] w-full sm:h-[360px] lg:h-[420px]">
-                <Image
-                  fill
+              <div className="flex w-full items-center justify-center bg-zinc-50">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
                   src={src}
                   alt={`تصویر گالری ${idx + 1}`}
-                  sizes="(max-width: 1024px) 100vw, 68vw"
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                  decoding="async"
                   referrerPolicy="no-referrer"
-                  className="object-cover"
+                  onLoad={() => swiperRef.current?.updateAutoHeight()}
+                  className="block h-auto max-h-[80vh] w-full object-contain"
                 />
               </div>
             </SwiperSlide>
@@ -657,17 +672,19 @@ function ArticleGalleryCarousel({ images }: { images: string[] }) {
           </button>
 
           <div className="flex items-center gap-1.5 px-1">
-            {images.slice(0, 7).map((_, idx) => {
-              const isCurrent = idx === activeIndex;
+            {visibleDots.map((_, offset) => {
+              const realIdx = windowStart + offset;
+              const isCurrent = realIdx === activeIndex;
               return (
                 <button
-                  key={idx}
+                  key={realIdx}
                   type="button"
-                  aria-label={`رفتن به تصویر ${idx + 1}`}
-                  onClick={() => swiperRef.current?.slideTo(idx)}
+                  aria-label={`رفتن به تصویر ${realIdx + 1}`}
+                  aria-current={isCurrent ? 'true' : undefined}
+                  onClick={() => swiperRef.current?.slideTo(realIdx)}
                   className={`h-1.5 rounded-full transition-all ${
                     isCurrent
-                      ? 'w-4 bg-zinc-700'
+                      ? 'w-4 bg-zinc-900'
                       : 'w-1.5 bg-zinc-300 hover:bg-zinc-400'
                   }`}
                 />
@@ -1187,9 +1204,16 @@ export default function BlogArticleDetailContent({
 
           {/* Dashed Divider & Single-line Horizontal Tags Swiper */}
           {resolvedTags.length > 0 && (
-            <div className="mt-4 border-t border-dashed border-zinc-300 pt-6">
+            <nav
+              aria-label="برچسب‌های مقاله"
+              className="mt-4 border-t border-dashed border-zinc-300 pt-6"
+            >
+              <h2 className="sr-only">برچسب‌های مرتبط با مقاله</h2>
               <div className="flex items-center gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl text-zinc-600">
+                <div
+                  aria-hidden="true"
+                  className="flex size-10 shrink-0 items-center justify-center rounded-xl text-zinc-600"
+                >
                   <Tag className="size-5" />
                 </div>
 
@@ -1205,6 +1229,9 @@ export default function BlogArticleDetailContent({
                         <SwiperSlide key={`${tagLabel}-${idx}`} className="!w-auto select-none">
                           <Link
                             href={`/blog?view=articles&q=${encodeURIComponent(tagLabel)}`}
+                            rel="tag nofollow"
+                            title={`مشاهده مقالات مرتبط با ${tagLabel}`}
+                            aria-current={isActive ? 'true' : undefined}
                             onClick={() => setActiveTag(tagLabel)}
                             className={`inline-flex h-10 items-center justify-center whitespace-nowrap rounded-xl px-5 text-xs font-bold transition ${
                               isActive
@@ -1220,7 +1247,7 @@ export default function BlogArticleDetailContent({
                   </Swiper>
                 </div>
               </div>
-            </div>
+            </nav>
           )}
         </article>
 

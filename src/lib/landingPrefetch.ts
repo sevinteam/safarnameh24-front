@@ -1,6 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { fetchCachedPublicJson } from './publicApiCache';
 import { warmDefaultPriceRange } from './priceRangeCache';
+import { prefetchHomeMagazine } from './blogPrefetch';
 
 export function createServerQueryClient(): QueryClient {
   return new QueryClient({
@@ -228,6 +229,7 @@ export async function prefetchLandingHome(
     fetchCachedPublicJson('/hotels/recommended-hotels/?type=flash_sale', 4_500),
     fetchCachedPublicJson('/hotel/hotels/amazing-hotels/', 4_500),
     fetchCachedPublicJson('/hotels/recommended-hotels/?type=special_offer', 5_000),
+    prefetchHomeMagazine(queryClient),
   ]);
 
   if (banners !== null) {

@@ -7,7 +7,6 @@ import { useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
-  ArrowRight,
   BookOpen,
   ChevronLeft,
   ChevronRight,
@@ -339,13 +338,6 @@ export default function BlogArticlesGridSection() {
     pushBlogQueryUrl(params);
   };
 
-  const handleBackToMagazine = () => {
-    const params = new URLSearchParams(searchParams.toString());
-    params.delete('view');
-    params.delete('page');
-    pushBlogQueryUrl(params);
-  };
-
   const paginationItems = useMemo(
     () => buildPaginationItems(currentPage, totalPages),
     [currentPage, totalPages],
@@ -387,8 +379,8 @@ export default function BlogArticlesGridSection() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-          {activeSubcategoryTitle && activeParentTab && (
+        {activeSubcategoryTitle && activeParentTab && (
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
             <button
               type="button"
               onClick={handleClearSubcategory}
@@ -397,17 +389,8 @@ export default function BlogArticlesGridSection() {
               <Layers className="size-4 shrink-0" />
               <span>همه {activeParentTab.title}</span>
             </button>
-          )}
-
-          <button
-            type="button"
-            onClick={handleBackToMagazine}
-            className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-zinc-200/80 bg-white px-3.5 text-xs font-bold text-zinc-700 shadow-xs transition hover:bg-zinc-50 active:scale-95 sm:h-10 sm:min-h-0 sm:flex-initial sm:px-4"
-          >
-            <ArrowRight className="size-4 shrink-0" />
-            <span>بازگشت به نمای مجله</span>
-          </button>
-        </div>
+          </div>
+        )}
       </div>
 
       {/* 4-Column Blog Cards Grid with Smooth Transition & Site Skeleton */}

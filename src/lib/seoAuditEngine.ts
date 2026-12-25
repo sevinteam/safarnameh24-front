@@ -209,6 +209,11 @@ export async function probeLivePath(rawPath: string, rawHost: string): Promise<P
           ? 'صفحه ۴۰۴ واقعی بدون ایندکس اشتباه'
           : `قابل ایندکس روی ${host}`;
 
+    const h1Count = (body.match(/<h1\b/gi) || []).length;
+    const h2Count = (body.match(/<h2\b/gi) || []).length;
+    const ssrBlogLinkMatches = body.match(/href=["']\/blog\/[^"'#?]+/gi) || [];
+    const ssrBlogLinksCount = new Set(ssrBlogLinkMatches).size;
+
     return {
       path: cleanPath,
       host,
@@ -223,6 +228,9 @@ export async function probeLivePath(rawPath: string, rawHost: string): Promise<P
       schemaTypes: Array.from(schemaTypes),
       rawSchemas,
       latencyMs,
+      h1Count,
+      h2Count,
+      ssrBlogLinksCount,
       verdict,
       notes,
     };
@@ -251,6 +259,10 @@ type BlogAuditStats = {
   storySlidesCount: number;
   storyVideoSlidesCount: number;
   storyLinkedHotelsCount: number;
+  blogSsrLinksCount: number;
+  blogH1Count: number;
+  blogH2Count: number;
+  homeSsrBlogLinksCount: number;
 };
 
 function buildDeepGaps(
@@ -420,9 +432,9 @@ function buildDeepGaps(
       status: 'optimized',
       priority: 'critical',
       whatIsMissing:
-        'روت /blog-sitemap.xml مستقیماً از /blog/sitemap/ جنگو (با Fallback روی /blog/articles/) تغذیه می‌شود، مقالات no_index را حذف کرده و تگ‌های image:image، priority و changefreq را تولید و در sitemap.xml و robots.ts ثبت می‌کند.',
+        'روت /blog-sitemap.xml با dynamic = "force-dynamic" و هدر no-store مستقیماً از /blog/sitemap/ جنگو (با Fallback روی /blog/articles/) تغذیه می‌شود، مقالات no_index را حذف کرده و تگ‌های image:image، priority و changefreq را تولید و در sitemap.xml و robots.ts ثبت می‌کند.',
       whyItMatters:
-        'کشف سریع مقالات تازه منتشرشده توسط Googlebot و ایندکس تصاویر شاخص آن‌ها در Google Images و نتایج جستجو.',
+        'کشف فوری مقالات تازه منتشرشده توسط Googlebot (بدون معطلی کش ساعتی) و ایندکس تصاویر شاخص آن‌ها در Google Images و نتایج جستجو.',
       howToFix: 'ثبت https://zarvantrip.com/sitemap.xml (یا جداگانه /blog-sitemap.xml) در Google Search Console.',
       fileTarget: 'src/app/blog-sitemap.xml/route.ts & src/app/sitemap.xml/route.ts & src/app/robots.ts',
       affectedUrls: ['/blog-sitemap.xml', '/blog'],
@@ -523,6 +535,40 @@ function buildDeepGaps(
       howToFix: 'از پنل ادمین جنگو (/admin/blog/story/) استوری تصویری یا ویدیویی اضافه کرده و هتل را با autocomplete متصل کنید.',
       fileTarget: 'src/components/landing/modules/tourism-magazine/MagazineView.tsx & StoryModal.tsx',
       affectedUrls: ['/blog'],
+    },
+    {
+      id: 'gap-blog-ssr-prefetch-headings',
+      title: 'رندر سمت سرور (SSR) لینک مقالات و ساختار H1→H2 در /blog و صفحه اصلی',
+      category: 'technical',
+      status:
+        blogStats.total > 0 &&
+        (blogStats.blogSsrLinksCount === 0 || blogStats.blogH2Count === 0)
+          ? 'incomplete'
+          : 'optimized',
+      priority: 'critical',
+      whatIsMissing:
+        blogStats.blogSsrLinksCount > 0 && blogStats.blogH2Count > 0
+          ? `صفحه /blog در HTML اولیه سرور ${blogStats.blogSsrLinksCount} لینک مستقیم مقاله، ${blogStats.blogH1Count} تگ H1 و ${blogStats.blogH2Count} تگ H2 دارد؛ صفحه اصلی (/) نیز ${blogStats.homeSsrBlogLinksCount} لینک مقاله در SSR رندر می‌کند.`
+          : 'صفحه /blog هنوز در HTML اولیه سرور لینک مقاله یا تگ H2 ندارد؛ پیش‌واکشی HydrationBoundary از src/lib/blogPrefetch.ts باید فعال باشد.',
+      whyItMatters:
+        'Googlebot در اولین خزش بدون نیاز به اجرای جاوااسکریپت تمام لینک‌های مقالات، تیترهای H2 و محتوای اصلی را می‌بیند و Crawl Budget هدر نمی‌رود.',
+      howToFix: 'استفاده از prefetchBlogHome() در /blog/page.tsx و prefetchHomeMagazine() در src/lib/landingPrefetch.ts.',
+      fileTarget: 'src/lib/blogPrefetch.ts & src/app/(landing)/blog/page.tsx & src/lib/landingPrefetch.ts',
+      affectedUrls: ['/blog', '/'],
+    },
+    {
+      id: 'gap-blog-og-brand-and-single-h1',
+      title: 'تصویر OpenGraph اختصاصی زروان تریپ، تک‌ـH1 سراسری و گالری بدون افت کیفیت',
+      category: 'content',
+      status: 'optimized',
+      priority: 'high',
+      whatIsMissing:
+        'تصویر پیش‌فرض اشتراک‌گذاری (DEFAULT_OG_IMAGE) به /image/logo/zarvantrip-og.png (۱۲۰۰×۶۳۰) به‌روزرسانی شد، لوگوی هدر از h1/h2 به span تغییر کرد تا هر صفحه دقیقاً یک H1 داشته باشد، و گالری مقاله بدون برش/افت کیفیت با نقطه‌گذاری لغزنده بیش از ۷ تصویر رندر می‌شود.',
+      whyItMatters:
+        'نمایش صحیح کارت اشتراک‌گذاری در تلگرام/واتساپ/ایکس، جلوگیری از خطای تعدد H1 و بهبود تجربه کاربری و Core Web Vitals بصری.',
+      howToFix: 'تکمیل og_image اختصاصی برای هر مقاله جدید در پنل ادمین جنگو.',
+      fileTarget: 'src/lib/seo.ts & src/components/landing/shared/brand.tsx & src/components/landing/modules/tourism-magazine/BlogArticleDetailContent.tsx',
+      affectedUrls: ['/blog', '/'],
     },
   ];
 }
@@ -790,6 +836,36 @@ function buildAuditIssues(
           ? `${blogStats.storySlidesCount} استوری (${blogStats.storyVideoSlidesCount} ویدیو)`
           : 'در انتظار ثبت استوری',
     },
+    {
+      id: 'blog-ssr-crawlability',
+      severity:
+        blogStats.total > 0 &&
+        (blogStats.blogSsrLinksCount === 0 || blogStats.blogH2Count === 0 || blogStats.blogH1Count !== 1)
+          ? 'warning'
+          : 'pass',
+      category: 'indexing',
+      fixStatus:
+        blogStats.total > 0 &&
+        (blogStats.blogSsrLinksCount === 0 || blogStats.blogH2Count === 0 || blogStats.blogH1Count !== 1)
+          ? 'action_needed'
+          : 'fixed',
+      employerTitle: 'نمایش مستقیم لینک مقالات و تیترهای H2 در کد اولیه صفحه /blog و خانه (SSR)',
+      employerSummary:
+        blogStats.blogSsrLinksCount > 0 && blogStats.blogH2Count > 0
+          ? `گوگل در اولین بازدید از /blog تعداد ${blogStats.blogSsrLinksCount} لینک مقاله و ${blogStats.blogH2Count} تیتر H2 می‌بیند و صفحه اصلی هم ${blogStats.homeSsrBlogLinksCount} لینک مقاله دارد.`
+          : 'برخی از لینک‌های مقالات یا تیترهای H2 هنوز در HTML اولیه صفحه /blog رندر نشده‌اند.',
+      employerImpact: 'کشف و ایندکس سریع‌تر مقالات جدید و لینک‌سازی داخلی قدرتمند از صفحه اصلی به وبلاگ.',
+      devTitle: 'SSR HydrationBoundary prefetch via src/lib/blogPrefetch.ts (prefetchBlogHome & prefetchHomeMagazine)',
+      devDetails:
+        'پروب زنده /blog و / تعداد لینک‌های /blog/[slug]، تعداد H1 و H2 را مستقیماً در HTML اولیه سرور بررسی می‌کند (با revalidate=0).',
+      filePaths: [
+        'src/lib/blogPrefetch.ts',
+        'src/app/(landing)/blog/page.tsx',
+        'src/lib/landingPrefetch.ts',
+      ],
+      affectedUrls: ['/blog', '/'],
+      metricLabel: `${blogStats.blogSsrLinksCount} لینک SSR | H1:${blogStats.blogH1Count} H2:${blogStats.blogH2Count}`,
+    },
   ];
 }
 
@@ -956,6 +1032,10 @@ export async function runSeoAudit(forceRefresh = false): Promise<SeoAuditReport>
       (s) => s?.media_type === 'video' || Boolean(s?.video || s?.video_url),
     ).length,
     storyLinkedHotelsCount: storySlidesFlat.filter((s) => Boolean(s?.hotel)).length,
+    blogSsrLinksCount: slugProbes[5]?.ssrBlogLinksCount ?? 0,
+    blogH1Count: slugProbes[5]?.h1Count ?? 0,
+    blogH2Count: slugProbes[5]?.h2Count ?? 0,
+    homeSsrBlogLinksCount: slugProbes[0]?.ssrBlogLinksCount ?? 0,
   };
 
   const nonPersianCities = cities.filter((c) => !c.hasPersianName).length;

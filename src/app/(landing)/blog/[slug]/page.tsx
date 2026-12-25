@@ -158,6 +158,66 @@ function resolveSchemaType(raw?: string | null): string {
   return 'BlogPosting';
 }
 
+function truncateAtSmartBoundary(
+  rawText: string,
+  maxLength: number,
+  options?: { preferSentence?: boolean; addEllipsis?: boolean },
+): string {
+  const cleaned = rawText
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (cleaned.length <= maxLength) return cleaned;
+
+  const preferSentence = options?.preferSentence ?? false;
+  const addEllipsis = options?.addEllipsis ?? true;
+
+  if (preferSentence) {
+    const window = cleaned.slice(0, maxLength + 1);
+    const minSentenceLen = Math.floor(maxLength * 0.65);
+    const sentenceMatches = Array.from(window.matchAll(/[.؟!](?=\s|$)/g));
+    const lastSentence = sentenceMatches[sentenceMatches.length - 1];
+    if (lastSentence?.index !== undefined && lastSentence.index + 1 >= minSentenceLen) {
+      return window.slice(0, lastSentence.index + 1).trim();
+    }
+  }
+
+  const limit = addEllipsis ? Math.max(10, maxLength - 1) : maxLength;
+  const slice = cleaned.slice(0, limit + 1);
+  const lastSpace = slice.lastIndexOf(' ');
+  let cut = lastSpace > Math.floor(limit * 0.5) ? slice.slice(0, lastSpace) : cleaned.slice(0, limit);
+  cut = cut.replace(/[\s،,؛;:—–-]+$/g, '').trim();
+  cut = cut.replace(/\s+(و|در|به|از|با|تا|که|برای)$/g, '').trim();
+
+  return addEllipsis ? `${cut}…` : cut;
+}
+
+function buildFallbackSeoTitle(articleTitle: string): string {
+  const cleanTitle = articleTitle.replace(/\s+/g, ' ').trim();
+  const brand = SITE_NAME.trim();
+  const fullWithBrand = `${cleanTitle} | ${brand}`;
+  if (fullWithBrand.length <= 65) return fullWithBrand;
+
+  // Prefer natural Persian clause before semicolon / colon / em-dash if it fits nicely
+  const clauseMatch = cleanTitle.match(/^([^؛:–—|]{28,56})[؛:–—|]/);
+  if (clauseMatch?.[1]) {
+    const clause = clauseMatch[1].trim();
+    const clauseWithBrand = `${clause} | ${brand}`;
+    if (clauseWithBrand.length <= 65) return clauseWithBrand;
+    return clause;
+  }
+
+  if (cleanTitle.length <= 62) return cleanTitle;
+  return truncateAtSmartBoundary(cleanTitle, 60, { addEllipsis: true });
+}
+
+function buildFallbackSeoDescription(rawSummary: string): string {
+  return truncateAtSmartBoundary(rawSummary, 155, {
+    preferSentence: true,
+    addEllipsis: true,
+  });
+}
+
 const fetchArticleWithSeo = cache(async function fetchArticleWithSeo(
   slug: string,
 ): Promise<{
@@ -200,14 +260,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     seo?.canonical_url?.trim() || `${SITE_URL}/blog/${encodeURIComponent(decodedSlug)}`;
 
   const articleTitle = article.title.trim();
-  const title =
-    seo?.title_tag?.trim() || `${articleTitle} | مجله گردشگری ${SITE_NAME}`;
+  const title = seo?.title_tag?.trim() || buildFallbackSeoTitle(articleTitle);
 
   const fallbackSummary =
     article.summary?.trim() ||
     article.description?.trim() ||
-    `راهنمای جامع ${articleTitle} در مجله گردشگری ${SITE_NAME}.`;
-  const description = seo?.description?.trim() || fallbackSummary;
+    `راهنمای جامع ${articleTitle} در مجله گردشگری ${SITE_NAME.trim()}.`;
+  const description =
+    seo?.description?.trim() || buildFallbackSeoDescription(fallbackSummary);
 
   const ogTitle = seo?.og_title?.trim() || title;
   const ogDescription = seo?.og_description?.trim() || description;

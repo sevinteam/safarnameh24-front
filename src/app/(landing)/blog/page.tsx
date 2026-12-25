@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import { Suspense } from 'react';
+import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import {
   DEFAULT_OG_IMAGE,
   SITE_NAME,
@@ -7,6 +8,8 @@ import {
   fetchBackendJson,
   toHttpsUrl,
 } from '@/lib/seo';
+import { createServerQueryClient } from '@/lib/landingPrefetch';
+import { prefetchBlogHome } from '@/lib/blogPrefetch';
 import MagazineView from '@/components/landing/modules/tourism-magazine/MagazineView';
 import { normalizeBlogImageUrl } from '@/components/landing/modules/tourism-magazine/blogArticlesData';
 
@@ -122,7 +125,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function BlogPage() {
-  const seo = await fetchBackendJson<BlogSeoMeta>('/blog/seo/', 0, 2500);
+  const queryClient = createServerQueryClient();
+  const [seo] = await Promise.all([
+    fetchBackendJson<BlogSeoMeta>('/blog/seo/', 0, 2500),
+    prefetchBlogHome(queryClient),
+  ]);
   const canonicalUrl = seo?.canonical_url?.trim() || `${SITE_URL}/blog`;
 
   const jsonLd = {
@@ -164,15 +171,17 @@ export default async function BlogPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <div className="w-full py-4 sm:py-6">
-        <Suspense
-          fallback={
-            <div className="h-28 w-full animate-pulse rounded-2xl bg-zinc-100" />
-          }
-        >
-          <MagazineView />
-        </Suspense>
-      </div>
+      <HydrationBoundary state={dehydrate(queryClient)}>
+        <div className="w-full py-4 sm:py-6">
+          <Suspense
+            fallback={
+              <div className="h-28 w-full animate-pulse rounded-2xl bg-zinc-100" />
+            }
+          >
+            <MagazineView />
+          </Suspense>
+        </div>
+      </HydrationBoundary>
     </>
   );
 }
