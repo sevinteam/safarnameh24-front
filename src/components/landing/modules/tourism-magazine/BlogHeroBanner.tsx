@@ -1,14 +1,19 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   CornerDownLeft,
+  FolderTree,
   LayoutGrid,
+  ListFilter,
+  RotateCcw,
   Search,
   X,
 } from 'lucide-react';
@@ -16,6 +21,7 @@ import { generalInstance } from '@/utils/services';
 import {
   CategoryTab,
   DEFAULT_BANNER_CATEGORIES,
+  findCategoryPathBySlugs,
   normalizeApiCategoriesTree,
   pushBlogQueryUrl,
   SubcategoryTab,
@@ -24,11 +30,146 @@ import {
 
 const ALL_ARTICLES_TAB: CategoryTab = DEFAULT_BANNER_CATEGORIES[0];
 
+function HorizontalChipRail({
+  children,
+  expanded,
+  fadeFromClass = 'from-white',
+  activeKey,
+  itemCount,
+  scrollPaddingClass = '',
+}: {
+  children: React.ReactNode;
+  expanded: boolean;
+  fadeFromClass?: string;
+  activeKey: string;
+  itemCount: number;
+  scrollPaddingClass?: string;
+}) {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [canScrollStart, setCanScrollStart] = useState(false);
+  const [canScrollEnd, setCanScrollEnd] = useState(false);
+
+  const updateScrollState = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el || expanded) {
+      setCanScrollStart(false);
+      setCanScrollEnd(false);
+      return;
+    }
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    const current = Math.abs(el.scrollLeft);
+    setCanScrollStart(maxScroll > 6 && current > 4);
+    setCanScrollEnd(maxScroll > 6 && current < maxScroll - 4);
+  }, [expanded]);
+
+  useEffect(() => {
+    updateScrollState();
+    const el = scrollRef.current;
+    if (!el) return;
+
+    const onResize = () => updateScrollState();
+    el.addEventListener('scroll', updateScrollState, { passive: true });
+    window.addEventListener('resize', onResize);
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(updateScrollState)
+        : null;
+    ro?.observe(el);
+
+    return () => {
+      el.removeEventListener('scroll', updateScrollState);
+      window.removeEventListener('resize', onResize);
+      ro?.disconnect();
+    };
+  }, [updateScrollState, itemCount]);
+
+  useEffect(() => {
+    if (expanded) return;
+    const el = scrollRef.current;
+    if (!el) return;
+    const activeBtn = el.querySelector<HTMLElement>('[data-active-chip="true"]');
+    if (activeBtn) {
+      activeBtn.scrollIntoView({
+        behavior: 'smooth',
+        inline: 'center',
+        block: 'nearest',
+      });
+    }
+  }, [activeKey, expanded]);
+
+  const scrollRail = (direction: 'start' | 'end') => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const distance = Math.max(220, Math.round(el.clientWidth * 0.65));
+    // In RTL, "start" (right) is positive delta and "end" (left) is negative delta
+    el.scrollBy({
+      left: direction === 'start' ? distance : -distance,
+      behavior: 'smooth',
+    });
+  };
+
+  if (expanded) {
+    return (
+      <div
+        className={`flex flex-wrap items-center gap-2 pt-0.5 ${scrollPaddingClass}`}
+      >
+        {children}
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative flex items-center">
+      {canScrollStart && (
+        <>
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l ${fadeFromClass} to-transparent`}
+          />
+          <button
+            type="button"
+            onClick={() => scrollRail('start')}
+            aria-label="اسکرول به راست"
+            className="absolute right-0 z-20 hidden size-7 items-center justify-center rounded-lg border border-zinc-200/90 bg-white text-zinc-700 shadow-[0_2px_8px_rgba(0,0,0,0.08)] transition hover:border-zinc-300 hover:text-zinc-950 active:scale-95 sm:flex"
+          >
+            <ChevronRight className="size-3.5" />
+          </button>
+        </>
+      )}
+
+      <div
+        ref={scrollRef}
+        className={`scrollbar-hide flex w-full flex-nowrap items-center gap-2 overflow-x-auto overscroll-x-contain py-0.5 ${scrollPaddingClass}`}
+      >
+        {children}
+      </div>
+
+      {canScrollEnd && (
+        <>
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r ${fadeFromClass} to-transparent`}
+          />
+          <button
+            type="button"
+            onClick={() => scrollRail('end')}
+            aria-label="اسکرول به چپ"
+            className="absolute left-0 z-20 hidden size-7 items-center justify-center rounded-lg border border-zinc-200/90 bg-white text-zinc-700 shadow-[0_2px_8px_rgba(0,0,0,0.08)] transition hover:border-zinc-300 hover:text-zinc-950 active:scale-95 sm:flex"
+          >
+            <ChevronLeft className="size-3.5" />
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function BlogHeroBanner() {
   const searchParams = useSearchParams();
   const paramsKey = searchParams.toString();
   const activeCategorySlug = searchParams.get('category')?.trim() || '';
   const activeSubcategorySlug = searchParams.get('subcategory')?.trim() || '';
+  const activeChildSlug = searchParams.get('child')?.trim() || '';
   const activeQuery = searchParams.get('q')?.trim() || '';
   const isArticlesView = searchParams.get('view') === 'articles';
   const prefersReducedMotion = useReducedMotion();
@@ -36,6 +177,12 @@ export default function BlogHeroBanner() {
   const [isSearchOpen, setIsSearchOpen] = useState(Boolean(activeQuery));
   const [queryInput, setQueryInput] = useState(activeQuery);
   const [collapsedForSlug, setCollapsedForSlug] = useState<string | null>(null);
+  const [collapsedSubForSlug, setCollapsedSubForSlug] = useState<string | null>(
+    null,
+  );
+  const [isSubExpanded, setIsSubExpanded] = useState(false);
+  const [subFilterQuery, setSubFilterQuery] = useState('');
+  const [isChildExpanded, setIsChildExpanded] = useState(false);
 
   const { data: apiCategories } = useQuery<CategoryTab[]>({
     queryKey: ['blog-banner-categories'],
@@ -68,36 +215,26 @@ export default function BlogHeroBanner() {
     return [ALL_ARTICLES_TAB];
   }, [apiCategories]);
 
-  const { activeParentTab, activeSubcategoryTab } = useMemo<{
+  const { activeParentTab, activeSubcategoryTab, activeChildTab } = useMemo<{
     activeParentTab: CategoryTab;
     activeSubcategoryTab: SubcategoryTab | null;
+    activeChildTab: SubcategoryTab | null;
   }>(() => {
-    const directParent = tabs.find((tab) => tab.slug === activeCategorySlug);
-    if (directParent) {
-      const subMatch = activeSubcategorySlug
-        ? directParent.subcategories?.find(
-            (sub) => sub.slug === activeSubcategorySlug,
-          ) ?? null
-        : null;
+    const resolved = findCategoryPathBySlugs(
+      tabs,
+      activeCategorySlug,
+      activeSubcategorySlug,
+      activeChildSlug,
+    );
+    if (resolved.parentTab) {
       return {
-        activeParentTab: directParent,
-        activeSubcategoryTab: subMatch,
+        activeParentTab: resolved.parentTab,
+        activeSubcategoryTab: resolved.subcategoryTab,
+        activeChildTab: resolved.childTab,
       };
     }
 
     if (activeCategorySlug) {
-      for (const tab of tabs) {
-        const matchedSub = tab.subcategories?.find(
-          (sub) => sub.slug === activeCategorySlug,
-        );
-        if (matchedSub) {
-          return {
-            activeParentTab: tab,
-            activeSubcategoryTab: matchedSub,
-          };
-        }
-      }
-
       return {
         activeParentTab: {
           id: activeCategorySlug,
@@ -106,17 +243,23 @@ export default function BlogHeroBanner() {
           description: DEFAULT_BANNER_CATEGORIES[0].description,
         },
         activeSubcategoryTab: null,
+        activeChildTab: null,
       };
     }
 
     return {
       activeParentTab: tabs[0],
       activeSubcategoryTab: null,
+      activeChildTab: null,
     };
-  }, [tabs, activeCategorySlug, activeSubcategorySlug]);
+  }, [tabs, activeCategorySlug, activeSubcategorySlug, activeChildSlug]);
 
   const effectiveApiCategorySlug =
-    activeSubcategoryTab?.slug || activeSubcategorySlug || activeParentTab.slug;
+    activeChildTab?.slug ||
+    activeChildSlug ||
+    activeSubcategoryTab?.slug ||
+    activeSubcategorySlug ||
+    activeParentTab.slug;
 
   const { data: liveArticlesCount } = useQuery<number | null>({
     queryKey: ['blog-banner-articles-count', effectiveApiCategorySlug, activeQuery],
@@ -150,28 +293,33 @@ export default function BlogHeroBanner() {
     retry: false,
   });
 
-  const displayedTitle = activeSubcategoryTab
-    ? `${activeParentTab.title} — ${activeSubcategoryTab.title}`
-    : activeParentTab.slug === ''
-      ? 'مجله گردشگری'
-      : activeParentTab.title;
+  const displayedTitle = activeChildTab
+    ? `${activeSubcategoryTab?.title || activeParentTab.title} — ${activeChildTab.title}`
+    : activeSubcategoryTab
+      ? `${activeParentTab.title} — ${activeSubcategoryTab.title}`
+      : activeParentTab.slug === ''
+        ? 'مجله گردشگری'
+        : activeParentTab.title;
 
   const displayedDescription =
+    activeChildTab?.description ||
     activeSubcategoryTab?.description ||
     activeParentTab.description ||
     'راهنماهای کاربردی، تحلیل تجربه و ایده‌هایی که دانسته‌ها را به خروجی حرفه‌ای تبدیل می‌کنند.';
 
   const displayedCount =
     liveArticlesCount ??
-    (!activeQuery &&
-    !activeSubcategoryTab &&
-    typeof activeParentTab.articleCount === 'number'
-      ? activeParentTab.articleCount
+    (!activeQuery && activeChildTab && typeof activeChildTab.articleCount === 'number'
+      ? activeChildTab.articleCount
       : !activeQuery &&
           activeSubcategoryTab &&
           typeof activeSubcategoryTab.articleCount === 'number'
         ? activeSubcategoryTab.articleCount
-        : 0);
+        : !activeQuery &&
+            !activeSubcategoryTab &&
+            typeof activeParentTab.articleCount === 'number'
+          ? activeParentTab.articleCount
+          : 0);
 
   const handleCategorySelect = (slug: string) => {
     const targetTab = tabs.find((tab) => tab.slug === slug);
@@ -184,6 +332,10 @@ export default function BlogHeroBanner() {
     }
 
     setCollapsedForSlug(null);
+    setCollapsedSubForSlug(null);
+    setSubFilterQuery('');
+    setIsSubExpanded(false);
+    setIsChildExpanded(false);
     const params = new URLSearchParams(paramsKey);
     if (slug) {
       params.set('category', slug);
@@ -191,11 +343,26 @@ export default function BlogHeroBanner() {
       params.delete('category');
     }
     params.delete('subcategory');
+    params.delete('child');
     params.delete('page');
     pushBlogQueryUrl(params);
   };
 
   const handleSubcategorySelect = (subSlug: string) => {
+    const targetSub = activeParentTab.subcategories?.find(
+      (sub) => sub.slug === subSlug,
+    );
+    const hasChildren = Boolean(
+      targetSub?.children && targetSub.children.length > 0,
+    );
+
+    if (subSlug && subSlug === activeSubcategoryTab?.slug && hasChildren) {
+      setCollapsedSubForSlug((prev) => (prev === subSlug ? null : subSlug));
+      return;
+    }
+
+    setCollapsedSubForSlug(null);
+    setIsChildExpanded(false);
     const params = new URLSearchParams(paramsKey);
     if (activeParentTab.slug) {
       params.set('category', activeParentTab.slug);
@@ -204,6 +371,24 @@ export default function BlogHeroBanner() {
       params.set('subcategory', subSlug);
     } else {
       params.delete('subcategory');
+    }
+    params.delete('child');
+    params.delete('page');
+    pushBlogQueryUrl(params);
+  };
+
+  const handleChildCategorySelect = (childSlug: string) => {
+    const params = new URLSearchParams(paramsKey);
+    if (activeParentTab.slug) {
+      params.set('category', activeParentTab.slug);
+    }
+    if (activeSubcategoryTab?.slug) {
+      params.set('subcategory', activeSubcategoryTab.slug);
+    }
+    if (childSlug) {
+      params.set('child', childSlug);
+    } else {
+      params.delete('child');
     }
     params.delete('page');
     pushBlogQueryUrl(params);
@@ -245,8 +430,12 @@ export default function BlogHeroBanner() {
   };
 
   const activeSubcategories = activeParentTab.subcategories ?? [];
+  const activeChildCategories = activeSubcategoryTab?.children ?? [];
   const isSubdrawerOpen =
     activeSubcategories.length > 0 && collapsedForSlug !== activeParentTab.slug;
+  const isChildDrawerOpen =
+    activeChildCategories.length > 0 &&
+    collapsedSubForSlug !== activeSubcategoryTab?.slug;
 
   return (
     <section
@@ -464,7 +653,7 @@ export default function BlogHeroBanner() {
             })}
           </div>
 
-          {/* Row 2: Smooth GPU-Composited Contextual Subcategory Strip */}
+          {/* Row 2: Scalable Multi-Level Subcategory & Child Category Panel */}
           <div
             aria-hidden={!isSubdrawerOpen}
             className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -474,55 +663,283 @@ export default function BlogHeroBanner() {
             }`}
           >
             <div className="min-h-0 overflow-hidden">
-              {activeSubcategories.length > 0 && (
-                <div className="pt-2.5 sm:pt-3">
-                  <motion.div
-                    key={activeParentTab.slug || 'empty'}
-                    initial={prefersReducedMotion ? false : { opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.18, ease: 'easeOut' }}
-                    className="subcat-slim-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto overscroll-x-contain rounded-2xl border border-zinc-200/75 bg-zinc-50/85 px-3 pb-1.5 pt-2 sm:px-3.5"
-                  >
-                    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap pl-0.5 text-[11px] font-bold text-zinc-500 sm:pl-1">
-                      <CornerDownLeft className="size-3.5 text-[#F30F26]" />
-                      <span className="sm:hidden">زیردسته‌ها:</span>
-                      <span className="hidden sm:inline">
-                        زیردسته‌های {activeParentTab.title}:
-                      </span>
-                    </span>
+              {activeSubcategories.length > 0 && (() => {
+                const normalizedSubQuery = subFilterQuery.trim().toLowerCase();
+                const visibleSubcategories = normalizedSubQuery
+                  ? activeSubcategories.filter((sub) =>
+                      sub.title.toLowerCase().includes(normalizedSubQuery),
+                    )
+                  : activeSubcategories;
+                const canToggleSubExpand = activeSubcategories.length > 6;
+                const canToggleChildExpand = activeChildCategories.length > 5;
 
-                    <button
-                      type="button"
-                      onClick={() => handleSubcategorySelect('')}
-                      className={`inline-flex min-h-[34px] shrink-0 items-center whitespace-nowrap rounded-lg border px-3 py-1.5 text-[11px] transition-colors duration-150 active:scale-95 sm:min-h-0 ${
-                        !activeSubcategoryTab
-                          ? 'border-[#252525] bg-[#252525] font-bold text-white shadow-xs'
-                          : 'border-zinc-200/80 bg-white font-semibold text-zinc-600 hover:border-zinc-300 hover:text-zinc-900'
-                      }`}
+                return (
+                  <div className="pt-2.5 sm:pt-3">
+                    <motion.div
+                      key={activeParentTab.slug || 'empty'}
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.2, ease: 'easeOut' }}
+                      className="rounded-2xl border border-zinc-200/75 bg-white/95 p-3 shadow-[0_6px_24px_rgba(15,23,42,0.03)] backdrop-blur-sm sm:px-4 sm:py-3.5"
                     >
-                      همه {activeParentTab.title}
-                    </button>
+                      {/* Header Row: Breadcrumb + Compact Actions */}
+                      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] font-bold text-zinc-600 sm:text-xs">
+                          <FolderTree className="size-3.5 shrink-0 text-[#F30F26]" aria-hidden="true" />
+                          <span className="truncate">زیردسته‌های {activeParentTab.title}</span>
+                          <span className="inline-flex shrink-0 items-center rounded-md bg-zinc-100 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-500 tabular-nums">
+                            {toPersianDigits(activeSubcategories.length)}
+                          </span>
+                          {activeSubcategoryTab && (
+                            <>
+                              <ChevronLeft className="size-3 shrink-0 text-zinc-300" aria-hidden="true" />
+                              <span className="text-zinc-900">{activeSubcategoryTab.title}</span>
+                            </>
+                          )}
+                          {activeChildTab && (
+                            <>
+                              <ChevronLeft className="size-3 shrink-0 text-zinc-300" aria-hidden="true" />
+                              <span className="text-[#F30F26]">{activeChildTab.title}</span>
+                            </>
+                          )}
+                        </div>
 
-                    {activeSubcategories.map((sub) => {
-                      const isSubActive = activeSubcategoryTab?.slug === sub.slug;
-                      return (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {isSubExpanded && activeSubcategories.length > 6 && (
+                            <label className="relative flex items-center">
+                              <Search
+                                className="pointer-events-none absolute right-2 size-3 text-zinc-400"
+                                aria-hidden="true"
+                              />
+                              <input
+                                type="text"
+                                value={subFilterQuery}
+                                onChange={(e) => setSubFilterQuery(e.target.value)}
+                                placeholder="فیلتر سریع..."
+                                className="h-7 w-32 rounded-lg border border-zinc-200 bg-zinc-50/80 pl-6 pr-6 text-[11px] font-medium text-zinc-700 outline-none transition placeholder:text-zinc-400 focus:border-[#F30F26]/40 focus:bg-white sm:w-36"
+                              />
+                              {subFilterQuery && (
+                                <button
+                                  type="button"
+                                  onClick={() => setSubFilterQuery('')}
+                                  aria-label="پاک کردن جستجو"
+                                  className="absolute left-1.5 text-zinc-400 hover:text-zinc-700"
+                                >
+                                  <X className="size-3" />
+                                </button>
+                              )}
+                            </label>
+                          )}
+
+                          {activeSubcategoryTab && (
+                            <button
+                              type="button"
+                              onClick={() => handleSubcategorySelect('')}
+                              className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-zinc-500 transition-colors hover:bg-[#FFF1F2] hover:text-[#F30F26]"
+                            >
+                              <RotateCcw className="size-3" aria-hidden="true" />
+                              <span className="hidden sm:inline">پاک‌سازی</span>
+                            </button>
+                          )}
+
+                          {canToggleSubExpand && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setIsSubExpanded((prev) => !prev);
+                                if (isSubExpanded) setSubFilterQuery('');
+                              }}
+                              className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-semibold transition-colors ${
+                                isSubExpanded
+                                  ? 'border-zinc-900 bg-zinc-900 text-white'
+                                  : 'border-zinc-200/80 bg-zinc-50/80 text-zinc-600 hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-900'
+                              }`}
+                            >
+                              <ListFilter className="size-3" aria-hidden="true" />
+                              <span>{isSubExpanded ? 'نمای جمع‌وجور' : 'نمایش همه'}</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Level 2 Subcategories: Single Clean Scroll Rail by Default, Wrapping Grid When Expanded */}
+                      <HorizontalChipRail
+                        expanded={isSubExpanded}
+                        fadeFromClass="from-white"
+                        activeKey={activeSubcategoryTab?.slug || ''}
+                        itemCount={visibleSubcategories.length}
+                      >
                         <button
-                          key={sub.id}
                           type="button"
-                          onClick={() => handleSubcategorySelect(sub.slug)}
-                          className={`inline-flex min-h-[34px] shrink-0 items-center whitespace-nowrap rounded-lg border px-3 py-1.5 text-[11px] transition-colors duration-150 active:scale-95 sm:min-h-0 ${
-                            isSubActive
-                              ? 'border-[#252525] bg-[#252525] font-bold text-white shadow-xs'
-                              : 'border-zinc-200/80 bg-white font-semibold text-zinc-600 hover:border-zinc-300 hover:text-zinc-900'
+                          data-active-chip={!activeSubcategoryTab ? 'true' : undefined}
+                          onClick={() => handleSubcategorySelect('')}
+                          className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs transition-all duration-150 active:scale-[0.98] sm:h-8 sm:text-[11px] ${
+                            !activeSubcategoryTab
+                              ? 'bg-zinc-900 font-bold text-white'
+                              : 'bg-zinc-100/80 font-semibold text-zinc-700 hover:bg-zinc-200/75 hover:text-zinc-900'
                           }`}
                         >
-                          {sub.title}
+                          <span>همه {activeParentTab.title}</span>
                         </button>
-                      );
-                    })}
-                  </motion.div>
-                </div>
-              )}
+
+                        {visibleSubcategories.map((sub) => {
+                          const isSubActive = activeSubcategoryTab?.slug === sub.slug;
+                          const hasChildren =
+                            Array.isArray(sub.children) && sub.children.length > 0;
+                          const count =
+                            typeof sub.articleCount === 'number' && sub.articleCount > 0
+                              ? sub.articleCount
+                              : null;
+
+                          return (
+                            <button
+                              key={sub.id}
+                              type="button"
+                              data-active-chip={isSubActive ? 'true' : undefined}
+                              onClick={() => handleSubcategorySelect(sub.slug)}
+                              aria-expanded={
+                                hasChildren
+                                  ? isSubActive && isChildDrawerOpen
+                                  : undefined
+                              }
+                              className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs transition-all duration-150 active:scale-[0.98] sm:h-8 sm:text-[11px] ${
+                                isSubActive
+                                  ? 'bg-zinc-900 font-bold text-white'
+                                  : 'bg-zinc-100/80 font-semibold text-zinc-700 hover:bg-[#FFF1F2] hover:text-[#F30F26]'
+                              }`}
+                            >
+                              <span>{sub.title}</span>
+                              {count !== null && (
+                                <span
+                                  className={`inline-flex min-w-[18px] items-center justify-center rounded-md px-1 py-0.5 text-[10px] font-bold leading-none tabular-nums ${
+                                    isSubActive
+                                      ? 'bg-white/20 text-white'
+                                      : 'bg-white/90 text-zinc-500'
+                                  }`}
+                                >
+                                  {toPersianDigits(count)}
+                                </span>
+                              )}
+                              {hasChildren && (
+                                <ChevronDown
+                                  className={`size-3 shrink-0 transition-transform duration-200 ${
+                                    isSubActive && isChildDrawerOpen
+                                      ? 'rotate-180 text-white/80'
+                                      : 'text-zinc-400'
+                                  }`}
+                                />
+                              )}
+                            </button>
+                          );
+                        })}
+
+                        {normalizedSubQuery && visibleSubcategories.length === 0 && (
+                          <span className="px-2 py-1 text-[11px] font-medium text-zinc-400">
+                            زیردسته‌ای با این عنوان پیدا نشد.
+                          </span>
+                        )}
+                      </HorizontalChipRail>
+
+                      {/* Level 3 Child Categories: Nested Quiet Surface with Same Scalable Scroll Rail */}
+                      <div
+                        aria-hidden={!isChildDrawerOpen}
+                        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          isChildDrawerOpen
+                            ? 'grid-rows-[1fr] opacity-100'
+                            : 'pointer-events-none grid-rows-[0fr] opacity-0'
+                        }`}
+                      >
+                        <div className="min-h-0 overflow-hidden">
+                          {activeChildCategories.length > 0 && activeSubcategoryTab && (
+                            <motion.div
+                              key={activeSubcategoryTab.slug}
+                              initial={prefersReducedMotion ? false : { opacity: 0, y: -3 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ duration: 0.18, ease: 'easeOut' }}
+                              className="mt-2.5 rounded-xl bg-zinc-50/90 px-2.5 py-2 ring-1 ring-zinc-200/60 sm:px-3 sm:py-2.5"
+                            >
+                              <div className="mb-1.5 flex items-center justify-between gap-2">
+                                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-zinc-500">
+                                  <CornerDownLeft className="size-3.5 text-[#F30F26]" aria-hidden="true" />
+                                  <span>بخش‌های {activeSubcategoryTab.title}</span>
+                                  <span className="inline-flex items-center rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-zinc-400 ring-1 ring-zinc-200/70 tabular-nums">
+                                    {toPersianDigits(activeChildCategories.length)}
+                                  </span>
+                                </span>
+
+                                {canToggleChildExpand && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setIsChildExpanded((prev) => !prev)}
+                                    className="text-[10px] font-bold text-zinc-500 transition-colors hover:text-[#F30F26]"
+                                  >
+                                    {isChildExpanded ? 'نمای یک‌ردیفه' : 'مشاهده همه'}
+                                  </button>
+                                )}
+                              </div>
+
+                              <HorizontalChipRail
+                                expanded={isChildExpanded}
+                                fadeFromClass="from-zinc-50"
+                                activeKey={activeChildTab?.slug || ''}
+                                itemCount={activeChildCategories.length}
+                                scrollPaddingClass="px-px"
+                              >
+                                <button
+                                  type="button"
+                                  data-active-chip={!activeChildTab ? 'true' : undefined}
+                                  onClick={() => handleChildCategorySelect('')}
+                                  className={`inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-[11px] transition-all duration-150 active:scale-[0.98] sm:h-7 ${
+                                    !activeChildTab
+                                      ? 'bg-[#FFF1F2] font-bold text-[#F30F26] ring-1 ring-[#F30F26]/40'
+                                      : 'bg-white font-semibold text-zinc-600 ring-1 ring-zinc-200/75 hover:text-[#F30F26] hover:ring-[#F30F26]/30'
+                                  }`}
+                                >
+                                  همه {activeSubcategoryTab.title}
+                                </button>
+
+                                {activeChildCategories.map((child) => {
+                                  const isChildActive = activeChildTab?.slug === child.slug;
+                                  const childCount =
+                                    typeof child.articleCount === 'number' && child.articleCount > 0
+                                      ? child.articleCount
+                                      : null;
+                                  return (
+                                    <button
+                                      key={child.id}
+                                      type="button"
+                                      data-active-chip={isChildActive ? 'true' : undefined}
+                                      onClick={() => handleChildCategorySelect(child.slug)}
+                                      className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[11px] transition-all duration-150 active:scale-[0.98] sm:h-7 ${
+                                        isChildActive
+                                          ? 'bg-[#FFF1F2] font-bold text-[#F30F26] ring-1 ring-[#F30F26]/40'
+                                          : 'bg-white font-semibold text-zinc-600 ring-1 ring-zinc-200/75 hover:text-[#F30F26] hover:ring-[#F30F26]/30'
+                                      }`}
+                                    >
+                                      <span>{child.title}</span>
+                                      {childCount !== null && (
+                                        <span
+                                          className={`inline-flex min-w-[16px] items-center justify-center rounded px-1 py-0.5 text-[9px] font-bold leading-none tabular-nums ${
+                                            isChildActive
+                                              ? 'bg-[#F30F26]/10 text-[#F30F26]'
+                                              : 'bg-zinc-100 text-zinc-500'
+                                          }`}
+                                        >
+                                          {toPersianDigits(childCount)}
+                                        </span>
+                                      )}
+                                    </button>
+                                  );
+                                })}
+                              </HorizontalChipRail>
+                            </motion.div>
+                          )}
+                        </div>
+                      </div>
+                    </motion.div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
         </div>

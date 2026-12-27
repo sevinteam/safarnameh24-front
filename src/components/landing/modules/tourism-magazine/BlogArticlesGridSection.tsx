@@ -19,6 +19,7 @@ import {
   CategoryTab,
   DEFAULT_BANNER_CATEGORIES,
   EngagingBlogItem,
+  findCategoryPathBySlugs,
   mapApiEngagingArticle,
   normalizeApiCategoriesTree,
   pushBlogQueryUrl,
@@ -132,6 +133,7 @@ export default function BlogArticlesGridSection() {
 
   const activeCategory = searchParams.get('category')?.trim() || '';
   const activeSubcategory = searchParams.get('subcategory')?.trim() || '';
+  const activeChild = searchParams.get('child')?.trim() || '';
   const searchQuery = searchParams.get('q')?.trim() || '';
   const rawPage = Number(searchParams.get('page') || '1');
   const requestedPage =
@@ -175,38 +177,23 @@ export default function BlogArticlesGridSection() {
     return [DEFAULT_BANNER_CATEGORIES[0]];
   }, [apiCategories]);
 
-  const { activeParentTab, activeSubcategoryTab } = useMemo<{
+  const { activeParentTab, activeSubcategoryTab, activeChildTab } = useMemo<{
     activeParentTab: CategoryTab | null;
     activeSubcategoryTab: SubcategoryTab | null;
+    activeChildTab: SubcategoryTab | null;
   }>(() => {
-    if (!activeCategory && !activeSubcategory) {
-      return { activeParentTab: null, activeSubcategoryTab: null };
-    }
-
-    const directParent = allCategoryTabs.find(
-      (cat) => cat.slug === activeCategory && cat.slug !== '',
+    const resolved = findCategoryPathBySlugs(
+      allCategoryTabs,
+      activeCategory,
+      activeSubcategory,
+      activeChild,
     );
-    if (directParent) {
-      const subMatch = activeSubcategory
-        ? directParent.subcategories?.find(
-            (sub) => sub.slug === activeSubcategory,
-          ) ?? null
-        : null;
-      return { activeParentTab: directParent, activeSubcategoryTab: subMatch };
-    }
-
-    for (const tab of allCategoryTabs) {
-      const matchedSub = tab.subcategories?.find(
-        (sub) =>
-          sub.slug === activeSubcategory || sub.slug === activeCategory,
-      );
-      if (matchedSub) {
-        return { activeParentTab: tab, activeSubcategoryTab: matchedSub };
-      }
-    }
-
-    return { activeParentTab: null, activeSubcategoryTab: null };
-  }, [allCategoryTabs, activeCategory, activeSubcategory]);
+    return {
+      activeParentTab: resolved.parentTab,
+      activeSubcategoryTab: resolved.subcategoryTab,
+      activeChildTab: resolved.childTab,
+    };
+  }, [allCategoryTabs, activeCategory, activeSubcategory, activeChild]);
 
   const activeCategoryTitle = useMemo(() => {
     if (activeParentTab?.title) return activeParentTab.title;
@@ -215,12 +202,18 @@ export default function BlogArticlesGridSection() {
   }, [activeParentTab, activeCategory]);
 
   const activeSubcategoryTitle = useMemo(() => {
+    if (activeChildTab?.title) return activeChildTab.title;
     if (activeSubcategoryTab?.title) return activeSubcategoryTab.title;
-    return activeSubcategory;
-  }, [activeSubcategoryTab, activeSubcategory]);
+    return activeChild || activeSubcategory;
+  }, [activeChildTab, activeSubcategoryTab, activeChild, activeSubcategory]);
 
   const effectiveCategorySlug =
-    activeSubcategoryTab?.slug || activeSubcategory || activeParentTab?.slug || activeCategory;
+    activeChildTab?.slug ||
+    activeChild ||
+    activeSubcategoryTab?.slug ||
+    activeSubcategory ||
+    activeParentTab?.slug ||
+    activeCategory;
 
   const { data: apiPaginatedData, isFetching, isLoading } = useQuery<{
     items: EngagingBlogItem[];
@@ -334,6 +327,7 @@ export default function BlogArticlesGridSection() {
       params.set('category', activeParentTab.slug);
     }
     params.delete('subcategory');
+    params.delete('child');
     params.delete('page');
     pushBlogQueryUrl(params);
   };

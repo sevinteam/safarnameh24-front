@@ -29,6 +29,26 @@ const nextConfig: NextConfig = {
     'localhost',
   ],
 
+  async redirects() {
+    return [
+      {
+        source: '/hotel/versaytehranhotel',
+        destination: '/hotel/tehran/versay',
+        statusCode: 301,
+      },
+      {
+        source: '/hotel/khanezitehranhotel',
+        destination: '/hotel/tehran/zee-house',
+        statusCode: 301,
+      },
+      {
+        source: '/khavar',
+        destination: '/hotel/mashhad/khavar',
+        statusCode: 301,
+      },
+    ];
+  },
+
   async rewrites() {
     return [];
   },

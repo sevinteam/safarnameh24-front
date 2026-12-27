@@ -6,6 +6,7 @@ export type SubcategoryTab = {
   slug: string;
   description?: string;
   articleCount?: number;
+  children?: SubcategoryTab[];
 };
 
 export type CategoryTab = {
@@ -329,21 +330,108 @@ function extractSubcategoriesFromRaw(
   if (!Array.isArray(rawChildren)) return [];
   return rawChildren
     .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
-    .map((child, idx) => ({
-      id: String(child.id ?? child.slug ?? `sub-${idx}`),
-      title: String(child.title ?? child.name ?? 'زیرمجموعه'),
-      slug: String(child.slug ?? child.id ?? `sub-${idx}`),
-      description:
-        typeof child.description === 'string' && child.description.trim()
-          ? child.description.trim()
-          : undefined,
-      articleCount:
-        typeof child.articles_count === 'number'
-          ? child.articles_count
-          : typeof child.article_count === 'number'
-            ? child.article_count
+    .map((child, idx) => {
+      const nestedChildren = extractSubcategoriesFromRaw(
+        child.children ?? child.subcategories ?? child.sub_categories,
+      );
+      return {
+        id: String(child.id ?? child.slug ?? `sub-${idx}`),
+        title: String(child.title ?? child.name ?? 'زیرمجموعه'),
+        slug: String(child.slug ?? child.id ?? `sub-${idx}`),
+        description:
+          typeof child.description === 'string' && child.description.trim()
+            ? child.description.trim()
             : undefined,
-    }));
+        articleCount:
+          typeof child.articles_count === 'number'
+            ? child.articles_count
+            : typeof child.article_count === 'number'
+              ? child.article_count
+              : undefined,
+        children: nestedChildren.length > 0 ? nestedChildren : undefined,
+      };
+    });
+}
+
+export function findCategoryPathBySlugs(
+  tabs: CategoryTab[],
+  categorySlug: string,
+  subcategorySlug: string,
+  childSlug = '',
+): {
+  parentTab: CategoryTab | null;
+  subcategoryTab: SubcategoryTab | null;
+  childTab: SubcategoryTab | null;
+} {
+  if (!categorySlug && !subcategorySlug && !childSlug) {
+    return { parentTab: null, subcategoryTab: null, childTab: null };
+  }
+
+  const directParent = tabs.find(
+    (tab) => tab.slug === categorySlug && tab.slug !== '',
+  );
+  if (directParent) {
+    const subMatch = subcategorySlug
+      ? directParent.subcategories?.find((sub) => sub.slug === subcategorySlug) ??
+        null
+      : null;
+
+    if (subMatch) {
+      const childMatch = childSlug
+        ? subMatch.children?.find((ch) => ch.slug === childSlug) ?? null
+        : null;
+      return {
+        parentTab: directParent,
+        subcategoryTab: subMatch,
+        childTab: childMatch,
+      };
+    }
+
+    if (childSlug) {
+      for (const sub of directParent.subcategories ?? []) {
+        const childMatch = sub.children?.find((ch) => ch.slug === childSlug);
+        if (childMatch) {
+          return {
+            parentTab: directParent,
+            subcategoryTab: sub,
+            childTab: childMatch,
+          };
+        }
+      }
+    }
+
+    return { parentTab: directParent, subcategoryTab: null, childTab: null };
+  }
+
+  for (const tab of tabs) {
+    for (const sub of tab.subcategories ?? []) {
+      if (sub.slug === subcategorySlug || sub.slug === categorySlug) {
+        const childMatch = childSlug
+          ? sub.children?.find((ch) => ch.slug === childSlug) ?? null
+          : null;
+        return {
+          parentTab: tab,
+          subcategoryTab: sub,
+          childTab: childMatch,
+        };
+      }
+      const matchedChild = sub.children?.find(
+        (ch) =>
+          (childSlug && ch.slug === childSlug) ||
+          (subcategorySlug && ch.slug === subcategorySlug) ||
+          (categorySlug && ch.slug === categorySlug),
+      );
+      if (matchedChild) {
+        return {
+          parentTab: tab,
+          subcategoryTab: sub,
+          childTab: matchedChild,
+        };
+      }
+    }
+  }
+
+  return { parentTab: null, subcategoryTab: null, childTab: null };
 }
 
 /**

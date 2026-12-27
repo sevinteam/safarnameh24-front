@@ -366,7 +366,7 @@ function CompactBlogCard({
   return (
     <Link
       href={href}
-      className="group relative flex h-[10.85rem] gap-3.5 rounded-2xl border border-zinc-100 bg-white p-3.5 shadow-[0_0.5rem_1.2rem_rgba(0,0,0,0.025)] transition-shadow duration-200 hover:shadow-[0_0.75rem_1.6rem_rgba(0,0,0,0.05)]"
+      className="group relative flex h-[10.85rem] gap-3.5 rounded-2xl border border-zinc-100 bg-white p-3.5"
     >
       {/* Thumbnail on right in RTL */}
       <div className="relative h-full w-[7.5rem] shrink-0 overflow-hidden rounded-xl bg-zinc-100">
